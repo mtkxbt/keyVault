@@ -1,0 +1,649 @@
+package com.keyvault.app.ui.components
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
+import androidx.compose.material.icons.outlined.LightMode
+import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.VisibilityOff
+import androidx.compose.material.icons.outlined.WarningAmber
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.keyvault.app.crypto.DerivedWalletAddresses
+import com.keyvault.app.crypto.VaultCrypto
+import com.keyvault.app.ui.theme.LocalKeyVaultColors
+import kotlinx.coroutines.delay
+
+@Composable
+fun VaultBrandLogo(
+    fontSizeSp: Int = 19,
+    modifier: Modifier = Modifier,
+) {
+    val colors = LocalKeyVaultColors.current
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        modifier = modifier,
+    ) {
+        Icon(
+            imageVector = Icons.Outlined.Shield,
+            contentDescription = null,
+            tint = colors.accentInk,
+            modifier = Modifier.size(20.dp),
+        )
+        Text(
+            text = "keyVault",
+            color = colors.ink,
+            fontSize = fontSizeSp.sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = (-0.4).sp,
+        )
+    }
+}
+
+@Composable
+fun ThemeToggleIconButton(
+    isDark: Boolean,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = LocalKeyVaultColors.current
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .size(40.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(onClick = onToggle),
+    ) {
+        Icon(
+            imageVector = if (isDark) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
+            contentDescription = if (isDark) "Switch to light mode" else "Switch to dark mode",
+            tint = colors.inkMuted,
+            modifier = Modifier.size(18.dp),
+        )
+    }
+}
+
+@Composable
+fun NumericPinField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    showVisibilityToggle: Boolean = false,
+    large: Boolean = false,
+) {
+    val colors = LocalKeyVaultColors.current
+    var visible by remember { mutableStateOf(false) }
+    var focused by remember { mutableStateOf(false) }
+
+    val height = if (large) 48.dp else 44.dp
+    val borderColor = if (focused) colors.focusRing else colors.borderHairline
+
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier
+            .fillMaxWidth()
+            .height(height)
+            .clip(RoundedCornerShape(11.dp))
+            .background(colors.canvas.copy(alpha = 0.45f))
+            .border(1.dp, borderColor, RoundedCornerShape(11.dp))
+            .padding(start = 16.dp, end = if (showVisibilityToggle) 4.dp else 16.dp),
+    ) {
+        Box(
+            contentAlignment = Alignment.CenterStart,
+            modifier = Modifier.weight(1f),
+        ) {
+            if (value.isEmpty()) {
+                Text(
+                    text = placeholder,
+                    color = colors.inkMuted.copy(alpha = 0.75f),
+                    fontSize = 14.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            BasicTextField(
+                value = value,
+                onValueChange = { next ->
+                    onValueChange(VaultCrypto.sanitizeNumericPin(next))
+                },
+                enabled = enabled,
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.NumberPassword,
+                    autoCorrectEnabled = false,
+                ),
+                visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
+                cursorBrush = SolidColor(colors.focusRing),
+                textStyle = TextStyle(
+                    color = colors.ink,
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = if (large) 17.sp else 14.sp,
+                    letterSpacing = if (large) 2.sp else 1.2.sp,
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .onFocusChanged { focused = it.isFocused },
+            )
+        }
+
+        if (showVisibilityToggle) {
+            IconButton(
+                onClick = { visible = !visible },
+                modifier = Modifier.size(36.dp),
+            ) {
+                Icon(
+                    imageVector = if (visible) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
+                    contentDescription = if (visible) "Hide PIN" else "Show PIN",
+                    tint = colors.inkMuted,
+                    modifier = Modifier.size(17.dp),
+                )
+            }
+        }
+    }
+}
+
+data class SelectOption<T>(
+    val value: T,
+    val label: String,
+)
+
+@Composable
+fun <T> VaultSelectDropdown(
+    selectedValue: T?,
+    options: List<SelectOption<T>>,
+    placeholder: String,
+    onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = LocalKeyVaultColors.current
+    var expanded by remember { mutableStateOf(false) }
+    val selectedLabel = options.firstOrNull { it.value == selectedValue }?.label
+
+    Box(modifier = modifier.fillMaxWidth()) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(44.dp)
+                .clip(RoundedCornerShape(11.dp))
+                .background(colors.canvas.copy(alpha = 0.45f))
+                .border(
+                    width = 1.dp,
+                    color = if (expanded) colors.focusRing else colors.borderHairline,
+                    shape = RoundedCornerShape(11.dp),
+                )
+                .clickable { expanded = true }
+                .padding(horizontal = 14.dp),
+        ) {
+            Text(
+                text = selectedLabel ?: placeholder,
+                color = if (selectedLabel != null) colors.ink else colors.inkMuted.copy(alpha = 0.75f),
+                fontSize = 14.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            Icon(
+                imageVector = Icons.Outlined.KeyboardArrowDown,
+                contentDescription = null,
+                tint = colors.inkMuted,
+                modifier = Modifier.size(18.dp),
+            )
+        }
+
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            containerColor = colors.surface,
+            border = BorderStroke(1.dp, colors.borderHairline),
+            shape = RoundedCornerShape(14.dp),
+        ) {
+            options.forEach { option ->
+                val isSelected = option.value == selectedValue
+                DropdownMenuItem(
+                    text = {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(
+                                text = option.label,
+                                color = if (isSelected) colors.accentInk else colors.ink,
+                                fontSize = 14.sp,
+                                fontWeight = if (isSelected) FontWeight.Medium else FontWeight.Normal,
+                            )
+                            if (isSelected) {
+                                Spacer(Modifier.width(12.dp))
+                                Icon(
+                                    imageVector = Icons.Outlined.Check,
+                                    contentDescription = null,
+                                    tint = colors.accentInk,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                            }
+                        }
+                    },
+                    onClick = {
+                        onSelect(option.value)
+                        expanded = false
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun ErrorAlertBox(
+    message: String,
+    modifier: Modifier = Modifier,
+) {
+    val colors = LocalKeyVaultColors.current
+    Row(
+        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(11.dp))
+            .background(colors.dangerSoft)
+            .padding(12.dp),
+    ) {
+        Icon(
+            imageVector = Icons.Outlined.WarningAmber,
+            contentDescription = null,
+            tint = colors.danger,
+            modifier = Modifier
+                .padding(top = 1.dp)
+                .size(16.dp),
+        )
+        Text(
+            text = message,
+            color = colors.danger,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            lineHeight = 17.sp,
+        )
+    }
+}
+
+@Composable
+fun PrimaryPillButton(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    isBusy: Boolean = false,
+    height: Dp = 44.dp,
+) {
+    val colors = LocalKeyVaultColors.current
+    Button(
+        onClick = onClick,
+        enabled = enabled && !isBusy,
+        shape = CircleShape,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = colors.forest,
+            contentColor = colors.onForest,
+            disabledContainerColor = colors.forest.copy(alpha = 0.5f),
+            disabledContentColor = colors.onForest.copy(alpha = 0.8f),
+        ),
+        border = if (colors.forestBorder != Color.Transparent) {
+            BorderStroke(1.dp, colors.forestBorder)
+        } else {
+            null
+        },
+        contentPadding = PaddingValues(horizontal = 20.dp),
+        modifier = modifier.height(height),
+    ) {
+        if (isBusy) {
+            CircularProgressIndicator(
+                color = colors.onForest,
+                strokeWidth = 2.dp,
+                modifier = Modifier.size(16.dp),
+            )
+            Spacer(Modifier.width(8.dp))
+        }
+        Text(
+            text = label,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.SemiBold,
+        )
+    }
+}
+
+@Composable
+fun SecondaryPearlButton(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    height: Dp = 44.dp,
+) {
+    val colors = LocalKeyVaultColors.current
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        shape = CircleShape,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = colors.pearl,
+            contentColor = colors.ink,
+            disabledContainerColor = colors.pearl.copy(alpha = 0.5f),
+            disabledContentColor = colors.inkMuted,
+        ),
+        contentPadding = PaddingValues(horizontal = 20.dp),
+        modifier = modifier.height(height),
+    ) {
+        Text(
+            text = label,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.SemiBold,
+        )
+    }
+}
+
+@Composable
+fun AnimatedModalDialog(
+    onDismissRequest: () -> Unit,
+    maxWidth: Dp = 672.dp,
+    scrollable: Boolean = true,
+    content: @Composable () -> Unit,
+) {
+    val colors = LocalKeyVaultColors.current
+    val visibleState = remember {
+        MutableTransitionState(false).apply { targetState = true }
+    }
+    val easing = CubicBezierEasing(0.16f, 1f, 0.3f, 1f)
+    val slideOffsetPx = with(LocalDensity.current) { 10.dp.roundToPx() }
+
+    Dialog(
+        onDismissRequest = onDismissRequest,
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false,
+        ),
+    ) {
+        AnimatedVisibility(
+            visibleState = visibleState,
+            enter = fadeIn(tween(180, easing = easing)),
+            exit = fadeOut(tween(140)),
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(colors.backdrop)
+                    .imePadding()
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = onDismissRequest,
+                    )
+                    .padding(16.dp),
+            ) {
+                val basePanelModifier = Modifier
+                    .widthIn(max = maxWidth)
+                    .fillMaxWidth()
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = {},
+                    )
+                val scrollModifier = if (scrollable) {
+                    basePanelModifier.verticalScroll(rememberScrollState())
+                } else {
+                    basePanelModifier
+                }
+
+                AnimatedVisibility(
+                    visibleState = visibleState,
+                    enter = fadeIn(tween(220, easing = easing)) +
+                        scaleIn(initialScale = 0.975f, animationSpec = tween(220, easing = easing)) +
+                        slideInVertically(initialOffsetY = { slideOffsetPx }, animationSpec = tween(220, easing = easing)),
+                ) {
+                    Box(modifier = scrollModifier) {
+                        content()
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun KeyVaultConfirmDialog(
+    open: Boolean,
+    title: String,
+    description: String,
+    confirmLabel: String = "Delete",
+    cancelLabel: String = "Cancel",
+    isBusy: Boolean = false,
+    onConfirm: () -> Unit,
+    onCancel: () -> Unit,
+) {
+    if (!open) return
+    val colors = LocalKeyVaultColors.current
+
+    AnimatedModalDialog(
+        onDismissRequest = { if (!isBusy) onCancel() },
+        maxWidth = 384.dp,
+        scrollable = false,
+    ) {
+        Surface(
+            shape = RoundedCornerShape(18.dp),
+            color = colors.surface,
+            border = BorderStroke(1.dp, colors.borderHairline),
+            shadowElevation = 6.dp,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(20.dp),
+                modifier = Modifier.padding(24.dp),
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = title,
+                        color = colors.ink,
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = (-0.3).sp,
+                    )
+                    Text(
+                        text = description,
+                        color = colors.inkMuted,
+                        fontSize = 14.sp,
+                        lineHeight = 21.sp,
+                    )
+                }
+
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    SecondaryPearlButton(
+                        label = cancelLabel,
+                        onClick = onCancel,
+                        enabled = !isBusy,
+                        height = 40.dp,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Button(
+                        onClick = onConfirm,
+                        enabled = !isBusy,
+                        shape = CircleShape,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = colors.dangerFill,
+                            contentColor = Color.White,
+                        ),
+                        contentPadding = PaddingValues(horizontal = 16.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(40.dp),
+                    ) {
+                        if (isBusy) {
+                            CircularProgressIndicator(
+                                color = Color.White,
+                                strokeWidth = 2.dp,
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Spacer(Modifier.width(8.dp))
+                        }
+                        Text(
+                            text = confirmLabel,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun WalletAddressesCard(
+    addresses: DerivedWalletAddresses,
+    masked: Boolean = false,
+    onCopyAddress: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = LocalKeyVaultColors.current
+    var copiedKey by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(copiedKey) {
+        if (copiedKey != null) {
+            delay(2000)
+            copiedKey = null
+        }
+    }
+
+    val rows = listOf(
+        Triple("eth", "EVM", addresses.ethAddress),
+        Triple("btc", "Bitcoin", addresses.btcAddress),
+    )
+
+    Column(
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        rows.forEach { (key, network, address) ->
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(11.dp))
+                    .background(colors.canvas.copy(alpha = 0.45f))
+                    .border(1.dp, colors.borderHairline, RoundedCornerShape(11.dp))
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+            ) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Text(
+                        text = network,
+                        color = colors.inkMuted,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                    )
+                    Text(
+                        text = if (masked) "••••••••••••••••••••••••••••••••••••••••" else address,
+                        color = colors.ink,
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 12.sp,
+                        lineHeight = 19.sp,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+
+                IconButton(
+                    onClick = {
+                        onCopyAddress(address)
+                        copiedKey = key
+                    },
+                    modifier = Modifier.size(32.dp),
+                ) {
+                    Icon(
+                        imageVector = if (copiedKey == key) Icons.Outlined.Check else Icons.Outlined.ContentCopy,
+                        contentDescription = "Copy $network address",
+                        tint = if (copiedKey == key) colors.accentInk else colors.inkMuted,
+                        modifier = Modifier.size(15.dp),
+                    )
+                }
+            }
+        }
+    }
+}

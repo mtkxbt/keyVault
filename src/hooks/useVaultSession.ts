@@ -1,0 +1,369 @@
+import {useCallback, useEffect, useRef, useState} from 'react';
+import {clearDerivedAddressCache} from '../crypto/bip39Engine';
+import {
+  createVaultEnvelope,
+  encryptVaultWithKey,
+  rotateVaultPin,
+  unlockVaultEnvelope,
+} from '../crypto/vaultCrypto';
+import {
+  loadVaultEnvelope,
+  saveVaultEnvelope,
+  wipeVaultEnvelope,
+} from '../storage/vaultStorage';
+import type {
+  SealedVaultEnvelope,
+  SecuritySettings,
+  VaultSecret,
+} from '../types/vault';
+
+const CLIPBOARD_DURATION_SEC = 30;
+
+export function useVaultSession() {
+  const [isLoadingStorage, setIsLoadingStorage] = useState(true);
+  const [envelope, setEnvelope] = useState<SealedVaultEnvelope | null>(null);
+  const [derivedKey, setDerivedKey] = useState<CryptoKey | null>(null);
+  const [secrets, setSecrets] = useState<VaultSecret[]>([]);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [clipboardExpiresAt, setClipboardExpiresAt] = useState<number | null>(
+    null,
+  );
+  const [clipboardSeconds, setClipboardSeconds] = useState(0);
+  const clipboardTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    let mounted = true;
+    void loadVaultEnvelope().then((loaded) => {
+      if (!mounted) return;
+      setEnvelope(loaded);
+      setIsLoadingStorage(false);
+    });
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const clearClipboard = useCallback(async () => {
+    if (clipboardTimerRef.current !== null) {
+      window.clearTimeout(clipboardTimerRef.current);
+      clipboardTimerRef.current = null;
+    }
+    setClipboardExpiresAt(null);
+    setClipboardSeconds(0);
+    try {
+      await navigator.clipboard?.writeText('');
+    } catch {
+      // Ignore clipboard write failure
+    }
+  }, []);
+
+  const copySensitive = useCallback(async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      return;
+    }
+    const expiresAt = Date.now() + CLIPBOARD_DURATION_SEC * 1000;
+    setClipboardExpiresAt(expiresAt);
+    setClipboardSeconds(CLIPBOARD_DURATION_SEC);
+    if (clipboardTimerRef.current !== null) {
+      window.clearTimeout(clipboardTimerRef.current);
+    }
+    clipboardTimerRef.current = window.setTimeout(() => {
+      clipboardTimerRef.current = null;
+      setClipboardExpiresAt(null);
+      setClipboardSeconds(0);
+      void navigator.clipboard?.writeText('').catch(() => {});
+    }, CLIPBOARD_DURATION_SEC * 1000);
+  }, []);
+
+  useEffect(() => {
+    if (clipboardExpiresAt === null) {
+      setClipboardSeconds(0);
+      return;
+    }
+    const tick = () => {
+      const remaining = Math.max(
+        0,
+        Math.ceil((clipboardExpiresAt - Date.now()) / 1000),
+      );
+      setClipboardSeconds(remaining);
+    };
+    tick();
+    const interval = window.setInterval(tick, 1000);
+    return () => window.clearInterval(interval);
+  }, [clipboardExpiresAt]);
+
+  useEffect(() => {
+    return () => {
+      if (clipboardTimerRef.current !== null) {
+        window.clearTimeout(clipboardTimerRef.current);
+      }
+    };
+  }, []);
+
+  const lockVault = useCallback(() => {
+    clearDerivedAddressCache();
+    setDerivedKey(null);
+    setSecrets([]);
+    setAuthError(null);
+  }, []);
+
+  // Auto-lock on inactivity
+  useEffect(() => {
+    if (!derivedKey || !envelope) return;
+    const timeoutMs = (envelope.securityState.autoLockMinutes || 5) * 60_000;
+    let timer = window.setTimeout(lockVault, timeoutMs);
+
+    const resetTimer = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(lockVault, timeoutMs);
+    };
+
+    const events: Array<keyof WindowEventMap> = [
+      'pointerdown',
+      'keydown',
+      'touchstart',
+    ];
+    events.forEach((evt) =>
+      window.addEventListener(evt, resetTimer, {passive: true}),
+    );
+
+    return () => {
+      window.clearTimeout(timer);
+      events.forEach((evt) => window.removeEventListener(evt, resetTimer));
+    };
+  }, [derivedKey, envelope, lockVault]);
+
+  const createVault = useCallback(
+    async (pin: string, settings: SecuritySettings) => {
+      setIsProcessing(true);
+      setAuthError(null);
+      try {
+        const {envelope: nextEnv, key} = await createVaultEnvelope(
+          pin,
+          [],
+          settings,
+        );
+        await saveVaultEnvelope(nextEnv);
+        setEnvelope(nextEnv);
+        setDerivedKey(key);
+        setSecrets([]);
+      } catch {
+        setAuthError('Failed to initialize encrypted storage.');
+      } finally {
+        setIsProcessing(false);
+      }
+    },
+    [],
+  );
+
+  const unlockVault = useCallback(
+    async (pin: string) => {
+      if (!envelope) return null;
+      const lockedUntil = envelope.securityState.lockedUntilTimestamp;
+      if (lockedUntil && lockedUntil > Date.now()) {
+        return null;
+      }
+      setIsProcessing(true);
+      setAuthError(null);
+
+      try {
+        const {secrets: decrypted, key} = await unlockVaultEnvelope(pin, envelope);
+        const resetEnvelope: SealedVaultEnvelope = {
+          ...envelope,
+          securityState: {
+            ...envelope.securityState,
+            failedAttempts: 0,
+            lockedUntilTimestamp: null,
+          },
+        };
+        await saveVaultEnvelope(resetEnvelope);
+        setEnvelope(resetEnvelope);
+        setDerivedKey(key);
+        setSecrets(decrypted);
+        return decrypted;
+      } catch {
+        const nextFailed = envelope.securityState.failedAttempts + 1;
+        const maxAllowed = envelope.securityState.maxAttempts;
+
+        if (nextFailed >= maxAllowed) {
+          await wipeVaultEnvelope();
+          setEnvelope(null);
+          setDerivedKey(null);
+          setSecrets([]);
+          setAuthError(
+            'Maximum failed PIN attempts reached. Local encrypted vault has been wiped.',
+          );
+        } else {
+          const cooldownSeconds =
+            nextFailed >= 3 ? Math.pow(2, nextFailed - 2) * 15 : 0;
+          const lockedUntil =
+            cooldownSeconds > 0 ? Date.now() + cooldownSeconds * 1000 : null;
+          const updatedEnvelope: SealedVaultEnvelope = {
+            ...envelope,
+            securityState: {
+              ...envelope.securityState,
+              failedAttempts: nextFailed,
+              lockedUntilTimestamp: lockedUntil,
+            },
+          };
+          await saveVaultEnvelope(updatedEnvelope);
+          setEnvelope(updatedEnvelope);
+          setAuthError(
+            `Incorrect PIN. ${maxAllowed - nextFailed} attempt(s) remaining before local wipe.`,
+          );
+        }
+        return null;
+      } finally {
+        setIsProcessing(false);
+      }
+    },
+    [envelope],
+  );
+
+  const importEnvelope = useCallback(
+    async (importedEnvelope: SealedVaultEnvelope, pin: string) => {
+      setIsProcessing(true);
+      setAuthError(null);
+      try {
+        const {secrets: decrypted, key} = await unlockVaultEnvelope(
+          pin,
+          importedEnvelope,
+        );
+        const cleanEnvelope: SealedVaultEnvelope = {
+          ...importedEnvelope,
+          securityState: {
+            ...importedEnvelope.securityState,
+            failedAttempts: 0,
+            lockedUntilTimestamp: null,
+          },
+        };
+        await saveVaultEnvelope(cleanEnvelope);
+        setEnvelope(cleanEnvelope);
+        setDerivedKey(key);
+        setSecrets(decrypted);
+        return decrypted;
+      } catch {
+        if (!derivedKey) {
+          setAuthError(
+            'Backup decryption failed. Verify the backup PIN and try again.',
+          );
+        }
+        throw new Error('Backup decryption failed. Verify the backup PIN.');
+      } finally {
+        setIsProcessing(false);
+      }
+    },
+    [derivedKey],
+  );
+
+  const persistSecrets = useCallback(
+    async (nextSecrets: VaultSecret[]) => {
+      if (!derivedKey || !envelope) return;
+      setIsProcessing(true);
+      try {
+        const updatedEnv = await encryptVaultWithKey(
+          derivedKey,
+          nextSecrets,
+          envelope,
+        );
+        await saveVaultEnvelope(updatedEnv);
+        setEnvelope(updatedEnv);
+        setSecrets(nextSecrets);
+      } finally {
+        setIsProcessing(false);
+      }
+    },
+    [derivedKey, envelope],
+  );
+
+  const saveSecret = useCallback(
+    async (saved: VaultSecret) => {
+      const exists = secrets.some((s) => s.id === saved.id);
+      const nextSecrets = exists
+        ? secrets.map((s) => (s.id === saved.id ? saved : s))
+        : [saved, ...secrets];
+      await persistSecrets(nextSecrets);
+      clearDerivedAddressCache(saved.id);
+      return nextSecrets;
+    },
+    [secrets, persistSecrets],
+  );
+
+  const deleteSecret = useCallback(
+    async (id: string) => {
+      const nextSecrets = secrets.filter((s) => s.id !== id);
+      await persistSecrets(nextSecrets);
+      clearDerivedAddressCache(id);
+      return nextSecrets;
+    },
+    [secrets, persistSecrets],
+  );
+
+  const rotatePin = useCallback(
+    async (currentPin: string, newPin: string) => {
+      if (!envelope) return;
+      setIsProcessing(true);
+      try {
+        await unlockVaultEnvelope(currentPin, envelope);
+        const {envelope: nextEnv, key} = await rotateVaultPin(newPin, secrets, {
+          maxAttempts: envelope.securityState.maxAttempts,
+          autoLockMinutes: envelope.securityState.autoLockMinutes,
+        });
+        await saveVaultEnvelope(nextEnv);
+        setEnvelope(nextEnv);
+        setDerivedKey(key);
+      } finally {
+        setIsProcessing(false);
+      }
+    },
+    [envelope, secrets],
+  );
+
+  const updateSettings = useCallback(
+    async (settings: SecuritySettings) => {
+      if (!envelope) return;
+      const updatedEnv: SealedVaultEnvelope = {
+        ...envelope,
+        securityState: {
+          ...envelope.securityState,
+          maxAttempts: settings.maxAttempts,
+          autoLockMinutes: settings.autoLockMinutes,
+        },
+      };
+      await saveVaultEnvelope(updatedEnv);
+      setEnvelope(updatedEnv);
+    },
+    [envelope],
+  );
+
+  const wipeVault = useCallback(async () => {
+    await clearClipboard();
+    await wipeVaultEnvelope();
+    setEnvelope(null);
+    lockVault();
+  }, [clearClipboard, lockVault]);
+
+  return {
+    isLoadingStorage,
+    envelope,
+    isUnlocked: Boolean(derivedKey && envelope),
+    secrets,
+    authError,
+    isProcessing,
+    clipboardSeconds,
+    copySensitive,
+    clearClipboard,
+    lockVault,
+    createVault,
+    unlockVault,
+    importEnvelope,
+    saveSecret,
+    deleteSecret,
+    rotatePin,
+    updateSettings,
+    wipeVault,
+  };
+}

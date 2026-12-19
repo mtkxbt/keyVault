@@ -1,0 +1,6 @@
+{
+  "name": "KeyStone Vault",
+  "description": "Offline-first encrypted seedphrase, password, and wallet descriptor vault for Android and web.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

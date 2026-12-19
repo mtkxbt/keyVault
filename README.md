@@ -1,0 +1,162 @@
+# keyVault
+
+keyVault is a **local-only, encrypted seed phrase vault** available as both a **web app** and a **native Android app** (Kotlin + Jetpack Compose). It lets you generate, store, inspect, and back up BIP39 cryptocurrency recovery phrases completely offline—without accounts, cloud servers, telemetry, or sending your data over the internet.
+
+Both platforms share the exact same **UI flow, light/dark theme, security rules, and `.ksv` encrypted backup format**, so a backup exported from your browser can be restored directly on your Android phone and vice versa.
+
+---
+
+## How the System Works
+
+Most password managers upload your data to remote company servers. keyVault works like a physical safe locked inside your device:
+
+1. **Everything stays on your device.** Your secrets are never transmitted anywhere.
+2. **Nothing readable is ever saved at rest.** Every time you create, edit, or delete an entry, the entire vault is encrypted into a single sealed package (`.ksv` envelope) before being written to local storage.
+3. **Your PIN is the only key.** Your numeric Master PIN derives a temporary unlocking key in memory—it is never stored on disk and is discarded the moment the vault locks.
+
+```text
+  Your Master PIN (4–16 digits)
+         │
+         ▼
+  PBKDF2-HMAC-SHA256 (310,000 iterations + unique random 16-byte salt)
+         │
+         ▼
+  Temporary 256-bit AES-GCM Key (active memory only, never saved)
+         │
+         ├──► Decrypts your vault while unlocked
+         │
+         └──► Cleared immediately on Lock, Auto-Lock timeout, or Wipe
+```
+
+### Sealed Envelope Format (`.ksv`)
+Each vault snapshot is stored and exported as a versioned JSON envelope containing:
+- `kdf`: `PBKDF2` with `SHA-256`, `310,000` iterations, and a random 16-byte base64 salt.
+- `cipher`: `AES-GCM` (256-bit key, 128-bit authentication tag) with a fresh random 12-byte IV on every save.
+- `securityState`: Failed attempt count, wipe threshold (`3` / `5` / `10`), cooldown lock timestamp, and inactivity auto-lock duration (`1` / `5` / `15` minutes).
+
+---
+
+## How Your Secrets Are Protected
+
+### 1. Sealed Storage & Master PIN
+- When you first open keyVault, you choose a **Master PIN** (`4` to `16` numeric digits only).
+- Your PIN is never written to storage. It is stretched through **310,000 rounds of PBKDF2-HMAC-SHA256** to derive a 256-bit **AES-GCM** key that encrypts the entire vault as one authenticated ciphertext blob.
+- Because all entries are encrypted together, even entry titles, word counts, and timestamps remain hidden from anyone inspecting browser storage or device files.
+
+### 2. Automatic Locking & Memory Clearing
+- Decrypted secrets exist only in temporary active memory while unlocked.
+- You can lock immediately from the **`...` menu → Lock Vault**, or rely on the **Auto-Lock timer** (configurable to **1, 5, or 15 minutes** of inactivity).
+- On Android, background time is also tracked so returning to the app after the timeout locks the vault immediately.
+
+### 3. Brute-Force Cooldown & Auto-Wipe
+- Incorrect unlock attempts are recorded locally in the vault envelope.
+- Starting on the 3rd failed attempt, keyVault enforces an exponentially increasing **waiting cooldown** before another try is allowed.
+- Reaching the configured **maximum failed attempts limit** (**3, 5, or 10 attempts**) automatically **wipes the local encrypted vault** from the device.
+
+### 4. Shoulder-Surfing & Clipboard Safety
+- **Masked by default:** Opening a seed card displays numbered placeholders (`••••••`) and hides derived wallet addresses.
+- **30-second auto-hide:** Tapping the **Reveal** button shows the recovery words and derived addresses for **30 seconds**, then masks them again automatically.
+- **30-second clipboard auto-wipe:** Copying a seed phrase or derived address starts a **30-second countdown** tracked at the session level so it continues even if you close the card modal, clearing the clipboard when it reaches zero (or immediately when you tap **Clear** or wipe the vault).
+
+### 5. Autofill, Keyboard & OS-Level Protections
+- **Browser autofill & suggestions disabled:** Inputs and textareas suppress browser autofill, autocorrect, spellcheck, and password manager popups while keeping keyVault's built-in offline **BIP39 matches** chips working.
+- **Android hardening:** The native app disables keyboard autocorrect, flags copied secrets as sensitive (`android.content.extra.IS_SENSITIVE` on Android 13+), blocks screenshots and recents previews via `FLAG_SECURE`, disables cloud/ADB app backups (`allowBackup="false"`), and declares **zero `INTERNET` permissions**.
+
+---
+
+## What You Can Store
+
+The **Seeds** vault interface focuses on **BIP39 Seed Phrases**:
+- **Generate offline:** Create cryptographically random **12-word** or **24-word** English BIP39 recovery phrases directly on your device.
+- **Type or paste existing phrases:** Real-time **in-app `BIP39 matches` chips** assist when typing partial or misspelled words without relying on your browser or keyboard dictionary.
+- **Automatic validation:** Every word is checked against the bundled 2,048-word BIP39 wordlist along with live **SHA-256 checksum verification** before saving.
+- **Live derived wallet addresses:** Valid seed phrases automatically derive and display both:
+  - **EVM address** (`0x...`, EIP-55 checksummed, `m/44'/60'/0'/0/0`)
+  - **Bitcoin Native SegWit address** (`bc1...`, BIP84 Bech32, `m/84'/0'/0'/0/0`)
+- **Card search & quick overview:** The responsive grid shows each seed's full title, shortened EVM and Bitcoin addresses, and word count (`12 Words` / `24 Words`), with instant search by title or address.
+
+> **Schema compatibility:** The encrypted `.ksv` envelope format also preserves legacy `password`, `descriptor`, and `note` secret records if present in an imported backup file, so existing data is never lost during decryption or re-encryption.
+
+---
+
+## Local Browser Operation
+
+- **100% client-side crypto:** Key derivation, AES-GCM encryption/decryption, BIP39 generation/validation, and HD address derivation run strictly in your browser using the **Web Crypto API** and local JavaScript libraries—no backend API calls.
+- **Local persistence:** The encrypted envelope is stored in **IndexedDB** (`keystone_vault_db`) with an automatic `localStorage` fallback.
+- **Offline indicator:** When your browser loses internet connectivity, an **`Offline Mode — Local Encrypted Vault Active`** banner appears in the corner confirming the vault continues working offline.
+- **Smooth light & dark mode:** Toggle between light and dark themes from the header (or the **`...` menu** once unlocked) with smooth color transitions and modal entry animations.
+
+---
+
+## Backups, Restoring, and Changing Your PIN
+
+### Export an Encrypted Backup (`.ksv`)
+1. Open the **`...` menu → Settings**.
+2. In **Export**, tap **Download .ksv** (saves `keyvault-backup-YYYY-MM-DD.ksv`).
+3. The exported file holds the same AES-256-GCM encrypted envelope stored on your device—nobody can read it without your Master PIN.
+
+### Import / Restore a `.ksv` Backup
+- **On a fresh device or after a wipe:** Tap **Restore .ksv** on the setup screen, select your `.ksv` file (validated up to 5 MB with strict envelope and KDF parameter bounds), and enter the numeric PIN protecting that backup.
+- **Inside an unlocked vault:** Open **`...` menu → Settings → Import → Select .ksv**, choose the file, enter its backup PIN, and tap **Restore**.
+- **Cross-platform compatible:** Backups created on the web app decrypt cleanly in the native Android app and vice versa.
+
+### Update Your Master PIN
+1. Open **`...` menu → Settings → Update Master PIN**.
+2. Enter your **Current PIN**, choose a **New PIN (4–16 numbers)**, and confirm it.
+3. Tap **Update** to generate a brand-new random salt and re-encrypt your entire vault with the new PIN.
+
+### Update Security Policy
+In **`...` menu → Settings → Policy**, change:
+- **Auto-lock timeout:** `1`, `5`, or `15` minutes
+- **Wipe after failed attempts:** `3`, `5`, or `10` attempts
+
+Tap **Save** to apply immediately.
+
+### Delete / Reset Vault
+- From **`...` menu → Settings → Delete Vault**, tap **Delete** and confirm to permanently erase the local encrypted vault from the device.
+- From the **Lock screen**, **Reset Vault** performs the same permanent local wipe if you need to start over or restore from another `.ksv` backup.
+
+---
+
+## Important Safety Reminders
+
+- **There is no "Forgot PIN" recovery:** Because keyVault has no servers, accounts, or password reset service, nobody can recover a lost PIN. Use a memorable PIN and keep it safe.
+- **Keep external backups:** Clearing browser data, uninstalling your browser/app, or resetting your phone permanently deletes local vault storage. Regularly export `.ksv` backups to a secure offline location—and keep physical paper/metal backups of critical recovery phrases.
+- **Use a trusted device:** Your vault is encrypted while locked, but always make sure your computer or phone is free from malware or screen recorders before revealing recovery phrases.
+- **Android update signing:** If you install APK builds created without persistent GitHub signing secrets, Android will treat later builds with different ephemeral keys as a different signature. Always export a `.ksv` backup before reinstalling, or configure persistent signing secrets as described below.
+
+---
+
+## Native Android App & GitHub Release APK
+
+The `android/` folder contains the native **Kotlin + Jetpack Compose** Android application (`com.keyvault.app`, `minSdk 26`, `targetSdk 35`) built for full feature, security, and visual parity with the web app:
+
+- **Offline-first & zero network access:** No `INTERNET` permission declared in `AndroidManifest.xml`.
+- **Full cryptographic parity:** Uses `PBKDF2WithHmacSHA256` (310,000 iterations), `AES/GCM/NoPadding` (128-bit tag), bundled `bip39_english.txt` (2,048 words), and BouncyCastle for secp256k1/Keccak-256/RIPEMD-160 BIP32/BIP84/EIP-55 derivation.
+- **Native system integration:** Storage Access Framework (`CreateDocument` / `OpenDocument`) for `.ksv` export and import, edge-to-edge light/dark system bars, `FLAG_SECURE` screen protection, and `IS_SENSITIVE` clipboard flagging with 30-second auto-wipe.
+
+### Build Locally in Android Studio
+1. Open the `android/` directory in **Android Studio**.
+2. Sync Gradle and run the `app` configuration on an emulator or physical device (Android 8.0 / API 26 or newer).
+3. To produce a release APK locally from the repository root:
+   ```bash
+   gradle -p android assembleRelease
+   ```
+   *(Set `ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD` to sign with your release keystore.)*
+
+### Automated GitHub Release APK
+The workflow at `.github/workflows/android-release.yml` automatically builds, signs, and publishes an installable `keyVault-<version>.apk` to **GitHub Releases**:
+
+- **Trigger by tag push:**
+  ```bash
+  git tag v1.0.0
+  git push origin v1.0.0
+  ```
+- **Trigger manually:** Go to **Actions → Android APK Release → Run workflow** and optionally enter a release tag (otherwise it auto-numbers as `v1.0.<run_number>`).
+- **Persistent signing secrets (recommended):** To allow seamless in-place APK updates on Android without uninstalling, add these four repository secrets under **Settings → Secrets and variables → Actions**:
+  - `ANDROID_KEYSTORE_BASE64` — base64-encoded `.jks` / `.keystore` file
+  - `ANDROID_KEYSTORE_PASSWORD` — keystore password
+  - `ANDROID_KEY_ALIAS` — signing key alias
+  - `ANDROID_KEY_PASSWORD` — signing key password
+
+If `ANDROID_KEYSTORE_BASE64` is not configured, the workflow generates a random ephemeral release keystore password in CI so the published APK is still signed and installable without storing any hardcoded passwords in the repository.
