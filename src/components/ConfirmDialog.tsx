@@ -66,7 +66,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
             type="button"
             disabled={isBusy}
             onClick={onCancel}
-            className="min-h-[40px] rounded-full bg-pearl px-4 text-[14px] font-semibold text-ink hover:bg-surface-subtle disabled:opacity-60 transition-colors active:scale-95"
+            className="min-h-[40px] rounded-full border border-border-hairline bg-surface px-4 text-[14px] font-semibold text-ink-secondary hover:bg-surface-subtle disabled:opacity-60 transition-colors active:scale-95"
           >
             {cancelLabel}
           </button>

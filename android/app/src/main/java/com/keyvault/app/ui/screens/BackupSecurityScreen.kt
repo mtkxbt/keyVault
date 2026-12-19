@@ -9,6 +9,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -57,9 +58,10 @@ import com.keyvault.app.model.SecuritySettings
 import com.keyvault.app.ui.components.KeyVaultConfirmDialog
 import com.keyvault.app.ui.components.NumericPinField
 import com.keyvault.app.ui.components.PrimaryPillButton
-import com.keyvault.app.ui.components.SecondaryPearlButton
+import com.keyvault.app.ui.components.SecondaryPillButton
 import com.keyvault.app.ui.components.SelectOption
 import com.keyvault.app.ui.components.VaultSelectDropdown
+import com.keyvault.app.ui.components.pressScale
 import com.keyvault.app.ui.theme.LocalKeyVaultColors
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -170,8 +172,9 @@ fun BackupSecurityScreen(
                 val msg = statusMessage ?: ""
                 Surface(
                     shape = RoundedCornerShape(14.dp),
-                    color = colors.forestSoft,
+                    color = colors.accentSoft,
                     border = BorderStroke(1.dp, colors.borderHairline),
+                    shadowElevation = 2.dp,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Row(
@@ -182,12 +185,12 @@ fun BackupSecurityScreen(
                         Icon(
                             imageVector = Icons.Outlined.CheckCircle,
                             contentDescription = null,
-                            tint = colors.accentInk,
+                            tint = colors.accent,
                             modifier = Modifier.size(16.dp),
                         )
                         Text(
                             text = msg,
-                            color = colors.accentInk,
+                            color = colors.accent,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Medium,
                             modifier = Modifier.weight(1f),
@@ -199,7 +202,7 @@ fun BackupSecurityScreen(
                             Icon(
                                 imageVector = Icons.Outlined.Close,
                                 contentDescription = "Close message",
-                                tint = colors.accentInk,
+                                tint = colors.accent,
                                 modifier = Modifier.size(14.dp),
                             )
                         }
@@ -213,6 +216,7 @@ fun BackupSecurityScreen(
                     shape = RoundedCornerShape(14.dp),
                     color = colors.dangerSoft,
                     border = BorderStroke(1.dp, colors.borderHairline),
+                    shadowElevation = 2.dp,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Row(
@@ -281,7 +285,7 @@ fun BackupSecurityScreen(
                             label = "import_panel",
                         ) { hasBackup ->
                             if (!hasBackup) {
-                                SecondaryPearlButton(
+                                SecondaryPillButton(
                                     label = "Select .ksv",
                                     onClick = { importLauncher.launch(arrayOf("*/*")) },
                                     modifier = Modifier.fillMaxWidth(),
@@ -297,7 +301,7 @@ fun BackupSecurityScreen(
                                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                                         modifier = Modifier.fillMaxWidth(),
                                     ) {
-                                        SecondaryPearlButton(
+                                        SecondaryPillButton(
                                             label = "Cancel",
                                             onClick = {
                                                 pendingBackup = null
@@ -421,7 +425,7 @@ fun BackupSecurityScreen(
                             placeholder = "Wipe Threshold on Failed PINs",
                             onSelect = { maxAttempts = it },
                         )
-                        SecondaryPearlButton(
+                        SecondaryPillButton(
                             label = "Save",
                             onClick = {
                                 errorMessage = null
@@ -465,7 +469,7 @@ fun BackupSecurityScreen(
                 }
             }
 
-            HorizontalDivider(thickness = 1.dp, color = colors.borderHairline)
+            HorizontalDivider(thickness = 1.dp, color = colors.dividerSoft)
 
             // Danger Zone: Delete Vault
             Surface(
@@ -495,7 +499,7 @@ fun BackupSecurityScreen(
                                     color = colors.ink,
                                     fontSize = 17.sp,
                                     fontWeight = FontWeight.SemiBold,
-                                    letterSpacing = (-0.3).sp,
+                                    letterSpacing = (-0.37).sp,
                                 )
                                 Text(
                                     text = "Permanently erase all encrypted vault data from this device.",
@@ -518,7 +522,7 @@ fun BackupSecurityScreen(
                                     color = colors.ink,
                                     fontSize = 17.sp,
                                     fontWeight = FontWeight.SemiBold,
-                                    letterSpacing = (-0.3).sp,
+                                    letterSpacing = (-0.37).sp,
                                 )
                                 Text(
                                     text = "Permanently erase all encrypted vault data from this device.",
@@ -575,7 +579,7 @@ private fun SettingsSectionCard(
                     color = colors.ink,
                     fontSize = 17.sp,
                     fontWeight = FontWeight.SemiBold,
-                    letterSpacing = (-0.3).sp,
+                    letterSpacing = (-0.37).sp,
                 )
                 Text(
                     text = description,
@@ -592,15 +596,19 @@ private fun SettingsSectionCard(
 @Composable
 private fun DeleteVaultButton(onClick: () -> Unit) {
     val colors = LocalKeyVaultColors.current
+    val interactionSource = remember { MutableInteractionSource() }
     Button(
         onClick = onClick,
+        interactionSource = interactionSource,
         shape = CircleShape,
         colors = ButtonDefaults.buttonColors(
             containerColor = colors.dangerSoft,
             contentColor = colors.danger,
         ),
         contentPadding = PaddingValues(horizontal = 20.dp),
-        modifier = Modifier.height(40.dp),
+        modifier = Modifier
+            .height(40.dp)
+            .pressScale(interactionSource),
     ) {
         Text(
             text = "Delete",

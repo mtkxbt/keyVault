@@ -122,7 +122,7 @@ export const SecretInspector: React.FC<SecretInspectorProps> = ({
               onClick={onClose}
               aria-label="Close"
               title="Close"
-              className="h-9 w-9 inline-flex items-center justify-center rounded-lg text-ink-muted hover:text-ink hover:bg-surface-subtle transition-colors"
+              className="h-9 w-9 inline-flex items-center justify-center rounded-[8px] text-ink-muted hover:text-ink hover:bg-surface-subtle transition-colors active:scale-95"
             >
               <X className="w-4 h-4" />
             </button>
@@ -150,8 +150,8 @@ export const SecretInspector: React.FC<SecretInspectorProps> = ({
             }
             className={`h-9 w-9 inline-flex items-center justify-center rounded-full transition-colors active:scale-95 ${
               isRevealed
-                ? 'border border-[var(--color-accent-ink)]/35 bg-forest-soft text-accent-ink'
-                : 'border border-forest-border bg-forest hover:bg-forest-hover text-on-forest'
+                ? 'border border-[var(--color-accent-ink)]/35 bg-primary-soft text-accent-ink'
+                : 'border border-primary-border bg-primary hover:bg-primary-hover text-on-primary'
             }`}
           >
             {isRevealed ? (
@@ -166,14 +166,14 @@ export const SecretInspector: React.FC<SecretInspectorProps> = ({
             onClick={() => void handleCopy(copyPayload)}
             aria-label="Copy value"
             title="Copy value"
-            className="h-9 w-9 inline-flex items-center justify-center rounded-full bg-pearl text-ink hover:bg-surface-subtle transition-colors active:scale-95"
+            className="h-9 w-9 inline-flex items-center justify-center rounded-full border border-border-hairline bg-surface text-ink-secondary hover:bg-surface-subtle transition-colors active:scale-95"
           >
             <Copy className="w-4 h-4 text-accent-ink" />
           </button>
         </div>
 
         {clipboardSeconds > 0 && (
-          <div className="min-w-0 flex items-center gap-2 text-xs font-mono text-accent-ink whitespace-nowrap">
+          <div className="min-w-0 flex items-center gap-2 text-xs font-mono tabular-nums text-accent-ink whitespace-nowrap">
             <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
             <span>{clipboardSeconds}s</span>
             <button
@@ -195,9 +195,9 @@ export const SecretInspector: React.FC<SecretInspectorProps> = ({
               {secret.words.map((word, index) => (
                 <div
                   key={`${index}-${word}`}
-                  className="flex items-center gap-2.5 rounded-[11px] border border-border-hairline bg-canvas/45 px-3 py-2.5"
+                  className="flex items-center gap-2.5 rounded-[11px] border border-border-hairline bg-surface px-3 py-2.5"
                 >
-                  <span className="font-mono text-xs text-ink-muted w-5 text-right select-none">
+                  <span className="font-mono text-xs tabular-nums text-ink-muted w-5 text-right select-none">
                     {String(index + 1).padStart(2, '0')}
                   </span>
                   <span className="font-mono text-[14px] text-ink tracking-wide">
@@ -220,7 +220,7 @@ export const SecretInspector: React.FC<SecretInspectorProps> = ({
         {secret.type === 'password' && (
           <div className="space-y-3">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="rounded-[11px] border border-border-hairline bg-canvas/45 p-3.5 flex items-center justify-between gap-3">
+              <div className="rounded-[11px] border border-border-hairline bg-surface p-3.5 flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <div className="text-xs text-ink-muted">
                     Username / Account
@@ -241,7 +241,7 @@ export const SecretInspector: React.FC<SecretInspectorProps> = ({
                   </button>
                 )}
               </div>
-              <div className="rounded-[11px] border border-border-hairline bg-canvas/45 p-3.5">
+              <div className="rounded-[11px] border border-border-hairline bg-surface p-3.5">
                 <div className="text-xs text-ink-muted">Service / Hostname</div>
                 <div className="mt-1 font-mono text-[14px] text-ink truncate">
                   {secret.url || 'Not specified'}
@@ -249,7 +249,7 @@ export const SecretInspector: React.FC<SecretInspectorProps> = ({
               </div>
             </div>
 
-            <div className="rounded-[11px] border border-border-hairline bg-canvas/45 p-3.5">
+            <div className="rounded-[11px] border border-border-hairline bg-surface p-3.5">
               <div className="text-xs text-ink-muted">Password</div>
               <div className="mt-1.5 font-mono text-[15px] text-ink break-all">
                 {isRevealed ? secret.password : '••••••••••••••••••••'}
@@ -257,7 +257,7 @@ export const SecretInspector: React.FC<SecretInspectorProps> = ({
             </div>
 
             {secret.notes && (
-              <div className="rounded-[11px] border border-border-hairline bg-canvas/45 p-3.5">
+              <div className="rounded-[11px] border border-border-hairline bg-surface p-3.5">
                 <div className="text-xs text-ink-muted">Notes</div>
                 <p className="mt-1.5 text-[14px] text-ink whitespace-pre-wrap leading-relaxed">
                   {isRevealed
@@ -272,13 +272,13 @@ export const SecretInspector: React.FC<SecretInspectorProps> = ({
         {secret.type === 'descriptor' && (
           <div className="space-y-3">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="rounded-[11px] border border-border-hairline bg-canvas/45 p-3.5">
+              <div className="rounded-[11px] border border-border-hairline bg-surface p-3.5">
                 <div className="text-xs text-ink-muted">Network</div>
                 <div className="mt-1 font-mono text-[14px] text-ink capitalize">
                   {secret.network}
                 </div>
               </div>
-              <div className="rounded-[11px] border border-border-hairline bg-canvas/45 p-3.5">
+              <div className="rounded-[11px] border border-border-hairline bg-surface p-3.5">
                 <div className="text-xs text-ink-muted">Master Fingerprint</div>
                 <div className="mt-1 font-mono text-[14px] text-ink">
                   {secret.fingerprint || 'Not specified'}
@@ -286,7 +286,7 @@ export const SecretInspector: React.FC<SecretInspectorProps> = ({
               </div>
             </div>
 
-            <div className="rounded-[11px] border border-border-hairline bg-canvas/45 p-3.5">
+            <div className="rounded-[11px] border border-border-hairline bg-surface p-3.5">
               <div className="text-xs text-ink-muted">Output Descriptor</div>
               <pre className="mt-2 font-mono text-xs text-ink whitespace-pre-wrap break-all leading-relaxed">
                 {isRevealed
@@ -296,7 +296,7 @@ export const SecretInspector: React.FC<SecretInspectorProps> = ({
             </div>
 
             {secret.notes && (
-              <div className="rounded-[11px] border border-border-hairline bg-canvas/45 p-3.5">
+              <div className="rounded-[11px] border border-border-hairline bg-surface p-3.5">
                 <div className="text-xs text-ink-muted">Quorum Notes</div>
                 <p className="mt-1.5 text-[14px] text-ink whitespace-pre-wrap leading-relaxed">
                   {isRevealed
@@ -309,7 +309,7 @@ export const SecretInspector: React.FC<SecretInspectorProps> = ({
         )}
 
         {secret.type === 'note' && (
-          <div className="rounded-[11px] border border-border-hairline bg-canvas/45 p-3.5">
+          <div className="rounded-[11px] border border-border-hairline bg-surface p-3.5">
             <div className="text-xs text-ink-muted">Encrypted Note</div>
             <p className="mt-2 text-[14px] text-ink whitespace-pre-wrap leading-relaxed">
               {isRevealed
@@ -320,7 +320,7 @@ export const SecretInspector: React.FC<SecretInspectorProps> = ({
         )}
       </div>
 
-      <div className="mt-4 font-mono text-xs text-ink-muted">
+      <div className="mt-4 font-mono text-xs tabular-nums text-ink-muted">
         Updated{' '}
         {new Date(secret.updatedAt).toLocaleString(undefined, {
           dateStyle: 'short',
@@ -332,14 +332,14 @@ export const SecretInspector: React.FC<SecretInspectorProps> = ({
         <button
           type="button"
           onClick={() => setConfirmDelete(true)}
-          className="w-full min-h-[44px] px-5 rounded-full bg-danger-soft text-[14px] font-medium text-danger hover:opacity-90 transition-opacity active:scale-95"
+          className="w-full min-h-[44px] px-5 rounded-full bg-danger-soft text-[14px] font-semibold text-danger hover:opacity-90 transition-opacity active:scale-95"
         >
           Delete
         </button>
         <button
           type="button"
           onClick={() => onEdit(secret)}
-          className="w-full min-h-[44px] px-6 rounded-full border border-forest-border bg-forest hover:bg-forest-hover text-[14px] font-semibold text-on-forest transition-colors active:scale-95"
+          className="w-full min-h-[44px] px-6 rounded-full border border-primary-border bg-primary hover:bg-primary-hover text-[14px] font-semibold text-on-primary transition-colors active:scale-95"
         >
           Edit
         </button>

@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -46,7 +47,6 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
@@ -58,8 +58,11 @@ import com.keyvault.app.model.VaultSecret
 import com.keyvault.app.ui.components.AnimatedModalDialog
 import com.keyvault.app.ui.components.ErrorAlertBox
 import com.keyvault.app.ui.components.PrimaryPillButton
-import com.keyvault.app.ui.components.SecondaryPearlButton
+import com.keyvault.app.ui.components.SecondaryPillButton
 import com.keyvault.app.ui.components.WalletAddressesCard
+import com.keyvault.app.ui.components.pressScale
+import com.keyvault.app.ui.theme.InterFontFamily
+import com.keyvault.app.ui.theme.JetBrainsMonoFontFamily
 import com.keyvault.app.ui.theme.LocalKeyVaultColors
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -173,6 +176,7 @@ fun SecretComposerModal(
             shape = RoundedCornerShape(18.dp),
             color = colors.surface,
             border = BorderStroke(1.dp, colors.borderHairline),
+            shadowElevation = 6.dp,
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(
@@ -192,7 +196,7 @@ fun SecretComposerModal(
                         color = colors.ink,
                         fontSize = 17.sp,
                         fontWeight = FontWeight.SemiBold,
-                        letterSpacing = (-0.3).sp,
+                        letterSpacing = (-0.37).sp,
                     )
                     IconButton(
                         onClick = { if (!isSaving) onCancel() },
@@ -268,7 +272,7 @@ fun SecretComposerModal(
                             .fillMaxWidth()
                             .height(128.dp)
                             .clip(RoundedCornerShape(11.dp))
-                            .background(colors.canvas.copy(alpha = 0.45f))
+                            .background(colors.surface)
                             .border(
                                 width = 1.dp,
                                 color = if (textareaFocused) colors.focusRing else colors.borderHairline,
@@ -281,7 +285,7 @@ fun SecretComposerModal(
                             Text(
                                 text = "Mnemonic Words (space separated)",
                                 color = colors.inkMuted.copy(alpha = 0.75f),
-                                fontFamily = FontFamily.Monospace,
+                                fontFamily = JetBrainsMonoFontFamily,
                                 fontSize = 14.sp,
                             )
                         }
@@ -292,7 +296,7 @@ fun SecretComposerModal(
                             cursorBrush = SolidColor(colors.focusRing),
                             textStyle = TextStyle(
                                 color = colors.ink,
-                                fontFamily = FontFamily.Monospace,
+                                fontFamily = JetBrainsMonoFontFamily,
                                 fontSize = 14.sp,
                                 lineHeight = 22.sp,
                             ),
@@ -332,8 +336,8 @@ fun SecretComposerModal(
                                 ) {
                                     Text(
                                         text = suggestion,
-                                        color = colors.accentInk,
-                                        fontFamily = FontFamily.Monospace,
+                                        color = colors.accent,
+                                        fontFamily = JetBrainsMonoFontFamily,
                                         fontSize = 12.sp,
                                     )
                                 }
@@ -361,7 +365,7 @@ fun SecretComposerModal(
                                         Icons.Outlined.WarningAmber
                                     },
                                     contentDescription = null,
-                                    tint = if (checksumValid) colors.accentInk else colors.warning,
+                                    tint = if (checksumValid) colors.accent else colors.warning,
                                     modifier = Modifier.size(16.dp),
                                 )
                                 Text(
@@ -370,7 +374,7 @@ fun SecretComposerModal(
                                     } else {
                                         "Checksum incomplete or invalid"
                                     },
-                                    color = if (checksumValid) colors.accentInk else colors.warning,
+                                    color = if (checksumValid) colors.accent else colors.warning,
                                     fontSize = 12.sp,
                                     fontWeight = if (checksumValid) FontWeight.Medium else FontWeight.Normal,
                                     maxLines = 1,
@@ -384,8 +388,11 @@ fun SecretComposerModal(
                         Text(
                             text = "${parsedWords.size} / $wordCount words",
                             color = colors.inkMuted,
-                            fontFamily = FontFamily.Monospace,
-                            fontSize = 12.sp,
+                            style = TextStyle(
+                                fontFamily = JetBrainsMonoFontFamily,
+                                fontSize = 12.sp,
+                                fontFeatureSettings = "tnum",
+                            ),
                             maxLines = 1,
                         )
                     }
@@ -407,7 +414,7 @@ fun SecretComposerModal(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    SecondaryPearlButton(
+                    SecondaryPillButton(
                         label = "Cancel",
                         onClick = onCancel,
                         enabled = !isSaving,
@@ -442,7 +449,7 @@ private fun SeedNameInput(
         modifier = modifier
             .height(44.dp)
             .clip(RoundedCornerShape(11.dp))
-            .background(colors.canvas.copy(alpha = 0.45f))
+            .background(colors.surface)
             .border(
                 width = 1.dp,
                 color = if (focused) colors.focusRing else colors.borderHairline,
@@ -466,6 +473,7 @@ private fun SeedNameInput(
             cursorBrush = SolidColor(colors.focusRing),
             textStyle = TextStyle(
                 color = colors.ink,
+                fontFamily = InterFontFamily,
                 fontSize = 15.sp,
             ),
             modifier = Modifier
@@ -504,27 +512,36 @@ private fun WordCountSegmentedToggle(
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         modifier = Modifier
             .clip(RoundedCornerShape(11.dp))
-            .background(colors.canvas.copy(alpha = 0.45f))
+            .background(colors.surface)
             .border(1.dp, colors.borderHairline, RoundedCornerShape(11.dp))
             .padding(4.dp),
     ) {
         listOf(12, 24).forEach { count ->
             val selected = wordCount == count
+            val segInteraction = remember { MutableInteractionSource() }
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .height(36.dp)
+                    .pressScale(segInteraction)
                     .clip(RoundedCornerShape(8.dp))
-                    .background(if (selected) colors.forestSoft else colors.canvas.copy(alpha = 0f))
-                    .clickable { onSelectWordCount(count) }
+                    .background(if (selected) colors.accentSoft else colors.surface)
+                    .clickable(
+                        interactionSource = segInteraction,
+                        indication = null,
+                        onClick = { onSelectWordCount(count) },
+                    )
                     .padding(horizontal = 12.dp),
             ) {
                 Text(
                     text = "$count Words",
-                    color = if (selected) colors.accentInk else colors.inkMuted,
-                    fontFamily = FontFamily.Monospace,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium,
+                    color = if (selected) colors.accent else colors.inkMuted,
+                    style = TextStyle(
+                        fontFamily = JetBrainsMonoFontFamily,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                        fontFeatureSettings = "tnum",
+                    ),
                 )
             }
         }
@@ -534,15 +551,19 @@ private fun WordCountSegmentedToggle(
 @Composable
 private fun GenerateSeedPillButton(onClick: () -> Unit) {
     val colors = LocalKeyVaultColors.current
+    val interactionSource = remember { MutableInteractionSource() }
     Button(
         onClick = onClick,
+        interactionSource = interactionSource,
         shape = CircleShape,
         colors = ButtonDefaults.buttonColors(
-            containerColor = colors.forestSoft,
-            contentColor = colors.accentInk,
+            containerColor = colors.accentSoft,
+            contentColor = colors.accent,
         ),
         contentPadding = PaddingValues(horizontal = 16.dp),
-        modifier = Modifier.height(38.dp),
+        modifier = Modifier
+            .height(38.dp)
+            .pressScale(interactionSource),
     ) {
         Text(
             text = "Generate",

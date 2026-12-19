@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -41,7 +42,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
@@ -54,10 +54,14 @@ import com.keyvault.app.model.PasswordSecret
 import com.keyvault.app.model.SeedPhraseSecret
 import com.keyvault.app.model.VaultSecret
 import com.keyvault.app.model.WalletDescriptorSecret
+import androidx.compose.ui.text.TextStyle
 import com.keyvault.app.ui.components.AnimatedModalDialog
 import com.keyvault.app.ui.components.KeyVaultConfirmDialog
 import com.keyvault.app.ui.components.PrimaryPillButton
 import com.keyvault.app.ui.components.WalletAddressesCard
+import com.keyvault.app.ui.components.pressScale
+import com.keyvault.app.ui.theme.InterFontFamily
+import com.keyvault.app.ui.theme.JetBrainsMonoFontFamily
 import com.keyvault.app.ui.theme.LocalKeyVaultColors
 import kotlinx.coroutines.delay
 import java.time.Instant
@@ -132,6 +136,7 @@ fun SecretInspectorModal(
             shape = RoundedCornerShape(18.dp),
             color = colors.surface,
             border = BorderStroke(1.dp, colors.borderHairline),
+            shadowElevation = 6.dp,
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(
@@ -150,7 +155,7 @@ fun SecretInspectorModal(
                         color = colors.ink,
                         fontSize = 17.sp,
                         fontWeight = FontWeight.SemiBold,
-                        letterSpacing = (-0.3).sp,
+                        letterSpacing = (-0.37).sp,
                         lineHeight = 23.sp,
                         modifier = Modifier.weight(1f),
                     )
@@ -183,19 +188,22 @@ fun SecretInspectorModal(
                             Icon(
                                 imageVector = Icons.Outlined.CheckCircle,
                                 contentDescription = null,
-                                tint = colors.accentInk,
+                                tint = colors.accent,
                                 modifier = Modifier.size(14.dp),
                             )
                             Text(
                                 text = "${clipboardSeconds}s",
-                                color = colors.accentInk,
-                                fontFamily = FontFamily.Monospace,
-                                fontSize = 12.sp,
+                                color = colors.accent,
+                                style = TextStyle(
+                                    fontFamily = JetBrainsMonoFontFamily,
+                                    fontSize = 12.sp,
+                                    fontFeatureSettings = "tnum",
+                                ),
                             )
                             Text(
                                 text = "Clear",
                                 color = colors.inkMuted,
-                                fontFamily = FontFamily.Monospace,
+                                fontFamily = JetBrainsMonoFontFamily,
                                 fontSize = 12.sp,
                                 textDecoration = TextDecoration.Underline,
                                 modifier = Modifier.clickable {
@@ -210,28 +218,34 @@ fun SecretInspectorModal(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
+                        val revealInteraction = remember { MutableInteractionSource() }
                         Box(
                             contentAlignment = Alignment.Center,
                             modifier = Modifier
                                 .size(36.dp)
+                                .pressScale(revealInteraction)
                                 .clip(CircleShape)
-                                .background(if (isRevealed) colors.forestSoft else colors.forest)
+                                .background(if (isRevealed) colors.accentSoft else colors.accent)
                                 .then(
                                     if (isRevealed) {
                                         Modifier.border(
                                             1.dp,
-                                            colors.accentInk.copy(alpha = 0.35f),
+                                            colors.accent.copy(alpha = 0.35f),
                                             CircleShape,
                                         )
-                                    } else if (colors.forestBorder != Color.Transparent) {
-                                        Modifier.border(1.dp, colors.forestBorder, CircleShape)
+                                    } else if (colors.accentBorder != Color.Transparent) {
+                                        Modifier.border(1.dp, colors.accentBorder, CircleShape)
                                     } else {
                                         Modifier
                                     },
                                 )
-                                .clickable {
-                                    revealSeconds = if (isRevealed) 0 else REVEAL_DURATION_SEC
-                                },
+                                .clickable(
+                                    interactionSource = revealInteraction,
+                                    indication = null,
+                                    onClick = {
+                                        revealSeconds = if (isRevealed) 0 else REVEAL_DURATION_SEC
+                                    },
+                                ),
                         ) {
                             Icon(
                                 imageVector = if (isRevealed) {
@@ -244,23 +258,30 @@ fun SecretInspectorModal(
                                 } else {
                                     "Reveal secret"
                                 },
-                                tint = if (isRevealed) colors.accentInk else colors.onForest,
+                                tint = if (isRevealed) colors.accent else colors.onAccent,
                                 modifier = Modifier.size(17.dp),
                             )
                         }
 
+                        val copyInteraction = remember { MutableInteractionSource() }
                         Box(
                             contentAlignment = Alignment.Center,
                             modifier = Modifier
                                 .size(36.dp)
+                                .pressScale(copyInteraction)
                                 .clip(CircleShape)
-                                .background(colors.pearl)
-                                .clickable { triggerCopy(copyPayload) },
+                                .background(colors.surface)
+                                .border(1.dp, colors.borderHairline, CircleShape)
+                                .clickable(
+                                    interactionSource = copyInteraction,
+                                    indication = null,
+                                    onClick = { triggerCopy(copyPayload) },
+                                ),
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.ContentCopy,
                                 contentDescription = "Copy value",
-                                tint = colors.accentInk,
+                                tint = colors.accent,
                                 modifier = Modifier.size(16.dp),
                             )
                         }
@@ -294,7 +315,7 @@ fun SecretInspectorModal(
                                                     modifier = Modifier
                                                         .weight(1f)
                                                         .clip(RoundedCornerShape(11.dp))
-                                                        .background(colors.canvas.copy(alpha = 0.45f))
+                                                        .background(colors.surface)
                                                         .border(
                                                             1.dp,
                                                             colors.borderHairline,
@@ -305,15 +326,18 @@ fun SecretInspectorModal(
                                                     Text(
                                                         text = wordNumber.toString().padStart(2, '0'),
                                                         color = colors.inkMuted,
-                                                        fontFamily = FontFamily.Monospace,
-                                                        fontSize = 12.sp,
-                                                        textAlign = TextAlign.End,
+                                                        style = TextStyle(
+                                                            fontFamily = JetBrainsMonoFontFamily,
+                                                            fontSize = 12.sp,
+                                                            textAlign = TextAlign.End,
+                                                            fontFeatureSettings = "tnum",
+                                                        ),
                                                         modifier = Modifier.width(20.dp),
                                                     )
                                                     Text(
                                                         text = if (isRevealed) word else "••••••",
                                                         color = colors.ink,
-                                                        fontFamily = FontFamily.Monospace,
+                                                        fontFamily = JetBrainsMonoFontFamily,
                                                         fontSize = 14.sp,
                                                         letterSpacing = 0.4.sp,
                                                         maxLines = 1,
@@ -416,8 +440,11 @@ fun SecretInspectorModal(
                 Text(
                     text = "Updated $formattedUpdatedAt",
                     color = colors.inkMuted,
-                    fontFamily = FontFamily.Monospace,
-                    fontSize = 12.sp,
+                    style = TextStyle(
+                        fontFamily = JetBrainsMonoFontFamily,
+                        fontSize = 12.sp,
+                        fontFeatureSettings = "tnum",
+                    ),
                 )
 
                 Spacer(Modifier.height(20.dp))
@@ -426,8 +453,10 @@ fun SecretInspectorModal(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
+                    val deleteInteraction = remember { MutableInteractionSource() }
                     Button(
                         onClick = { confirmDelete = true },
+                        interactionSource = deleteInteraction,
                         shape = CircleShape,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = colors.dangerSoft,
@@ -436,12 +465,13 @@ fun SecretInspectorModal(
                         contentPadding = PaddingValues(horizontal = 20.dp),
                         modifier = Modifier
                             .weight(1f)
-                            .height(44.dp),
+                            .height(44.dp)
+                            .pressScale(deleteInteraction),
                     ) {
                         Text(
                             text = "Delete",
                             fontSize = 14.sp,
-                            fontWeight = FontWeight.Medium,
+                            fontWeight = FontWeight.SemiBold,
                         )
                     }
 
@@ -484,7 +514,7 @@ private fun InspectorFieldCard(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(11.dp))
-            .background(colors.canvas.copy(alpha = 0.45f))
+            .background(colors.surface)
             .border(1.dp, colors.borderHairline, RoundedCornerShape(11.dp))
             .padding(14.dp),
     ) {
@@ -500,7 +530,7 @@ private fun InspectorFieldCard(
             Text(
                 text = value,
                 color = colors.ink,
-                fontFamily = if (monospace) FontFamily.Monospace else FontFamily.Default,
+                fontFamily = if (monospace) JetBrainsMonoFontFamily else InterFontFamily,
                 fontSize = 14.sp,
                 lineHeight = 20.sp,
             )

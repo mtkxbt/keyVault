@@ -13,6 +13,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -52,7 +53,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -64,11 +65,13 @@ import com.keyvault.app.ui.components.ErrorAlertBox
 import com.keyvault.app.ui.components.KeyVaultConfirmDialog
 import com.keyvault.app.ui.components.NumericPinField
 import com.keyvault.app.ui.components.PrimaryPillButton
-import com.keyvault.app.ui.components.SecondaryPearlButton
+import com.keyvault.app.ui.components.SecondaryPillButton
 import com.keyvault.app.ui.components.SelectOption
 import com.keyvault.app.ui.components.ThemeToggleIconButton
 import com.keyvault.app.ui.components.VaultBrandLogo
 import com.keyvault.app.ui.components.VaultSelectDropdown
+import com.keyvault.app.ui.components.pressScale
+import com.keyvault.app.ui.theme.JetBrainsMonoFontFamily
 import com.keyvault.app.ui.theme.LocalKeyVaultColors
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -209,7 +212,7 @@ fun LockSetupScreen(
                     color = colors.surface,
                     border = BorderStroke(1.dp, colors.borderHairline),
                     modifier = Modifier
-                        .widthIn(max = 448.dp)
+                        .widthIn(max = 384.dp)
                         .fillMaxWidth(),
                 ) {
                     val mode = when {
@@ -245,7 +248,7 @@ fun LockSetupScreen(
                                                 color = colors.ink,
                                                 fontSize = 17.sp,
                                                 fontWeight = FontWeight.SemiBold,
-                                                letterSpacing = (-0.3).sp,
+                                                letterSpacing = (-0.37).sp,
                                             )
                                             Spacer(Modifier.height(4.dp))
                                             Text(
@@ -255,7 +258,7 @@ fun LockSetupScreen(
                                             )
                                         }
                                         Spacer(Modifier.width(12.dp))
-                                        SecondaryPearlButton(
+                                        SecondaryPillButton(
                                             label = "Cancel",
                                             onClick = {
                                                 pendingRestore = null
@@ -312,15 +315,18 @@ fun LockSetupScreen(
                                         Box(
                                             modifier = Modifier
                                                 .clip(CircleShape)
-                                                .background(colors.forestSoft)
+                                                .background(colors.accentSoft)
                                                 .padding(horizontal = 10.dp, vertical = 5.dp),
                                         ) {
                                             Text(
                                                 text = "$remainingAttempts/$maxAllowed left",
-                                                color = colors.accentInk,
-                                                fontFamily = FontFamily.Monospace,
-                                                fontSize = 11.sp,
-                                                fontWeight = FontWeight.Medium,
+                                                color = colors.accent,
+                                                style = TextStyle(
+                                                    fontFamily = JetBrainsMonoFontFamily,
+                                                    fontSize = 11.sp,
+                                                    fontWeight = FontWeight.Medium,
+                                                    fontFeatureSettings = "tnum",
+                                                ),
                                             )
                                         }
                                     }
@@ -356,9 +362,12 @@ fun LockSetupScreen(
                                             Text(
                                                 text = "Too many failed attempts. Retry locked for ${cooldownRemaining}s.",
                                                 color = colors.warning,
-                                                fontFamily = FontFamily.Monospace,
-                                                fontSize = 12.sp,
-                                                fontWeight = FontWeight.Medium,
+                                                style = TextStyle(
+                                                    fontFamily = JetBrainsMonoFontFamily,
+                                                    fontSize = 12.sp,
+                                                    fontWeight = FontWeight.Medium,
+                                                    fontFeatureSettings = "tnum",
+                                                ),
                                             )
                                         }
                                     }
@@ -391,7 +400,7 @@ fun LockSetupScreen(
 
                                     HorizontalDivider(
                                         thickness = 1.dp,
-                                        color = colors.borderHairline,
+                                        color = colors.dividerSoft,
                                         modifier = Modifier.padding(top = 4.dp),
                                     )
 
@@ -400,28 +409,35 @@ fun LockSetupScreen(
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                         modifier = Modifier.fillMaxWidth(),
                                     ) {
+                                        val resetInteraction = remember { MutableInteractionSource() }
                                         Button(
                                             onClick = { showWipeConfirm = true },
+                                            interactionSource = resetInteraction,
                                             shape = CircleShape,
                                             colors = ButtonDefaults.buttonColors(
                                                 containerColor = colors.dangerSoft,
                                                 contentColor = colors.danger,
                                             ),
                                             contentPadding = PaddingValues(horizontal = 14.dp),
-                                            modifier = Modifier.height(36.dp),
+                                            modifier = Modifier
+                                                .height(36.dp)
+                                                .pressScale(resetInteraction),
                                         ) {
                                             Text(
                                                 text = "Reset Vault",
                                                 fontSize = 12.sp,
-                                                fontWeight = FontWeight.Normal,
+                                                fontWeight = FontWeight.Medium,
                                             )
                                         }
 
                                         Text(
                                             text = "Auto-lock: ${envelope?.securityState?.autoLockMinutes ?: 5}m",
                                             color = colors.inkMuted,
-                                            fontFamily = FontFamily.Monospace,
-                                            fontSize = 12.sp,
+                                            style = TextStyle(
+                                                fontFamily = JetBrainsMonoFontFamily,
+                                                fontSize = 12.sp,
+                                                fontFeatureSettings = "tnum",
+                                            ),
                                         )
                                     }
                                 }
@@ -431,28 +447,32 @@ fun LockSetupScreen(
                                         horizontalArrangement = Arrangement.End,
                                         modifier = Modifier.fillMaxWidth(),
                                     ) {
+                                        val restoreInteraction = remember { MutableInteractionSource() }
                                         Row(
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                                             modifier = Modifier
                                                 .height(40.dp)
-                                                .clip(RoundedCornerShape(11.dp))
-                                                .background(colors.pearl)
-                                                .border(1.dp, colors.borderHairline, RoundedCornerShape(11.dp))
-                                                .clickable {
-                                                    filePicker.launch(arrayOf("*/*"))
-                                                }
-                                                .padding(horizontal = 14.dp),
+                                                .pressScale(restoreInteraction)
+                                                .clip(CircleShape)
+                                                .background(colors.surface)
+                                                .border(1.dp, colors.borderHairline, CircleShape)
+                                                .clickable(
+                                                    interactionSource = restoreInteraction,
+                                                    indication = null,
+                                                    onClick = { filePicker.launch(arrayOf("*/*")) },
+                                                )
+                                                .padding(horizontal = 16.dp),
                                         ) {
                                             Icon(
                                                 imageVector = Icons.Outlined.Upload,
                                                 contentDescription = null,
-                                                tint = colors.accentInk,
+                                                tint = colors.inkSecondary,
                                                 modifier = Modifier.size(14.dp),
                                             )
                                             Text(
                                                 text = "Restore .ksv",
-                                                color = colors.accentInk,
+                                                color = colors.inkSecondary,
                                                 fontSize = 12.sp,
                                                 fontWeight = FontWeight.SemiBold,
                                             )

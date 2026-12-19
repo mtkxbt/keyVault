@@ -120,7 +120,7 @@ export function CustomSelect<T extends string | number>({
         onKeyDown={handleTriggerKeyDown}
         className={`w-full ${
           compact ? 'h-10' : 'h-11'
-        } flex items-center justify-between gap-2 rounded-[11px] border bg-canvas/45 px-3 text-left text-[14px] transition-colors disabled:opacity-50 ${
+        } flex items-center justify-between gap-2 rounded-[11px] border bg-surface px-3 text-left text-[14px] transition-colors disabled:opacity-50 ${
           open
             ? 'border-focus-ring'
             : 'border-border-hairline hover:border-ink-muted/50'
@@ -158,9 +158,9 @@ export function CustomSelect<T extends string | number>({
                     onChange(option.value);
                     setOpen(false);
                   }}
-                  className={`w-full flex items-center justify-between gap-2 rounded-[10px] px-3 py-2 text-left text-[14px] transition-colors ${
+                  className={`w-full flex items-center justify-between gap-2 rounded-[8px] px-3 py-2 text-left text-[14px] transition-colors ${
                     isSelected
-                      ? 'bg-forest-soft text-accent-ink font-semibold'
+                      ? 'bg-primary-soft text-accent-ink font-semibold'
                       : isHighlighted
                         ? 'bg-surface-subtle text-ink'
                         : 'text-ink hover:bg-surface-subtle'
@@ -169,7 +169,7 @@ export function CustomSelect<T extends string | number>({
                   <div className="min-w-0">
                     <div className="truncate">{option.label}</div>
                     {option.subtitle && (
-                      <div className="font-mono text-[11px] text-ink-muted truncate">
+                      <div className="font-mono text-[11px] tabular-nums text-ink-muted truncate">
                         {option.subtitle}
                       </div>
                     )}

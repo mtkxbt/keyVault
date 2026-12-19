@@ -32,12 +32,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.ui.text.TextStyle
 import com.keyvault.app.model.VaultTab
 import com.keyvault.app.ui.components.VaultBrandLogo
+import com.keyvault.app.ui.components.pressScale
+import com.keyvault.app.ui.theme.JetBrainsMonoFontFamily
 import com.keyvault.app.ui.theme.LocalKeyVaultColors
 
 @Composable
@@ -99,7 +102,7 @@ fun VaultHeader(
                     ) {
                         Text(
                             text = "Seeds",
-                            color = if (isSeedsActive) colors.accentInk else colors.inkMuted,
+                            color = if (isSeedsActive) colors.accent else colors.inkMuted,
                             fontSize = 14.sp,
                             fontWeight = if (isSeedsActive) FontWeight.SemiBold else FontWeight.Normal,
                         )
@@ -107,15 +110,18 @@ fun VaultHeader(
                             contentAlignment = Alignment.Center,
                             modifier = Modifier
                                 .clip(CircleShape)
-                                .background(if (isSeedsActive) colors.forestSoft else colors.surfaceSubtle)
+                                .background(if (isSeedsActive) colors.accentSoft else colors.surfaceSubtle)
                                 .padding(horizontal = 6.dp, vertical = 2.dp),
                         ) {
                             Text(
                                 text = seedCount.toString(),
-                                color = if (isSeedsActive) colors.accentInk else colors.inkMuted,
-                                fontFamily = FontFamily.Monospace,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Medium,
+                                color = if (isSeedsActive) colors.accent else colors.inkMuted,
+                                style = TextStyle(
+                                    fontFamily = JetBrainsMonoFontFamily,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    fontFeatureSettings = "tnum",
+                                ),
                             )
                         }
                     }
@@ -126,7 +132,7 @@ fun VaultHeader(
                                 .align(Alignment.BottomCenter)
                                 .fillMaxWidth()
                                 .height(2.dp)
-                                .background(colors.accentInk),
+                                .background(colors.accent),
                         )
                     }
                 }
@@ -134,18 +140,24 @@ fun VaultHeader(
 
             Box {
                 val triggerActive = moreMenuOpen || activeTab == VaultTab.SETTINGS
+                val triggerInteraction = remember { MutableInteractionSource() }
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
                         .size(40.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(if (triggerActive) colors.forestSoft else colors.surface)
-                        .clickable { moreMenuOpen = !moreMenuOpen },
+                        .pressScale(triggerInteraction)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(if (triggerActive) colors.accentSoft else colors.surface)
+                        .clickable(
+                            interactionSource = triggerInteraction,
+                            indication = null,
+                            onClick = { moreMenuOpen = !moreMenuOpen },
+                        ),
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.MoreHoriz,
                         contentDescription = "More options",
-                        tint = if (triggerActive) colors.accentInk else colors.inkMuted,
+                        tint = if (triggerActive) colors.accent else colors.inkMuted,
                         modifier = Modifier.size(18.dp),
                     )
                 }
@@ -166,9 +178,9 @@ fun VaultHeader(
                             contentAlignment = Alignment.Center,
                             modifier = Modifier
                                 .size(36.dp)
-                                .clip(RoundedCornerShape(10.dp))
+                                .clip(RoundedCornerShape(8.dp))
                                 .background(
-                                    if (activeTab == VaultTab.SETTINGS) colors.forestSoft else colors.surface,
+                                    if (activeTab == VaultTab.SETTINGS) colors.accentSoft else colors.surface,
                                 )
                                 .clickable {
                                     moreMenuOpen = false
@@ -178,7 +190,7 @@ fun VaultHeader(
                             Icon(
                                 imageVector = Icons.Outlined.Settings,
                                 contentDescription = "Settings",
-                                tint = if (activeTab == VaultTab.SETTINGS) colors.accentInk else colors.inkMuted,
+                                tint = if (activeTab == VaultTab.SETTINGS) colors.accent else colors.inkMuted,
                                 modifier = Modifier.size(17.dp),
                             )
                         }
@@ -187,7 +199,7 @@ fun VaultHeader(
                             contentAlignment = Alignment.Center,
                             modifier = Modifier
                                 .size(36.dp)
-                                .clip(RoundedCornerShape(10.dp))
+                                .clip(RoundedCornerShape(8.dp))
                                 .clickable {
                                     onToggleTheme()
                                     moreMenuOpen = false
@@ -205,7 +217,7 @@ fun VaultHeader(
                             contentAlignment = Alignment.Center,
                             modifier = Modifier
                                 .size(36.dp)
-                                .clip(RoundedCornerShape(10.dp))
+                                .clip(RoundedCornerShape(8.dp))
                                 .clickable {
                                     moreMenuOpen = false
                                     onLock()
@@ -214,7 +226,7 @@ fun VaultHeader(
                             Icon(
                                 imageVector = Icons.Outlined.Lock,
                                 contentDescription = "Lock Vault",
-                                tint = colors.accentInk,
+                                tint = colors.accent,
                                 modifier = Modifier.size(17.dp),
                             )
                         }

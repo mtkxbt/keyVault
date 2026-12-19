@@ -3,6 +3,7 @@ package com.keyvault.app.ui.components
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -13,6 +14,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -65,9 +67,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -80,8 +82,28 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.keyvault.app.crypto.DerivedWalletAddresses
 import com.keyvault.app.crypto.VaultCrypto
+import com.keyvault.app.ui.theme.JetBrainsMonoFontFamily
 import com.keyvault.app.ui.theme.LocalKeyVaultColors
 import kotlinx.coroutines.delay
+
+private val MotionEasing = CubicBezierEasing(0.16f, 1f, 0.3f, 1f)
+
+@Composable
+fun Modifier.pressScale(
+    interactionSource: MutableInteractionSource,
+    pressedScale: Float = 0.95f,
+): Modifier {
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed) pressedScale else 1f,
+        animationSpec = tween(durationMillis = 120, easing = MotionEasing),
+        label = "pressScale",
+    )
+    return this.graphicsLayer {
+        scaleX = scale
+        scaleY = scale
+    }
+}
 
 @Composable
 fun VaultBrandLogo(
@@ -97,7 +119,7 @@ fun VaultBrandLogo(
         Icon(
             imageVector = Icons.Outlined.Shield,
             contentDescription = null,
-            tint = colors.accentInk,
+            tint = colors.accent,
             modifier = Modifier.size(20.dp),
         )
         Text(
@@ -105,7 +127,7 @@ fun VaultBrandLogo(
             color = colors.ink,
             fontSize = fontSizeSp.sp,
             fontWeight = FontWeight.SemiBold,
-            letterSpacing = (-0.4).sp,
+            letterSpacing = (fontSizeSp * -0.02f).sp,
         )
     }
 }
@@ -117,12 +139,18 @@ fun ThemeToggleIconButton(
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalKeyVaultColors.current
+    val interactionSource = remember { MutableInteractionSource() }
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
             .size(40.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .clickable(onClick = onToggle),
+            .pressScale(interactionSource)
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onToggle,
+            ),
     ) {
         Icon(
             imageVector = if (isDark) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
@@ -156,7 +184,7 @@ fun NumericPinField(
             .fillMaxWidth()
             .height(height)
             .clip(RoundedCornerShape(11.dp))
-            .background(colors.canvas.copy(alpha = 0.45f))
+            .background(colors.surface)
             .border(1.dp, borderColor, RoundedCornerShape(11.dp))
             .padding(start = 16.dp, end = if (showVisibilityToggle) 4.dp else 16.dp),
     ) {
@@ -188,9 +216,10 @@ fun NumericPinField(
                 cursorBrush = SolidColor(colors.focusRing),
                 textStyle = TextStyle(
                     color = colors.ink,
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = JetBrainsMonoFontFamily,
                     fontSize = if (large) 17.sp else 14.sp,
                     letterSpacing = if (large) 2.sp else 1.2.sp,
+                    fontFeatureSettings = "tnum",
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -239,7 +268,7 @@ fun <T> VaultSelectDropdown(
                 .fillMaxWidth()
                 .height(44.dp)
                 .clip(RoundedCornerShape(11.dp))
-                .background(colors.canvas.copy(alpha = 0.45f))
+                .background(colors.surface)
                 .border(
                     width = 1.dp,
                     color = if (expanded) colors.focusRing else colors.borderHairline,
@@ -282,16 +311,16 @@ fun <T> VaultSelectDropdown(
                         ) {
                             Text(
                                 text = option.label,
-                                color = if (isSelected) colors.accentInk else colors.ink,
+                                color = if (isSelected) colors.accent else colors.ink,
                                 fontSize = 14.sp,
-                                fontWeight = if (isSelected) FontWeight.Medium else FontWeight.Normal,
+                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
                             )
                             if (isSelected) {
                                 Spacer(Modifier.width(12.dp))
                                 Icon(
                                     imageVector = Icons.Outlined.Check,
                                     contentDescription = null,
-                                    tint = colors.accentInk,
+                                    tint = colors.accent,
                                     modifier = Modifier.size(16.dp),
                                 )
                             }
@@ -350,27 +379,31 @@ fun PrimaryPillButton(
     height: Dp = 44.dp,
 ) {
     val colors = LocalKeyVaultColors.current
+    val interactionSource = remember { MutableInteractionSource() }
     Button(
         onClick = onClick,
         enabled = enabled && !isBusy,
+        interactionSource = interactionSource,
         shape = CircleShape,
         colors = ButtonDefaults.buttonColors(
-            containerColor = colors.forest,
-            contentColor = colors.onForest,
-            disabledContainerColor = colors.forest.copy(alpha = 0.5f),
-            disabledContentColor = colors.onForest.copy(alpha = 0.8f),
+            containerColor = colors.accent,
+            contentColor = colors.onAccent,
+            disabledContainerColor = colors.accent.copy(alpha = 0.5f),
+            disabledContentColor = colors.onAccent.copy(alpha = 0.8f),
         ),
-        border = if (colors.forestBorder != Color.Transparent) {
-            BorderStroke(1.dp, colors.forestBorder)
+        border = if (colors.accentBorder != Color.Transparent) {
+            BorderStroke(1.dp, colors.accentBorder)
         } else {
             null
         },
         contentPadding = PaddingValues(horizontal = 20.dp),
-        modifier = modifier.height(height),
+        modifier = modifier
+            .height(height)
+            .pressScale(interactionSource),
     ) {
         if (isBusy) {
             CircularProgressIndicator(
-                color = colors.onForest,
+                color = colors.onAccent,
                 strokeWidth = 2.dp,
                 modifier = Modifier.size(16.dp),
             )
@@ -385,7 +418,7 @@ fun PrimaryPillButton(
 }
 
 @Composable
-fun SecondaryPearlButton(
+fun SecondaryPillButton(
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -393,18 +426,23 @@ fun SecondaryPearlButton(
     height: Dp = 44.dp,
 ) {
     val colors = LocalKeyVaultColors.current
+    val interactionSource = remember { MutableInteractionSource() }
     Button(
         onClick = onClick,
         enabled = enabled,
+        interactionSource = interactionSource,
         shape = CircleShape,
         colors = ButtonDefaults.buttonColors(
-            containerColor = colors.pearl,
-            contentColor = colors.ink,
-            disabledContainerColor = colors.pearl.copy(alpha = 0.5f),
+            containerColor = colors.surface,
+            contentColor = colors.inkSecondary,
+            disabledContainerColor = colors.surface.copy(alpha = 0.6f),
             disabledContentColor = colors.inkMuted,
         ),
-        contentPadding = PaddingValues(horizontal = 20.dp),
-        modifier = modifier.height(height),
+        border = BorderStroke(1.dp, colors.borderHairline),
+        contentPadding = PaddingValues(horizontal = 18.dp),
+        modifier = modifier
+            .height(height)
+            .pressScale(interactionSource),
     ) {
         Text(
             text = label,
@@ -518,7 +556,7 @@ fun KeyVaultConfirmDialog(
                         color = colors.ink,
                         fontSize = 17.sp,
                         fontWeight = FontWeight.SemiBold,
-                        letterSpacing = (-0.3).sp,
+                        letterSpacing = (-0.37).sp,
                     )
                     Text(
                         text = description,
@@ -532,7 +570,8 @@ fun KeyVaultConfirmDialog(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    SecondaryPearlButton(
+                    val confirmInteraction = remember { MutableInteractionSource() }
+                    SecondaryPillButton(
                         label = cancelLabel,
                         onClick = onCancel,
                         enabled = !isBusy,
@@ -542,6 +581,7 @@ fun KeyVaultConfirmDialog(
                     Button(
                         onClick = onConfirm,
                         enabled = !isBusy,
+                        interactionSource = confirmInteraction,
                         shape = CircleShape,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = colors.dangerFill,
@@ -550,7 +590,8 @@ fun KeyVaultConfirmDialog(
                         contentPadding = PaddingValues(horizontal = 16.dp),
                         modifier = Modifier
                             .weight(1f)
-                            .height(40.dp),
+                            .height(40.dp)
+                            .pressScale(confirmInteraction),
                     ) {
                         if (isBusy) {
                             CircularProgressIndicator(
@@ -605,7 +646,7 @@ fun WalletAddressesCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(11.dp))
-                    .background(colors.canvas.copy(alpha = 0.45f))
+                    .background(colors.surface)
                     .border(1.dp, colors.borderHairline, RoundedCornerShape(11.dp))
                     .padding(horizontal = 14.dp, vertical = 10.dp),
             ) {
@@ -615,31 +656,40 @@ fun WalletAddressesCard(
                 ) {
                     Text(
                         text = network,
-                        color = colors.inkMuted,
+                        color = colors.inkSecondary,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
                     )
                     Text(
                         text = if (masked) "••••••••••••••••••••••••••••••••••••••••" else address,
                         color = colors.ink,
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = JetBrainsMonoFontFamily,
                         fontSize = 12.sp,
                         lineHeight = 19.sp,
                         modifier = Modifier.weight(1f),
                     )
                 }
 
-                IconButton(
-                    onClick = {
-                        onCopyAddress(address)
-                        copiedKey = key
-                    },
-                    modifier = Modifier.size(32.dp),
+                val copyInteraction = remember { MutableInteractionSource() }
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(32.dp)
+                        .pressScale(copyInteraction)
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable(
+                            interactionSource = copyInteraction,
+                            indication = null,
+                            onClick = {
+                                onCopyAddress(address)
+                                copiedKey = key
+                            },
+                        ),
                 ) {
                     Icon(
                         imageVector = if (copiedKey == key) Icons.Outlined.Check else Icons.Outlined.ContentCopy,
                         contentDescription = "Copy $network address",
-                        tint = if (copiedKey == key) colors.accentInk else colors.inkMuted,
+                        tint = if (copiedKey == key) colors.accent else colors.inkMuted,
                         modifier = Modifier.size(15.dp),
                     )
                 }

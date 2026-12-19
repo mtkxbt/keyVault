@@ -40,20 +40,20 @@ const SecretCard: React.FC<SecretCardProps> = React.memo(({item, onSelect}) => {
     <button
       type="button"
       onClick={() => onSelect(item)}
-      className="w-full flex flex-col justify-between rounded-[18px] border border-border-hairline bg-surface p-4 sm:p-5 text-left hover:bg-surface-subtle/40 transition-colors active:scale-[0.99]"
+      className="w-full flex flex-col justify-between rounded-[18px] border border-border-hairline bg-surface p-6 text-left hover:bg-surface-subtle/40 transition-colors active:scale-95"
     >
-      <h3 className="text-[15px] font-semibold tracking-[-0.014em] text-ink break-words">
+      <h3 className="text-[17px] font-semibold leading-[1.375] tracking-[-0.022em] text-ink break-words">
         {item.title}
       </h3>
       {addresses ? (
-        <div className="mt-2 w-full space-y-0.5 font-mono text-xs text-ink-muted">
+        <div className="mt-2.5 w-full space-y-0.5 font-mono text-xs text-ink-muted">
           <div className="truncate">{shortenAddress(addresses.ethAddress)}</div>
           <div className="flex items-baseline justify-between gap-2">
             <div className="min-w-0 truncate">
               {shortenAddress(addresses.btcAddress)}
             </div>
             {item.type === 'seedphrase' && (
-              <span className="shrink-0 font-mono text-[11px] font-medium text-ink-muted whitespace-nowrap">
+              <span className="shrink-0 font-mono text-[11px] font-medium tabular-nums text-ink-muted whitespace-nowrap">
                 {item.wordCount} Words
               </span>
             )}
@@ -86,7 +86,7 @@ export const SecretCardGrid: React.FC<SecretCardGridProps> = ({
   }
 
   return (
-    <div className="mt-6 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+    <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
       {secrets.map((item) => (
         <SecretCard key={item.id} item={item} onSelect={onSelect} />
       ))}

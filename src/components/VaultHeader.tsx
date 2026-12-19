@@ -97,9 +97,9 @@ export const VaultHeader: React.FC<VaultHeaderProps> = ({
             >
               <span>Seeds</span>
               <span
-                className={`min-w-[18px] px-1.5 py-0.5 rounded-full font-mono text-[11px] font-medium leading-none text-center transition-colors ${
+                className={`min-w-[18px] px-1.5 py-0.5 rounded-full font-mono text-[11px] font-medium tabular-nums leading-none text-center transition-colors ${
                   isSeedsActive
-                    ? 'bg-forest-soft text-accent-ink'
+                    ? 'bg-primary-soft text-accent-ink'
                     : 'bg-surface-subtle text-ink-muted'
                 }`}
               >
@@ -122,9 +122,9 @@ export const VaultHeader: React.FC<VaultHeaderProps> = ({
             aria-haspopup="menu"
             aria-expanded={moreMenuOpen}
             aria-label="More options"
-            className={`h-10 w-10 inline-flex items-center justify-center rounded-lg transition-colors shrink-0 active:scale-95 ${
+            className={`h-10 w-10 inline-flex items-center justify-center rounded-[8px] transition-colors shrink-0 active:scale-95 ${
               moreMenuOpen || activeTab === 'settings'
-                ? 'bg-forest-soft text-accent-ink'
+                ? 'bg-primary-soft text-accent-ink'
                 : 'text-ink-muted hover:text-ink hover:bg-surface-subtle'
             }`}
           >
@@ -135,7 +135,7 @@ export const VaultHeader: React.FC<VaultHeaderProps> = ({
             <div
               role="menu"
               aria-label="More options"
-              className="absolute right-0 top-full mt-1 flex items-center gap-1 rounded-[14px] border border-border-hairline bg-surface p-1.5 shadow-lg z-40"
+              className="absolute right-0 top-full mt-1 flex items-center gap-1 rounded-[14px] border border-border-hairline bg-surface p-1.5 shadow-md z-40"
             >
               <button
                 type="button"
@@ -143,9 +143,9 @@ export const VaultHeader: React.FC<VaultHeaderProps> = ({
                 onClick={() => handleNavTabSelect('settings')}
                 aria-label="Settings"
                 title="Settings"
-                className={`h-9 w-9 rounded-[10px] inline-flex items-center justify-center transition-colors shrink-0 active:scale-95 ${
+                className={`h-9 w-9 rounded-[8px] inline-flex items-center justify-center transition-colors shrink-0 active:scale-95 ${
                   activeTab === 'settings'
-                    ? 'bg-forest-soft text-accent-ink'
+                    ? 'bg-primary-soft text-accent-ink'
                     : 'text-ink-muted hover:text-ink hover:bg-surface-subtle'
                 }`}
               >
@@ -161,7 +161,7 @@ export const VaultHeader: React.FC<VaultHeaderProps> = ({
                 }}
                 aria-label={isDark ? 'Light' : 'Dark'}
                 title={isDark ? 'Light' : 'Dark'}
-                className="h-9 w-9 rounded-[10px] inline-flex items-center justify-center text-ink-muted hover:text-ink hover:bg-surface-subtle transition-colors shrink-0 active:scale-95"
+                className="h-9 w-9 rounded-[8px] inline-flex items-center justify-center text-ink-muted hover:text-ink hover:bg-surface-subtle transition-colors shrink-0 active:scale-95"
               >
                 {isDark ? (
                   <Sun className="w-4 h-4" />
@@ -179,7 +179,7 @@ export const VaultHeader: React.FC<VaultHeaderProps> = ({
                 }}
                 aria-label="Lock Vault"
                 title="Lock Vault"
-                className="h-9 w-9 rounded-[10px] inline-flex items-center justify-center text-accent-ink hover:bg-surface-subtle transition-colors shrink-0 active:scale-95"
+                className="h-9 w-9 rounded-[8px] inline-flex items-center justify-center text-accent-ink hover:bg-surface-subtle transition-colors shrink-0 active:scale-95"
               >
                 <Lock className="w-4 h-4" />
               </button>

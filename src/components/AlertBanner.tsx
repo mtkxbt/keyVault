@@ -32,10 +32,10 @@ export const DismissibleBanner: React.FC<DismissibleBannerProps> = ({
   return (
     <div
       role={isError ? 'alert' : 'status'}
-      className={`flex items-center justify-between gap-3 rounded-[14px] border border-border-hairline p-4 text-xs ${
+      className={`flex items-center justify-between gap-3 rounded-[14px] border border-border-hairline p-4 text-xs shadow-sm ${
         isError
           ? 'bg-danger-soft font-semibold text-danger'
-          : 'bg-forest-soft font-medium text-accent-ink'
+          : 'bg-primary-soft font-medium text-accent-ink'
       }`}
     >
       <div className="flex items-start gap-2.5 min-w-0">
@@ -50,7 +50,7 @@ export const DismissibleBanner: React.FC<DismissibleBannerProps> = ({
         type="button"
         onClick={onDismiss}
         aria-label={isError ? 'Close error message' : 'Close message'}
-        className={`h-7 w-7 inline-flex items-center justify-center rounded-lg hover:bg-surface/40 transition-colors shrink-0 ${
+        className={`h-7 w-7 inline-flex items-center justify-center rounded-[8px] hover:bg-surface/40 transition-colors shrink-0 active:scale-95 ${
           isError ? 'text-danger' : 'text-accent-ink'
         }`}
       >

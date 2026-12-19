@@ -19,11 +19,11 @@ export const PageStartupSkeleton: React.FC = () => {
           <div className="h-11 w-11 rounded-full bg-surface-subtle animate-pulse shrink-0" />
         </div>
 
-        <div className="mt-6 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
           {[0, 1, 2, 3].map((item) => (
             <div
               key={item}
-              className="h-28 rounded-[18px] border border-border-hairline bg-surface p-4 sm:p-5 flex flex-col justify-between"
+              className="h-32 rounded-[18px] border border-border-hairline bg-surface p-6 flex flex-col justify-between"
             >
               <div className="h-4 w-24 rounded-md bg-surface-subtle animate-pulse" />
               <div className="space-y-1.5">

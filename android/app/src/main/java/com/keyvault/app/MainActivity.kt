@@ -121,7 +121,7 @@ private fun KeyVaultRoot(
                 .background(colors.canvas),
         ) {
             CircularProgressIndicator(
-                color = colors.accentInk,
+                color = colors.accent,
                 strokeWidth = 2.5.dp,
                 modifier = Modifier.size(32.dp),
             )

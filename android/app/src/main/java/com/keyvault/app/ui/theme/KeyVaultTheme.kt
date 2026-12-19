@@ -7,13 +7,31 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import com.keyvault.app.R
 import com.keyvault.app.model.ThemePreference
+
+val InterFontFamily = FontFamily(
+    Font(R.font.inter_regular, FontWeight.Normal),
+    Font(R.font.inter_medium, FontWeight.Medium),
+    Font(R.font.inter_semibold, FontWeight.SemiBold),
+)
+
+val JetBrainsMonoFontFamily = FontFamily(
+    Font(R.font.jetbrains_mono_regular, FontWeight.Normal),
+    Font(R.font.jetbrains_mono_medium, FontWeight.Medium),
+)
 
 @Immutable
 data class KeyVaultColors(
@@ -23,14 +41,15 @@ data class KeyVaultColors(
     val surfaceSubtle: Color,
     val pearl: Color,
     val borderHairline: Color,
+    val dividerSoft: Color,
     val ink: Color,
+    val inkSecondary: Color,
     val inkMuted: Color,
-    val forest: Color,
-    val forestHover: Color,
-    val forestBorder: Color,
-    val onForest: Color,
-    val forestSoft: Color,
-    val accentInk: Color,
+    val accent: Color,
+    val accentHover: Color,
+    val accentBorder: Color,
+    val onAccent: Color,
+    val accentSoft: Color,
     val focusRing: Color,
     val danger: Color,
     val dangerFill: Color,
@@ -49,14 +68,15 @@ private val LightPalette = KeyVaultColors(
     surfaceSubtle = Color(0xFFF1F3F5),
     pearl = Color(0xFFF4F5F6),
     borderHairline = Color(0xFFE5E8EB),
+    dividerSoft = Color(0xFFE5E8EB),
     ink = Color(0xFF04111D),
+    inkSecondary = Color(0xFF353840),
     inkMuted = Color(0xFF646D75),
-    forest = Color(0xFF0086FF),
-    forestHover = Color(0xFF0073E6),
-    forestBorder = Color.Transparent,
-    onForest = Color(0xFFFFFFFF),
-    forestSoft = Color(0x1A0086FF),
-    accentInk = Color(0xFF0086FF),
+    accent = Color(0xFF0086FF),
+    accentHover = Color(0xFF0073E6),
+    accentBorder = Color.Transparent,
+    onAccent = Color(0xFFFFFFFF),
+    accentSoft = Color(0x1A0086FF),
     focusRing = Color(0xFF0086FF),
     danger = Color(0xFFD70015),
     dangerFill = Color(0xFFD70015),
@@ -75,14 +95,15 @@ private val DarkPalette = KeyVaultColors(
     surfaceSubtle = Color(0xFF202225),
     pearl = Color(0xFF202225),
     borderHairline = Color(0xFF2D3139),
+    dividerSoft = Color(0xFF2D3139),
     ink = Color(0xFFFFFFFF),
+    inkSecondary = Color(0xFFC3C8CE),
     inkMuted = Color(0xFF8A939B),
-    forest = Color(0xFF0086FF),
-    forestHover = Color(0xFF1A94FF),
-    forestBorder = Color(0x24FFFFFF),
-    onForest = Color(0xFFFFFFFF),
-    forestSoft = Color(0x290086FF),
-    accentInk = Color(0xFF0086FF),
+    accent = Color(0xFF0086FF),
+    accentHover = Color(0xFF1A94FF),
+    accentBorder = Color(0x24FFFFFF),
+    onAccent = Color(0xFFFFFFFF),
+    accentSoft = Color(0x290086FF),
     focusRing = Color(0xFF0086FF),
     danger = Color(0xFFFF6961),
     dangerFill = Color(0xFFD70015),
@@ -98,6 +119,96 @@ val LocalKeyVaultColors = staticCompositionLocalOf { LightPalette }
 
 private val ThemeEasing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
 private fun colorSpec() = tween<Color>(durationMillis = 260, easing = ThemeEasing)
+
+private fun keyVaultTypography(isDark: Boolean): Typography {
+    val bodyTracking = if (isDark) 0.15.sp else 0.sp
+    return Typography(
+        displayLarge = TextStyle(fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold),
+        displayMedium = TextStyle(fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold),
+        displaySmall = TextStyle(fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold),
+        headlineLarge = TextStyle(
+            fontFamily = InterFontFamily,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 30.sp,
+            lineHeight = 36.sp,
+            letterSpacing = (-0.6).sp,
+        ),
+        headlineMedium = TextStyle(
+            fontFamily = InterFontFamily,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 21.sp,
+            lineHeight = 25.sp,
+            letterSpacing = (-0.42).sp,
+        ),
+        headlineSmall = TextStyle(
+            fontFamily = InterFontFamily,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 19.sp,
+            lineHeight = 23.sp,
+            letterSpacing = (-0.38).sp,
+        ),
+        titleLarge = TextStyle(
+            fontFamily = InterFontFamily,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 19.sp,
+            lineHeight = 23.sp,
+            letterSpacing = (-0.38).sp,
+        ),
+        titleMedium = TextStyle(
+            fontFamily = InterFontFamily,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 17.sp,
+            lineHeight = 23.sp,
+            letterSpacing = (-0.37).sp,
+        ),
+        titleSmall = TextStyle(
+            fontFamily = InterFontFamily,
+            fontWeight = FontWeight.Medium,
+            fontSize = 14.sp,
+            lineHeight = 20.sp,
+        ),
+        bodyLarge = TextStyle(
+            fontFamily = InterFontFamily,
+            fontWeight = FontWeight.Normal,
+            fontSize = 15.sp,
+            lineHeight = 22.sp,
+            letterSpacing = bodyTracking,
+        ),
+        bodyMedium = TextStyle(
+            fontFamily = InterFontFamily,
+            fontWeight = FontWeight.Normal,
+            fontSize = 14.sp,
+            lineHeight = 22.75.sp,
+            letterSpacing = bodyTracking,
+        ),
+        bodySmall = TextStyle(
+            fontFamily = InterFontFamily,
+            fontWeight = FontWeight.Normal,
+            fontSize = 12.sp,
+            lineHeight = 18.sp,
+            letterSpacing = bodyTracking,
+        ),
+        labelLarge = TextStyle(
+            fontFamily = InterFontFamily,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 14.sp,
+            lineHeight = 18.sp,
+        ),
+        labelMedium = TextStyle(
+            fontFamily = InterFontFamily,
+            fontWeight = FontWeight.Medium,
+            fontSize = 12.sp,
+            lineHeight = 16.sp,
+        ),
+        labelSmall = TextStyle(
+            fontFamily = JetBrainsMonoFontFamily,
+            fontWeight = FontWeight.Normal,
+            fontSize = 12.sp,
+            lineHeight = 16.sp,
+            fontFeatureSettings = "tnum",
+        ),
+    )
+}
 
 @Composable
 fun KeyVaultTheme(
@@ -117,12 +228,14 @@ fun KeyVaultTheme(
     val surfaceSubtle by animateColorAsState(target.surfaceSubtle, colorSpec(), label = "surfaceSubtle")
     val pearl by animateColorAsState(target.pearl, colorSpec(), label = "pearl")
     val borderHairline by animateColorAsState(target.borderHairline, colorSpec(), label = "borderHairline")
+    val dividerSoft by animateColorAsState(target.dividerSoft, colorSpec(), label = "dividerSoft")
     val ink by animateColorAsState(target.ink, colorSpec(), label = "ink")
+    val inkSecondary by animateColorAsState(target.inkSecondary, colorSpec(), label = "inkSecondary")
     val inkMuted by animateColorAsState(target.inkMuted, colorSpec(), label = "inkMuted")
-    val forest by animateColorAsState(target.forest, colorSpec(), label = "forest")
-    val forestHover by animateColorAsState(target.forestHover, colorSpec(), label = "forestHover")
-    val forestBorder by animateColorAsState(target.forestBorder, colorSpec(), label = "forestBorder")
-    val forestSoft by animateColorAsState(target.forestSoft, colorSpec(), label = "forestSoft")
+    val accent by animateColorAsState(target.accent, colorSpec(), label = "accent")
+    val accentHover by animateColorAsState(target.accentHover, colorSpec(), label = "accentHover")
+    val accentBorder by animateColorAsState(target.accentBorder, colorSpec(), label = "accentBorder")
+    val accentSoft by animateColorAsState(target.accentSoft, colorSpec(), label = "accentSoft")
     val danger by animateColorAsState(target.danger, colorSpec(), label = "danger")
     val dangerSoft by animateColorAsState(target.dangerSoft, colorSpec(), label = "dangerSoft")
     val warning by animateColorAsState(target.warning, colorSpec(), label = "warning")
@@ -136,12 +249,14 @@ fun KeyVaultTheme(
         surfaceSubtle = surfaceSubtle,
         pearl = pearl,
         borderHairline = borderHairline,
+        dividerSoft = dividerSoft,
         ink = ink,
+        inkSecondary = inkSecondary,
         inkMuted = inkMuted,
-        forest = forest,
-        forestHover = forestHover,
-        forestBorder = forestBorder,
-        forestSoft = forestSoft,
+        accent = accent,
+        accentHover = accentHover,
+        accentBorder = accentBorder,
+        accentSoft = accentSoft,
         danger = danger,
         dangerSoft = dangerSoft,
         warning = warning,
@@ -151,8 +266,8 @@ fun KeyVaultTheme(
 
     val materialScheme = if (isDark) {
         darkColorScheme(
-            primary = animatedColors.forest,
-            onPrimary = animatedColors.onForest,
+            primary = animatedColors.accent,
+            onPrimary = animatedColors.onAccent,
             background = animatedColors.canvas,
             onBackground = animatedColors.ink,
             surface = animatedColors.surface,
@@ -161,8 +276,8 @@ fun KeyVaultTheme(
         )
     } else {
         lightColorScheme(
-            primary = animatedColors.forest,
-            onPrimary = animatedColors.onForest,
+            primary = animatedColors.accent,
+            onPrimary = animatedColors.onAccent,
             background = animatedColors.canvas,
             onBackground = animatedColors.ink,
             surface = animatedColors.surface,
@@ -172,7 +287,10 @@ fun KeyVaultTheme(
     }
 
     CompositionLocalProvider(LocalKeyVaultColors provides animatedColors) {
-        MaterialTheme(colorScheme = materialScheme) {
+        MaterialTheme(
+            colorScheme = materialScheme,
+            typography = keyVaultTypography(isDark),
+        ) {
             content(isDark)
         }
     }

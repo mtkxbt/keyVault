@@ -7,6 +7,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -52,7 +53,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -62,6 +62,9 @@ import com.keyvault.app.crypto.Bip39Engine
 import com.keyvault.app.crypto.DerivedWalletAddresses
 import com.keyvault.app.model.SeedPhraseSecret
 import com.keyvault.app.model.VaultSecret
+import com.keyvault.app.ui.components.pressScale
+import com.keyvault.app.ui.theme.InterFontFamily
+import com.keyvault.app.ui.theme.JetBrainsMonoFontFamily
 import com.keyvault.app.ui.theme.LocalKeyVaultColors
 import kotlinx.coroutines.launch
 
@@ -137,7 +140,9 @@ fun VaultGridScreen(
                             cursorBrush = SolidColor(colors.focusRing),
                             textStyle = TextStyle(
                                 color = colors.ink,
+                                fontFamily = InterFontFamily,
                                 fontSize = 15.sp,
+                                letterSpacing = (-0.21).sp,
                             ),
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -160,19 +165,25 @@ fun VaultGridScreen(
                     }
                 }
 
+                val addInteraction = remember { MutableInteractionSource() }
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
                         .size(44.dp)
+                        .pressScale(addInteraction)
                         .clip(CircleShape)
-                        .background(colors.forest)
-                        .border(1.dp, colors.forestBorder, CircleShape)
-                        .clickable(onClick = onAddSeed),
+                        .background(colors.accent)
+                        .border(1.dp, colors.accentBorder, CircleShape)
+                        .clickable(
+                            interactionSource = addInteraction,
+                            indication = null,
+                            onClick = onAddSeed,
+                        ),
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Add,
                         contentDescription = "Add Seed",
-                        tint = colors.onForest,
+                        tint = colors.onAccent,
                         modifier = Modifier.size(21.dp),
                     )
                 }
@@ -210,43 +221,47 @@ fun VaultGridScreen(
                 Spacer(Modifier.height(20.dp))
                 BoxWithConstraints(modifier = Modifier.weight(1f)) {
                     val columns = when {
-                        maxWidth >= 840.dp -> 4
-                        maxWidth >= 600.dp -> 3
-                        else -> 2
+                        maxWidth >= 1100.dp -> 4
+                        maxWidth >= 840.dp -> 3
+                        maxWidth >= 680.dp -> 2
+                        else -> 1
                     }
                     LazyVerticalGrid(
                         state = gridState,
                         columns = GridCells.Fixed(columns),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(20.dp),
                         contentPadding = PaddingValues(bottom = 72.dp),
                         modifier = Modifier.fillMaxSize(),
                     ) {
                         items(filteredSeeds, key = { it.id }) { item ->
                             val addresses = remember(item) { deriveAddresses(item) }
+                            val cardInteraction = remember { MutableInteractionSource() }
                             Surface(
                                 onClick = { onSelectSecret(item) },
+                                interactionSource = cardInteraction,
                                 shape = RoundedCornerShape(18.dp),
                                 color = colors.surface,
                                 border = BorderStroke(1.dp, colors.borderHairline),
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(IntrinsicSize.Min),
+                                    .height(IntrinsicSize.Min)
+                                    .pressScale(cardInteraction),
                             ) {
                                 Column(
                                     verticalArrangement = Arrangement.SpaceBetween,
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .fillMaxHeight()
-                                        .padding(16.dp),
+                                        .padding(24.dp),
                                 ) {
                                     Text(
                                         text = item.title,
                                         color = colors.ink,
-                                        fontSize = 15.sp,
+                                        fontSize = 17.sp,
                                         fontWeight = FontWeight.SemiBold,
-                                        letterSpacing = (-0.2).sp,
-                                        lineHeight = 20.sp,
+                                        letterSpacing = (-0.37).sp,
+                                        lineHeight = 23.sp,
                                     )
 
                                     Spacer(Modifier.height(10.dp))
@@ -259,8 +274,8 @@ fun VaultGridScreen(
                                             Text(
                                                 text = Bip39Engine.shortenAddress(addresses.ethAddress),
                                                 color = colors.inkMuted,
-                                                fontFamily = FontFamily.Monospace,
-                                                fontSize = 11.5.sp,
+                                                fontFamily = JetBrainsMonoFontFamily,
+                                                fontSize = 12.sp,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis,
                                             )
@@ -272,8 +287,8 @@ fun VaultGridScreen(
                                                 Text(
                                                     text = Bip39Engine.shortenAddress(addresses.btcAddress),
                                                     color = colors.inkMuted,
-                                                    fontFamily = FontFamily.Monospace,
-                                                    fontSize = 11.5.sp,
+                                                    fontFamily = JetBrainsMonoFontFamily,
+                                                    fontSize = 12.sp,
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis,
                                                     modifier = Modifier
@@ -283,9 +298,12 @@ fun VaultGridScreen(
                                                 Text(
                                                     text = "${item.wordCount} Words",
                                                     color = colors.inkMuted,
-                                                    fontFamily = FontFamily.Monospace,
-                                                    fontSize = 11.sp,
-                                                    fontWeight = FontWeight.Medium,
+                                                    style = TextStyle(
+                                                        fontFamily = JetBrainsMonoFontFamily,
+                                                        fontSize = 11.sp,
+                                                        fontWeight = FontWeight.Medium,
+                                                        fontFeatureSettings = "tnum",
+                                                    ),
                                                     maxLines = 1,
                                                 )
                                             }
@@ -307,22 +325,26 @@ fun VaultGridScreen(
                 .align(Alignment.BottomEnd)
                 .padding(20.dp),
         ) {
+            val topInteraction = remember { MutableInteractionSource() }
             Surface(
                 onClick = {
                     scope.launch { gridState.animateScrollToItem(0) }
                 },
+                interactionSource = topInteraction,
                 shape = CircleShape,
                 color = colors.surface,
                 border = BorderStroke(1.dp, colors.borderHairline),
-                shadowElevation = 4.dp,
-                modifier = Modifier.size(44.dp),
+                shadowElevation = 2.dp,
+                modifier = Modifier
+                    .size(40.dp)
+                    .pressScale(topInteraction),
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = Icons.Outlined.ArrowUpward,
                         contentDescription = "Back to top",
-                        tint = colors.ink,
-                        modifier = Modifier.size(20.dp),
+                        tint = colors.inkSecondary,
+                        modifier = Modifier.size(18.dp),
                     )
                 }
             }

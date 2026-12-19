@@ -294,7 +294,7 @@ export const SecretComposer: React.FC<SecretComposerProps> = ({
           onClick={onCancel}
           aria-label="Close"
           title="Close"
-          className="h-9 w-9 inline-flex items-center justify-center rounded-lg text-ink-muted hover:text-ink hover:bg-surface-subtle transition-colors shrink-0"
+          className="h-9 w-9 inline-flex items-center justify-center rounded-[8px] text-ink-muted hover:text-ink hover:bg-surface-subtle transition-colors shrink-0 active:scale-95"
         >
           <X className="w-4 h-4" />
         </button>
@@ -309,20 +309,20 @@ export const SecretComposer: React.FC<SecretComposerProps> = ({
           placeholder="Name"
           aria-label="Name"
           {...NO_SUGGESTIONS_INPUT_PROPS}
-          className="w-full md:flex-1 md:min-w-0 h-11 rounded-[11px] border border-border-hairline bg-canvas/45 px-3.5 text-[15px] text-ink placeholder:text-ink-muted/75 focus:outline-none focus:border-focus-ring"
+          className="w-full md:flex-1 md:min-w-0 h-11 rounded-[11px] border border-border-hairline bg-surface px-3.5 text-[15px] text-ink placeholder:text-ink-muted/75 focus:outline-none focus:border-focus-ring"
         />
 
         {type === 'seedphrase' && (
           <div className="flex flex-wrap items-center justify-between md:justify-end gap-2.5 shrink-0">
-            <div className="inline-flex items-center gap-1 p-1 rounded-[11px] bg-canvas/45 border border-border-hairline shrink-0">
+            <div className="inline-flex items-center gap-1 p-1 rounded-[11px] bg-surface border border-border-hairline shrink-0">
               {([12, 24] as const).map((count) => (
                 <button
                   key={count}
                   type="button"
                   onClick={() => setWordCount(count)}
-                  className={`h-9 px-3 rounded-[8px] text-xs font-mono font-medium transition-colors ${
+                  className={`h-9 px-3 rounded-[8px] text-xs font-mono font-medium tabular-nums transition-colors active:scale-95 ${
                     wordCount === count
-                      ? 'bg-forest-soft text-accent-ink'
+                      ? 'bg-primary-soft text-accent-ink'
                       : 'text-ink-muted hover:text-ink'
                   }`}
                 >
@@ -334,7 +334,7 @@ export const SecretComposer: React.FC<SecretComposerProps> = ({
             <button
               type="button"
               onClick={handleGenerateSeed}
-              className="min-h-[38px] inline-flex items-center justify-center rounded-full bg-forest-soft px-4 text-[13px] font-semibold text-accent-ink hover:opacity-90 transition-opacity whitespace-nowrap shrink-0 active:scale-95"
+              className="min-h-[38px] inline-flex items-center justify-center rounded-full bg-primary-soft px-4 text-[13px] font-semibold text-accent-ink hover:opacity-90 transition-opacity whitespace-nowrap shrink-0 active:scale-95"
             >
               <span>Generate</span>
             </button>
@@ -352,7 +352,7 @@ export const SecretComposer: React.FC<SecretComposerProps> = ({
               onChange={(e) => setMnemonicInput(e.target.value)}
               placeholder="Mnemonic Words (space separated)"
               {...NO_SUGGESTIONS_INPUT_PROPS}
-              className="w-full h-32 resize-none rounded-[11px] border border-border-hairline bg-canvas/45 p-3.5 font-mono text-[14px] leading-relaxed text-ink placeholder:text-ink-muted/75 focus:outline-none focus:border-focus-ring"
+              className="w-full h-32 resize-none rounded-[11px] border border-border-hairline bg-surface p-3.5 font-mono text-[14px] leading-relaxed text-ink placeholder:text-ink-muted/75 focus:outline-none focus:border-focus-ring"
             />
 
             {wordSuggestions.length > 0 && (
@@ -363,7 +363,7 @@ export const SecretComposer: React.FC<SecretComposerProps> = ({
                     key={word}
                     type="button"
                     onClick={() => applySuggestion(word)}
-                    className="h-9 rounded-lg border border-border-hairline bg-surface-subtle px-2.5 font-mono text-xs text-accent-ink hover:border-focus-ring transition-colors"
+                    className="h-9 rounded-[8px] border border-border-hairline bg-surface-subtle px-2.5 font-mono text-xs text-accent-ink hover:border-focus-ring transition-colors active:scale-95"
                   >
                     {word}
                   </button>
@@ -395,7 +395,7 @@ export const SecretComposer: React.FC<SecretComposerProps> = ({
               )}
 
               <div className="shrink-0 ml-auto">
-                <span className="font-mono text-xs text-ink-muted whitespace-nowrap">
+                <span className="font-mono text-xs tabular-nums text-ink-muted whitespace-nowrap">
                   {parsedWords.length} / {wordCount} words
                 </span>
               </div>
@@ -427,7 +427,7 @@ export const SecretComposer: React.FC<SecretComposerProps> = ({
                 placeholder="Username / Account"
                 aria-label="Username / Account"
                 {...NO_SUGGESTIONS_INPUT_PROPS}
-                className="w-full h-11 rounded-[11px] border border-border-hairline bg-canvas/45 px-3.5 text-[15px] text-ink placeholder:text-ink-muted/75 focus:outline-none focus:border-focus-ring"
+                className="w-full h-11 rounded-[11px] border border-border-hairline bg-surface px-3.5 text-[15px] text-ink placeholder:text-ink-muted/75 focus:outline-none focus:border-focus-ring"
               />
             </div>
             <div>
@@ -439,7 +439,7 @@ export const SecretComposer: React.FC<SecretComposerProps> = ({
                 placeholder="Service / Hostname"
                 aria-label="Service / Hostname"
                 {...NO_SUGGESTIONS_INPUT_PROPS}
-                className="w-full h-11 rounded-[11px] border border-border-hairline bg-canvas/45 px-3.5 text-[15px] text-ink placeholder:text-ink-muted/75 focus:outline-none focus:border-focus-ring"
+                className="w-full h-11 rounded-[11px] border border-border-hairline bg-surface px-3.5 text-[15px] text-ink placeholder:text-ink-muted/75 focus:outline-none focus:border-focus-ring"
               />
             </div>
           </div>
@@ -463,11 +463,11 @@ export const SecretComposer: React.FC<SecretComposerProps> = ({
               placeholder="Password"
               aria-label="Password"
               {...NO_SUGGESTIONS_INPUT_PROPS}
-              className="w-full h-11 rounded-[11px] border border-border-hairline bg-canvas/45 px-3.5 font-mono text-[14px] text-ink placeholder:text-ink-muted/75 focus:outline-none focus:border-focus-ring"
+              className="w-full h-11 rounded-[11px] border border-border-hairline bg-surface px-3.5 font-mono text-[14px] text-ink placeholder:text-ink-muted/75 focus:outline-none focus:border-focus-ring"
             />
           </div>
 
-          <div className="rounded-[14px] border border-border-hairline bg-canvas/45 p-4 space-y-3">
+          <div className="rounded-[14px] border border-border-hairline bg-surface p-4 space-y-3">
             <div className="flex items-center justify-between text-xs">
               <span className="text-ink-muted">Generator Length</span>
               <span className="font-mono text-ink">{pwLength} characters</span>
@@ -479,7 +479,7 @@ export const SecretComposer: React.FC<SecretComposerProps> = ({
               value={pwLength}
               onChange={(e) => setPwLength(Number(e.target.value))}
               aria-label="Password length"
-              className="w-full accent-forest"
+              className="w-full accent-primary"
             />
             <div className="flex flex-wrap gap-2">
               {[
@@ -492,9 +492,9 @@ export const SecretComposer: React.FC<SecretComposerProps> = ({
                   key={pool.label}
                   type="button"
                   onClick={pool.toggle}
-                  className={`h-9 px-3 rounded-lg border text-xs font-mono transition-colors ${
+                  className={`h-9 px-3 rounded-[8px] border text-xs font-mono transition-colors active:scale-95 ${
                     pool.checked
-                      ? 'border-focus-ring bg-forest-soft text-accent-ink'
+                      ? 'border-focus-ring bg-primary-soft text-accent-ink'
                       : 'border-border-hairline bg-surface text-ink-muted'
                   }`}
                 >
@@ -513,7 +513,7 @@ export const SecretComposer: React.FC<SecretComposerProps> = ({
               placeholder="Additional Notes"
               aria-label="Additional Notes"
               {...NO_SUGGESTIONS_INPUT_PROPS}
-              className="w-full rounded-[11px] border border-border-hairline bg-canvas/45 p-3.5 text-[15px] text-ink placeholder:text-ink-muted/75 focus:outline-none focus:border-focus-ring"
+              className="w-full rounded-[11px] border border-border-hairline bg-surface p-3.5 text-[15px] text-ink placeholder:text-ink-muted/75 focus:outline-none focus:border-focus-ring"
             />
           </div>
         </div>
@@ -522,7 +522,7 @@ export const SecretComposer: React.FC<SecretComposerProps> = ({
       {type === 'descriptor' && (
         <div className="space-y-3.5">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <div className="h-11 grid grid-cols-2 gap-2 p-1 rounded-[11px] bg-canvas/45 border border-border-hairline">
+            <div className="h-11 grid grid-cols-2 gap-2 p-1 rounded-[11px] bg-surface border border-border-hairline">
               {(['mainnet', 'testnet'] as const).map((net) => (
                 <button
                   key={net}
@@ -530,7 +530,7 @@ export const SecretComposer: React.FC<SecretComposerProps> = ({
                   onClick={() => setNetwork(net)}
                   className={`h-full rounded-lg text-xs font-medium capitalize transition-colors ${
                     network === net
-                      ? 'bg-forest-soft text-accent-ink font-semibold'
+                      ? 'bg-primary-soft text-accent-ink font-semibold'
                       : 'text-ink-muted hover:text-ink'
                   }`}
                 >
@@ -547,7 +547,7 @@ export const SecretComposer: React.FC<SecretComposerProps> = ({
                 placeholder="Master Fingerprint (Optional)"
                 aria-label="Master Fingerprint (Optional)"
                 {...NO_SUGGESTIONS_INPUT_PROPS}
-                className="w-full h-11 rounded-[11px] border border-border-hairline bg-canvas/45 px-3.5 font-mono text-[14px] text-ink placeholder:text-ink-muted/75 focus:outline-none focus:border-focus-ring"
+                className="w-full h-11 rounded-[11px] border border-border-hairline bg-surface px-3.5 font-mono text-[14px] text-ink placeholder:text-ink-muted/75 focus:outline-none focus:border-focus-ring"
               />
             </div>
           </div>
@@ -561,7 +561,7 @@ export const SecretComposer: React.FC<SecretComposerProps> = ({
               placeholder="Output Descriptor"
               aria-label="Output Descriptor"
               {...NO_SUGGESTIONS_INPUT_PROPS}
-              className="w-full rounded-[11px] border border-border-hairline bg-canvas/45 p-3.5 font-mono text-xs leading-relaxed text-ink placeholder:text-ink-muted/75 focus:outline-none focus:border-focus-ring"
+              className="w-full rounded-[11px] border border-border-hairline bg-surface p-3.5 font-mono text-xs leading-relaxed text-ink placeholder:text-ink-muted/75 focus:outline-none focus:border-focus-ring"
             />
             {descriptorValue.trim().length > 0 && (
               <div className="mt-2 flex items-center gap-2 text-xs">
@@ -591,7 +591,7 @@ export const SecretComposer: React.FC<SecretComposerProps> = ({
               placeholder="Signer & Quorum Notes"
               aria-label="Signer & Quorum Notes"
               {...NO_SUGGESTIONS_INPUT_PROPS}
-              className="w-full rounded-[11px] border border-border-hairline bg-canvas/45 p-3.5 text-[15px] text-ink placeholder:text-ink-muted/75 focus:outline-none focus:border-focus-ring"
+              className="w-full rounded-[11px] border border-border-hairline bg-surface p-3.5 text-[15px] text-ink placeholder:text-ink-muted/75 focus:outline-none focus:border-focus-ring"
             />
           </div>
         </div>
@@ -607,7 +607,7 @@ export const SecretComposer: React.FC<SecretComposerProps> = ({
             placeholder="Encrypted Note Content"
             aria-label="Encrypted Note Content"
             {...NO_SUGGESTIONS_INPUT_PROPS}
-            className="w-full rounded-[11px] border border-border-hairline bg-canvas/45 p-3.5 text-[15px] leading-relaxed text-ink placeholder:text-ink-muted/75 focus:outline-none focus:border-focus-ring"
+            className="w-full rounded-[11px] border border-border-hairline bg-surface p-3.5 text-[15px] leading-relaxed text-ink placeholder:text-ink-muted/75 focus:outline-none focus:border-focus-ring"
           />
         </div>
       )}
@@ -618,14 +618,14 @@ export const SecretComposer: React.FC<SecretComposerProps> = ({
         <button
           type="button"
           onClick={onCancel}
-          className="w-full min-h-[44px] px-5 rounded-full bg-pearl text-[14px] font-semibold text-ink hover:bg-surface-subtle transition-colors"
+          className="w-full min-h-[44px] px-5 rounded-full border border-border-hairline bg-surface text-[14px] font-semibold text-ink-secondary hover:bg-surface-subtle transition-colors active:scale-95"
         >
           Cancel
         </button>
         <button
           type="submit"
           disabled={isSaving}
-          className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-6 rounded-full border border-forest-border bg-forest hover:bg-forest-hover text-[14px] font-semibold text-on-forest disabled:opacity-60 transition-colors active:scale-95"
+          className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-6 rounded-full border border-primary-border bg-primary hover:bg-primary-hover text-[14px] font-semibold text-on-primary disabled:opacity-60 transition-colors active:scale-95"
         >
           {isSaving && <Loader2 className="w-4 h-4 animate-spin" />}
           <span>{isSaving ? 'Saving...' : 'Save'}</span>

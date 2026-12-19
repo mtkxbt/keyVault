@@ -51,7 +51,7 @@ export const NumericPinInput: React.FC<NumericPinInputProps> = ({
         autoFocus={autoFocus}
         {...NO_SUGGESTIONS_INPUT_PROPS}
         autoComplete={autoComplete}
-        className={`w-full rounded-[11px] border border-border-hairline bg-canvas/45 pl-4 font-mono text-ink placeholder:font-sans placeholder:text-[14px] placeholder:tracking-normal placeholder:text-ink-muted/75 focus:outline-none focus:border-focus-ring disabled:opacity-50 transition-colors ${
+        className={`w-full rounded-[11px] border border-border-hairline bg-surface pl-4 font-mono text-ink placeholder:font-sans placeholder:text-[14px] placeholder:tracking-normal placeholder:text-ink-muted/75 focus:outline-none focus:border-focus-ring disabled:opacity-50 transition-colors ${
           showVisibilityToggle ? 'pr-12' : 'pr-4'
         } ${
           large
@@ -63,7 +63,7 @@ export const NumericPinInput: React.FC<NumericPinInputProps> = ({
         <button
           type="button"
           onClick={() => setVisible((v) => !v)}
-          className="absolute right-1 top-1/2 -translate-y-1/2 h-9 w-9 inline-flex items-center justify-center rounded-lg text-ink-muted hover:text-ink hover:bg-surface-subtle transition-colors"
+          className="absolute right-1 top-1/2 -translate-y-1/2 h-9 w-9 inline-flex items-center justify-center rounded-[8px] text-ink-muted hover:text-ink hover:bg-surface-subtle transition-colors active:scale-95"
           aria-label={visible ? 'Hide PIN' : 'Show PIN'}
         >
           {visible ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}

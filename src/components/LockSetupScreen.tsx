@@ -189,7 +189,7 @@ export const LockSetupScreen: React.FC<LockSetupScreenProps> = ({
         </section>
 
         <section className="w-full flex justify-center">
-          <div className="w-full max-w-md rounded-[18px] border border-border-hairline bg-surface p-7 sm:p-8">
+          <div className="w-full max-w-sm rounded-[18px] border border-border-hairline bg-surface p-7">
             {pendingRestore ? (
               <form
                 key="restore-form"
@@ -212,7 +212,7 @@ export const LockSetupScreen: React.FC<LockSetupScreenProps> = ({
                       setPendingRestore(null);
                       setLocalError(null);
                     }}
-                    className="min-h-[40px] px-4 rounded-full bg-pearl text-[14px] font-semibold text-ink hover:bg-surface-subtle transition-colors shrink-0"
+                    className="min-h-[40px] px-4 rounded-full border border-border-hairline bg-surface text-[14px] font-semibold text-ink-secondary hover:bg-surface-subtle transition-colors shrink-0 active:scale-95"
                   >
                     Cancel
                   </button>
@@ -234,7 +234,7 @@ export const LockSetupScreen: React.FC<LockSetupScreenProps> = ({
                 <button
                   type="submit"
                   disabled={isProcessing}
-                  className="w-full h-11 inline-flex items-center justify-center gap-2 rounded-full border border-forest-border bg-forest hover:bg-forest-hover px-5 text-[15px] font-semibold text-on-forest disabled:opacity-60 transition-colors active:scale-95"
+                  className="w-full h-11 inline-flex items-center justify-center gap-2 rounded-full border border-primary-border bg-primary hover:bg-primary-hover px-5 text-[15px] font-semibold text-on-primary disabled:opacity-60 transition-colors active:scale-95"
                 >
                   {isProcessing && (
                     <Loader2 className="w-[18px] h-[18px] animate-spin" />
@@ -254,7 +254,7 @@ export const LockSetupScreen: React.FC<LockSetupScreenProps> = ({
                 className="space-y-4 animate-view-enter"
               >
                 <div className="flex flex-row flex-nowrap items-center justify-end gap-4">
-                  <span className="inline-flex items-center font-mono text-[11px] font-medium leading-none rounded-full bg-forest-soft text-accent-ink px-2.5 py-1 whitespace-nowrap shrink-0">
+                  <span className="inline-flex items-center font-mono text-[11px] font-medium tabular-nums leading-none rounded-full bg-primary-soft text-accent-ink px-2.5 py-1 whitespace-nowrap shrink-0">
                     {remainingAttempts}/{maxAllowed} left
                   </span>
                 </div>
@@ -278,7 +278,7 @@ export const LockSetupScreen: React.FC<LockSetupScreenProps> = ({
                 {cooldownRemaining > 0 && (
                   <div className="flex items-center gap-2.5 rounded-[11px] bg-warning-soft p-3 text-xs font-medium text-warning">
                     <AlertTriangle className="w-4 h-4 shrink-0" />
-                    <span className="font-mono">
+                    <span className="font-mono tabular-nums">
                       Too many failed attempts. Retry locked for{' '}
                       {cooldownRemaining}s.
                     </span>
@@ -296,7 +296,7 @@ export const LockSetupScreen: React.FC<LockSetupScreenProps> = ({
                     cooldownRemaining > 0 ||
                     !isValidNumericPin(pin)
                   }
-                  className="w-full h-11 inline-flex items-center justify-center gap-2 rounded-full border border-forest-border bg-forest hover:bg-forest-hover px-5 text-[15px] font-semibold text-on-forest disabled:opacity-60 transition-colors active:scale-95"
+                  className="w-full h-11 inline-flex items-center justify-center gap-2 rounded-full border border-primary-border bg-primary hover:bg-primary-hover px-5 text-[15px] font-semibold text-on-primary disabled:opacity-60 transition-colors active:scale-95"
                 >
                   {isProcessing && (
                     <Loader2 className="w-[18px] h-[18px] animate-spin" />
@@ -308,15 +308,15 @@ export const LockSetupScreen: React.FC<LockSetupScreenProps> = ({
                   </span>
                 </button>
 
-                <div className="pt-4 mt-1 border-t border-border-hairline flex items-center justify-between gap-4">
+                <div className="pt-4 mt-1 border-t border-divider-soft flex items-center justify-between gap-4">
                   <button
                     type="button"
                     onClick={() => setShowWipeConfirm(true)}
-                    className="h-9 inline-flex items-center justify-center rounded-full bg-danger-soft px-3.5 text-xs font-normal text-danger hover:opacity-90 transition-opacity active:scale-95"
+                    className="h-9 inline-flex items-center justify-center rounded-full bg-danger-soft px-3.5 text-xs font-medium text-danger hover:opacity-90 transition-opacity active:scale-95"
                   >
                     <span>Reset Vault</span>
                   </button>
-                  <span className="text-xs text-ink-muted font-mono">
+                  <span className="text-xs text-ink-muted font-mono tabular-nums">
                     Auto-lock: {envelope?.securityState.autoLockMinutes ?? 5}m
                   </span>
                 </div>
@@ -339,7 +339,7 @@ export const LockSetupScreen: React.FC<LockSetupScreenProps> = ({
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="h-10 inline-flex items-center gap-1.5 rounded-[11px] border border-border-hairline bg-pearl px-3.5 text-xs font-semibold text-accent-ink hover:bg-forest-soft transition-colors whitespace-nowrap"
+                    className="h-10 inline-flex items-center gap-1.5 rounded-full border border-border-hairline bg-surface px-4 text-xs font-semibold text-ink-secondary hover:bg-surface-subtle hover:text-accent-ink transition-colors whitespace-nowrap active:scale-95"
                   >
                     <Upload className="w-3.5 h-3.5" />
                     <span>Restore .ksv</span>
@@ -401,7 +401,7 @@ export const LockSetupScreen: React.FC<LockSetupScreenProps> = ({
                 <button
                   type="submit"
                   disabled={isProcessing}
-                  className="w-full h-11 inline-flex items-center justify-center gap-2 rounded-full border border-forest-border bg-forest hover:bg-forest-hover px-5 text-[15px] font-semibold text-on-forest disabled:opacity-60 transition-colors active:scale-95"
+                  className="w-full h-11 inline-flex items-center justify-center gap-2 rounded-full border border-primary-border bg-primary hover:bg-primary-hover px-5 text-[15px] font-semibold text-on-primary disabled:opacity-60 transition-colors active:scale-95"
                 >
                   {isProcessing && (
                     <Loader2 className="w-[18px] h-[18px] animate-spin" />

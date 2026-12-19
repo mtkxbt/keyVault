@@ -216,7 +216,7 @@ export const BackupSecurityView: React.FC<BackupSecurityViewProps> = ({
             <button
               type="button"
               onClick={handleExportBackup}
-              className="w-full h-11 inline-flex items-center justify-center rounded-full border border-forest-border bg-forest hover:bg-forest-hover px-5 text-[14px] font-semibold text-on-forest transition-colors active:scale-95"
+              className="w-full h-11 inline-flex items-center justify-center rounded-full border border-primary-border bg-primary hover:bg-primary-hover px-5 text-[14px] font-semibold text-on-primary transition-colors active:scale-95"
             >
               <span>Download .ksv</span>
             </button>
@@ -240,7 +240,7 @@ export const BackupSecurityView: React.FC<BackupSecurityViewProps> = ({
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="w-full h-11 inline-flex items-center justify-center rounded-full bg-pearl px-5 text-[14px] font-semibold text-ink hover:bg-surface-subtle transition-colors active:scale-95"
+                className="w-full h-11 inline-flex items-center justify-center rounded-full border border-border-hairline bg-surface px-5 text-[14px] font-semibold text-ink-secondary hover:bg-surface-subtle transition-colors active:scale-95"
               >
                 <span>Select .ksv</span>
               </button>
@@ -260,14 +260,14 @@ export const BackupSecurityView: React.FC<BackupSecurityViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setPendingBackup(null)}
-                    className="min-h-[40px] px-4 rounded-full bg-pearl text-[14px] font-semibold text-ink hover:bg-surface-subtle transition-colors"
+                    className="min-h-[40px] px-4 rounded-full border border-border-hairline bg-surface text-[14px] font-semibold text-ink-secondary hover:bg-surface-subtle transition-colors active:scale-95"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={isProcessing}
-                    className="min-h-[40px] inline-flex items-center justify-center gap-2 rounded-full border border-forest-border bg-forest hover:bg-forest-hover px-4 text-[14px] font-semibold text-on-forest disabled:opacity-60 transition-colors"
+                    className="min-h-[40px] inline-flex items-center justify-center gap-2 rounded-full border border-primary-border bg-primary hover:bg-primary-hover px-4 text-[14px] font-semibold text-on-primary disabled:opacity-60 transition-colors active:scale-95"
                   >
                     {isProcessing && <Loader2 className="w-4 h-4 animate-spin" />}
                     <span>
@@ -329,7 +329,7 @@ export const BackupSecurityView: React.FC<BackupSecurityViewProps> = ({
                   !newPin ||
                   newPin !== confirmNewPin
                 }
-                className="w-full h-11 inline-flex items-center justify-center gap-2 rounded-full border border-forest-border bg-forest hover:bg-forest-hover px-5 text-[14px] font-semibold text-on-forest disabled:opacity-50 disabled:cursor-not-allowed transition-colors enabled:active:scale-95"
+                className="w-full h-11 inline-flex items-center justify-center gap-2 rounded-full border border-primary-border bg-primary hover:bg-primary-hover px-5 text-[14px] font-semibold text-on-primary disabled:opacity-50 disabled:cursor-not-allowed transition-colors enabled:active:scale-95"
               >
                 {isProcessing && <Loader2 className="w-4 h-4 animate-spin" />}
                 <span>{isProcessing ? 'Updating...' : 'Update'}</span>
@@ -369,7 +369,7 @@ export const BackupSecurityView: React.FC<BackupSecurityViewProps> = ({
                 type="button"
                 onClick={() => void handleSavePolicy()}
                 disabled={isProcessing}
-                className="w-full h-11 rounded-full bg-pearl px-5 text-[14px] font-semibold text-ink hover:bg-surface-subtle disabled:opacity-60 transition-colors"
+                className="w-full h-11 rounded-full border border-border-hairline bg-surface px-5 text-[14px] font-semibold text-ink-secondary hover:bg-surface-subtle disabled:opacity-60 transition-colors active:scale-95"
               >
                 Save
               </button>
@@ -377,7 +377,7 @@ export const BackupSecurityView: React.FC<BackupSecurityViewProps> = ({
       </div>
 
       {/* Danger Zone */}
-      <section className="pt-5 border-t border-border-hairline">
+      <section className="pt-5 border-t border-divider-soft">
         <div className="rounded-[18px] border border-border-hairline bg-surface p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1.5">
             <h3 className="text-[17px] font-semibold tracking-[-0.022em] text-ink">
@@ -390,7 +390,7 @@ export const BackupSecurityView: React.FC<BackupSecurityViewProps> = ({
           <button
             type="button"
             onClick={() => setConfirmWipe(true)}
-            className="min-h-[40px] px-5 rounded-full bg-danger-soft text-[14px] font-semibold text-danger hover:opacity-90 transition-opacity whitespace-nowrap shrink-0"
+            className="min-h-[40px] px-5 rounded-full bg-danger-soft text-[14px] font-semibold text-danger hover:opacity-90 transition-opacity whitespace-nowrap shrink-0 active:scale-95"
           >
             Delete
           </button>
