@@ -211,8 +211,9 @@ export function useVaultSession() {
           };
           await saveVaultEnvelope(updatedEnvelope);
           setEnvelope(updatedEnvelope);
+          const remaining = maxAllowed - nextFailed;
           setAuthError(
-            `Incorrect PIN. ${maxAllowed - nextFailed} attempt(s) remaining before local wipe.`,
+            `Incorrect PIN. ${remaining} ${remaining === 1 ? 'try' : 'tries'} left.`,
           );
         }
         return null;

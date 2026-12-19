@@ -1,4 +1,5 @@
 import React from 'react';
+import {createPortal} from 'react-dom';
 import {AlertTriangle, CheckCircle2, X} from 'lucide-react';
 
 interface InlineErrorAlertProps {
@@ -29,33 +30,38 @@ export const DismissibleBanner: React.FC<DismissibleBannerProps> = ({
   onDismiss,
 }) => {
   const isError = variant === 'error';
-  return (
-    <div
-      role={isError ? 'alert' : 'status'}
-      className={`flex items-center justify-between gap-3 rounded-[14px] border border-border-hairline p-4 text-xs shadow-sm ${
-        isError
-          ? 'bg-danger-soft font-semibold text-danger'
-          : 'bg-primary-soft font-medium text-accent-ink'
-      }`}
-    >
-      <div className="flex items-start gap-2.5 min-w-0">
-        {isError ? (
-          <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-        ) : (
-          <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
-        )}
-        <span>{message}</span>
-      </div>
-      <button
-        type="button"
-        onClick={onDismiss}
-        aria-label={isError ? 'Close error message' : 'Close message'}
-        className={`h-7 w-7 inline-flex items-center justify-center rounded-[8px] hover:bg-surface/40 transition-colors shrink-0 active:scale-95 ${
-          isError ? 'text-danger' : 'text-accent-ink'
-        }`}
+  const toast = (
+    <div className="fixed bottom-6 inset-x-4 z-50 flex justify-center pointer-events-none">
+      <div
+        role={isError ? 'alert' : 'status'}
+        className="pointer-events-auto w-full max-w-md flex items-center justify-between gap-3 rounded-[14px] border border-border-hairline bg-surface px-4 py-3 text-xs shadow-md animate-modal-panel"
       >
-        <X className="w-3.5 h-3.5" />
-      </button>
+        <div className="flex items-start gap-2.5 min-w-0">
+          {isError ? (
+            <AlertTriangle className="w-4 h-4 text-danger shrink-0 mt-0.5" />
+          ) : (
+            <CheckCircle2 className="w-4 h-4 text-accent-ink shrink-0 mt-0.5" />
+          )}
+          <span
+            className={`leading-relaxed ${
+              isError ? 'font-semibold text-danger' : 'font-medium text-ink'
+            }`}
+          >
+            {message}
+          </span>
+        </div>
+        <button
+          type="button"
+          onClick={onDismiss}
+          aria-label={isError ? 'Close error message' : 'Close message'}
+          className="h-7 w-7 inline-flex items-center justify-center rounded-[8px] text-ink-muted hover:text-ink hover:bg-surface-subtle transition-colors shrink-0 active:scale-95"
+        >
+          <X className="w-3.5 h-3.5" />
+        </button>
+      </div>
     </div>
   );
+
+  if (typeof document === 'undefined') return toast;
+  return createPortal(toast, document.body);
 };

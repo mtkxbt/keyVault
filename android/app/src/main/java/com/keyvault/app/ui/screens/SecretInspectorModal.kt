@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -71,6 +73,7 @@ import java.time.format.FormatStyle
 
 private const val REVEAL_DURATION_SEC = 30
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SecretInspectorModal(
     secret: VaultSecret,
@@ -159,15 +162,24 @@ fun SecretInspectorModal(
                         lineHeight = 23.sp,
                         modifier = Modifier.weight(1f),
                     )
-                    IconButton(
-                        onClick = onClose,
-                        modifier = Modifier.size(36.dp),
+                    val closeInteraction = remember { MutableInteractionSource() }
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(36.dp)
+                            .pressScale(closeInteraction)
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable(
+                                interactionSource = closeInteraction,
+                                indication = null,
+                                onClick = onClose,
+                            ),
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.Close,
                             contentDescription = "Close",
                             tint = colors.inkMuted,
-                            modifier = Modifier.size(18.dp),
+                            modifier = Modifier.size(16.dp),
                         )
                     }
                 }
@@ -175,45 +187,11 @@ fun SecretInspectorModal(
                 Spacer(Modifier.height(16.dp))
 
                 // Action controls: Reveal & Copy + Timer
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
+                FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    if (clipboardSeconds > 0) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.CheckCircle,
-                                contentDescription = null,
-                                tint = colors.accent,
-                                modifier = Modifier.size(14.dp),
-                            )
-                            Text(
-                                text = "${clipboardSeconds}s",
-                                color = colors.accent,
-                                style = TextStyle(
-                                    fontFamily = JetBrainsMonoFontFamily,
-                                    fontSize = 12.sp,
-                                    fontFeatureSettings = "tnum",
-                                ),
-                            )
-                            Text(
-                                text = "Clear",
-                                color = colors.inkMuted,
-                                fontFamily = JetBrainsMonoFontFamily,
-                                fontSize = 12.sp,
-                                textDecoration = TextDecoration.Underline,
-                                modifier = Modifier.clickable {
-                                    onClearClipboard()
-                                    clipboardSeconds = 0
-                                },
-                            )
-                        }
-                    }
-
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -259,7 +237,7 @@ fun SecretInspectorModal(
                                     "Reveal secret"
                                 },
                                 tint = if (isRevealed) colors.accent else colors.onAccent,
-                                modifier = Modifier.size(17.dp),
+                                modifier = Modifier.size(16.dp),
                             )
                         }
 
@@ -283,6 +261,41 @@ fun SecretInspectorModal(
                                 contentDescription = "Copy value",
                                 tint = colors.accent,
                                 modifier = Modifier.size(16.dp),
+                            )
+                        }
+                    }
+
+                    if (clipboardSeconds > 0) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.height(36.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.CheckCircle,
+                                contentDescription = null,
+                                tint = colors.accent,
+                                modifier = Modifier.size(14.dp),
+                            )
+                            Text(
+                                text = "${clipboardSeconds}s",
+                                color = colors.accent,
+                                style = TextStyle(
+                                    fontFamily = JetBrainsMonoFontFamily,
+                                    fontSize = 12.sp,
+                                    fontFeatureSettings = "tnum",
+                                ),
+                            )
+                            Text(
+                                text = "Clear",
+                                color = colors.inkMuted,
+                                fontFamily = JetBrainsMonoFontFamily,
+                                fontSize = 12.sp,
+                                textDecoration = TextDecoration.Underline,
+                                modifier = Modifier.clickable {
+                                    onClearClipboard()
+                                    clipboardSeconds = 0
+                                },
                             )
                         }
                     }

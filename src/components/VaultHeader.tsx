@@ -135,21 +135,19 @@ export const VaultHeader: React.FC<VaultHeaderProps> = ({
             <div
               role="menu"
               aria-label="More options"
-              className="absolute right-0 top-full mt-1 flex items-center gap-1 rounded-[14px] border border-border-hairline bg-surface p-1.5 shadow-md z-40"
+              className="absolute right-0 top-full mt-1 w-max flex flex-col gap-0.5 rounded-[14px] border border-border-hairline bg-surface p-1 shadow-md z-40"
             >
               <button
                 type="button"
                 role="menuitem"
-                onClick={() => handleNavTabSelect('settings')}
-                aria-label="Settings"
-                title="Settings"
-                className={`h-9 w-9 rounded-[8px] inline-flex items-center justify-center transition-colors shrink-0 active:scale-95 ${
-                  activeTab === 'settings'
-                    ? 'bg-primary-soft text-accent-ink'
-                    : 'text-ink-muted hover:text-ink hover:bg-surface-subtle'
-                }`}
+                onClick={() => {
+                  setMoreMenuOpen(false);
+                  onLock();
+                }}
+                className="w-full rounded-[8px] px-3 py-2 inline-flex items-center gap-2.5 text-[14px] text-ink hover:bg-surface-subtle whitespace-nowrap transition-colors active:scale-95"
               >
-                <Settings className="w-4 h-4" />
+                <Lock className="w-4 h-4 text-ink-muted shrink-0" />
+                <span>Lock</span>
               </button>
 
               <button
@@ -159,29 +157,28 @@ export const VaultHeader: React.FC<VaultHeaderProps> = ({
                   onToggleTheme();
                   setMoreMenuOpen(false);
                 }}
-                aria-label={isDark ? 'Light' : 'Dark'}
-                title={isDark ? 'Light' : 'Dark'}
-                className="h-9 w-9 rounded-[8px] inline-flex items-center justify-center text-ink-muted hover:text-ink hover:bg-surface-subtle transition-colors shrink-0 active:scale-95"
+                className="w-full rounded-[8px] px-3 py-2 inline-flex items-center gap-2.5 text-[14px] text-ink hover:bg-surface-subtle whitespace-nowrap transition-colors active:scale-95"
               >
                 {isDark ? (
-                  <Sun className="w-4 h-4" />
+                  <Sun className="w-4 h-4 text-ink-muted shrink-0" />
                 ) : (
-                  <Moon className="w-4 h-4" />
+                  <Moon className="w-4 h-4 text-ink-muted shrink-0" />
                 )}
+                <span>{isDark ? 'Light' : 'Dark'}</span>
               </button>
 
               <button
                 type="button"
                 role="menuitem"
-                onClick={() => {
-                  setMoreMenuOpen(false);
-                  onLock();
-                }}
-                aria-label="Lock Vault"
-                title="Lock Vault"
-                className="h-9 w-9 rounded-[8px] inline-flex items-center justify-center text-accent-ink hover:bg-surface-subtle transition-colors shrink-0 active:scale-95"
+                onClick={() => handleNavTabSelect('settings')}
+                className={`w-full rounded-[8px] px-3 py-2 inline-flex items-center gap-2.5 text-[14px] whitespace-nowrap transition-colors active:scale-95 ${
+                  activeTab === 'settings'
+                    ? 'bg-primary-soft text-accent-ink font-semibold'
+                    : 'text-ink hover:bg-surface-subtle'
+                }`}
               >
-                <Lock className="w-4 h-4" />
+                <Settings className="w-4 h-4 shrink-0" />
+                <span>Settings</span>
               </button>
             </div>
           )}

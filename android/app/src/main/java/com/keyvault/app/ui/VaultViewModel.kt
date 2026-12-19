@@ -271,11 +271,12 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
                         ),
                     )
                     withContext(Dispatchers.IO) { storage.saveVaultEnvelope(updatedEnv) }
+                    val remaining = maxAllowed - nextFailed
                     _uiState.update {
                         it.copy(
                             envelope = updatedEnv,
                             isProcessing = false,
-                            authError = "Incorrect PIN. ${maxAllowed - nextFailed} attempt(s) remaining before local wipe.",
+                            authError = "Incorrect PIN. $remaining ${if (remaining == 1) "try" else "tries"} left.",
                         )
                     }
                 }

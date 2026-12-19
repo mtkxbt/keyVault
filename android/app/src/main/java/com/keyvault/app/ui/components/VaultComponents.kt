@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -49,25 +48,25 @@ import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -76,10 +75,18 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupPositionProvider
+import androidx.compose.ui.window.PopupProperties
 import com.keyvault.app.crypto.DerivedWalletAddresses
 import com.keyvault.app.crypto.VaultCrypto
 import com.keyvault.app.ui.theme.JetBrainsMonoFontFamily
@@ -228,17 +235,88 @@ fun NumericPinField(
         }
 
         if (showVisibilityToggle) {
-            IconButton(
-                onClick = { visible = !visible },
-                modifier = Modifier.size(36.dp),
+            val toggleInteraction = remember { MutableInteractionSource() }
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(36.dp)
+                    .pressScale(toggleInteraction)
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable(
+                        interactionSource = toggleInteraction,
+                        indication = null,
+                        onClick = { visible = !visible },
+                    ),
             ) {
                 Icon(
                     imageVector = if (visible) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
                     contentDescription = if (visible) "Hide PIN" else "Show PIN",
                     tint = colors.inkMuted,
-                    modifier = Modifier.size(17.dp),
+                    modifier = Modifier.size(16.dp),
                 )
             }
+        }
+    }
+}
+
+private class AnchoredPopupPositionProvider(
+    private val alignment: Alignment.Horizontal,
+    private val verticalGapPx: Int,
+) : PopupPositionProvider {
+    override fun calculatePosition(
+        anchorBounds: IntRect,
+        windowSize: IntSize,
+        layoutDirection: LayoutDirection,
+        popupContentSize: IntSize,
+    ): IntOffset {
+        val x = when (alignment) {
+            Alignment.End -> anchorBounds.right - popupContentSize.width
+            else -> anchorBounds.left
+        }.coerceIn(0, (windowSize.width - popupContentSize.width).coerceAtLeast(0))
+
+        val belowY = anchorBounds.bottom + verticalGapPx
+        val aboveY = anchorBounds.top - popupContentSize.height - verticalGapPx
+        val y = if (belowY + popupContentSize.height <= windowSize.height || aboveY < 0) {
+            belowY
+        } else {
+            aboveY
+        }.coerceIn(0, (windowSize.height - popupContentSize.height).coerceAtLeast(0))
+
+        return IntOffset(x, y)
+    }
+}
+
+@Composable
+fun AnchoredPopover(
+    expanded: Boolean,
+    onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
+    alignment: Alignment.Horizontal = Alignment.Start,
+    verticalGap: Dp = 6.dp,
+    shadowElevation: Dp = 2.dp,
+    content: @Composable () -> Unit,
+) {
+    if (!expanded) return
+    val colors = LocalKeyVaultColors.current
+    val density = LocalDensity.current
+    val verticalGapPx = with(density) { verticalGap.roundToPx() }
+    val positionProvider = remember(alignment, verticalGapPx) {
+        AnchoredPopupPositionProvider(alignment, verticalGapPx)
+    }
+
+    Popup(
+        popupPositionProvider = positionProvider,
+        onDismissRequest = onDismissRequest,
+        properties = PopupProperties(focusable = true),
+    ) {
+        Surface(
+            shape = RoundedCornerShape(14.dp),
+            color = colors.surface,
+            border = BorderStroke(1.dp, colors.borderHairline),
+            shadowElevation = shadowElevation,
+            modifier = modifier,
+        ) {
+            content()
         }
     }
 }
@@ -255,15 +333,35 @@ fun <T> VaultSelectDropdown(
     placeholder: String,
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
+    valuePrefix: String? = null,
 ) {
     val colors = LocalKeyVaultColors.current
+    val density = LocalDensity.current
     var expanded by remember { mutableStateOf(false) }
+    var triggerWidthPx by remember { mutableIntStateOf(0) }
+    val chevronRotation by animateFloatAsState(
+        targetValue = if (expanded) 180f else 0f,
+        animationSpec = tween(durationMillis = 150, easing = MotionEasing),
+        label = "selectChevronRotation",
+    )
     val selectedLabel = options.firstOrNull { it.value == selectedValue }?.label
+    val displayText = when {
+        selectedLabel == null -> placeholder
+        valuePrefix != null -> "$valuePrefix: $selectedLabel"
+        else -> selectedLabel
+    }
+    val triggerWidth = with(density) { triggerWidthPx.toDp() }
 
-    Box(modifier = modifier.fillMaxWidth()) {
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .onGloballyPositioned { coordinates ->
+                triggerWidthPx = coordinates.size.width
+            },
+    ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier
                 .fillMaxWidth()
                 .height(44.dp)
@@ -274,11 +372,11 @@ fun <T> VaultSelectDropdown(
                     color = if (expanded) colors.focusRing else colors.borderHairline,
                     shape = RoundedCornerShape(11.dp),
                 )
-                .clickable { expanded = true }
-                .padding(horizontal = 14.dp),
+                .clickable { expanded = !expanded }
+                .padding(horizontal = 12.dp),
         ) {
             Text(
-                text = selectedLabel ?: placeholder,
+                text = displayText,
                 color = if (selectedLabel != null) colors.ink else colors.inkMuted.copy(alpha = 0.75f),
                 fontSize = 14.sp,
                 maxLines = 1,
@@ -289,48 +387,61 @@ fun <T> VaultSelectDropdown(
                 imageVector = Icons.Outlined.KeyboardArrowDown,
                 contentDescription = null,
                 tint = colors.inkMuted,
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier
+                    .size(16.dp)
+                    .rotate(chevronRotation),
             )
         }
 
-        DropdownMenu(
+        AnchoredPopover(
             expanded = expanded,
             onDismissRequest = { expanded = false },
-            containerColor = colors.surface,
-            border = BorderStroke(1.dp, colors.borderHairline),
-            shape = RoundedCornerShape(14.dp),
+            alignment = Alignment.Start,
+            verticalGap = 6.dp,
+            shadowElevation = 2.dp,
+            modifier = if (triggerWidthPx > 0) Modifier.width(triggerWidth) else Modifier,
         ) {
-            options.forEach { option ->
-                val isSelected = option.value == selectedValue
-                DropdownMenuItem(
-                    text = {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text(
-                                text = option.label,
-                                color = if (isSelected) colors.accent else colors.ink,
-                                fontSize = 14.sp,
-                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                            )
-                            if (isSelected) {
-                                Spacer(Modifier.width(12.dp))
-                                Icon(
-                                    imageVector = Icons.Outlined.Check,
-                                    contentDescription = null,
-                                    tint = colors.accent,
-                                    modifier = Modifier.size(16.dp),
-                                )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 224.dp)
+                    .verticalScroll(rememberScrollState())
+                    .padding(4.dp),
+            ) {
+                options.forEach { option ->
+                    val isSelected = option.value == selectedValue
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(if (isSelected) colors.accentSoft else Color.Transparent)
+                            .clickable {
+                                onSelect(option.value)
+                                expanded = false
                             }
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                    ) {
+                        Text(
+                            text = option.label,
+                            color = if (isSelected) colors.accent else colors.ink,
+                            fontSize = 14.sp,
+                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (isSelected) {
+                            Icon(
+                                imageVector = Icons.Outlined.Check,
+                                contentDescription = null,
+                                tint = colors.accent,
+                                modifier = Modifier.size(14.dp),
+                            )
                         }
-                    },
-                    onClick = {
-                        onSelect(option.value)
-                        expanded = false
-                    },
-                )
+                    }
+                }
             }
         }
     }
@@ -377,6 +488,7 @@ fun PrimaryPillButton(
     enabled: Boolean = true,
     isBusy: Boolean = false,
     height: Dp = 44.dp,
+    fontSize: TextUnit = 14.sp,
 ) {
     val colors = LocalKeyVaultColors.current
     val interactionSource = remember { MutableInteractionSource() }
@@ -405,15 +517,15 @@ fun PrimaryPillButton(
             CircularProgressIndicator(
                 color = colors.onAccent,
                 strokeWidth = 2.dp,
-                modifier = Modifier.size(16.dp),
+                modifier = Modifier.size(18.dp),
             )
-            Spacer(Modifier.width(8.dp))
+        } else {
+            Text(
+                text = label,
+                fontSize = fontSize,
+                fontWeight = FontWeight.SemiBold,
+            )
         }
-        Text(
-            text = label,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.SemiBold,
-        )
     }
 }
 
@@ -599,13 +711,13 @@ fun KeyVaultConfirmDialog(
                                 strokeWidth = 2.dp,
                                 modifier = Modifier.size(16.dp),
                             )
-                            Spacer(Modifier.width(8.dp))
+                        } else {
+                            Text(
+                                text = confirmLabel,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold,
+                            )
                         }
-                        Text(
-                            text = confirmLabel,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold,
-                        )
                     }
                 }
             }
@@ -617,6 +729,7 @@ fun KeyVaultConfirmDialog(
 fun WalletAddressesCard(
     addresses: DerivedWalletAddresses,
     masked: Boolean = false,
+    showNetworkLabel: Boolean = true,
     onCopyAddress: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -651,15 +764,17 @@ fun WalletAddressesCard(
                     .padding(horizontal = 14.dp, vertical = 10.dp),
             ) {
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(if (showNetworkLabel) 8.dp else 0.dp),
                     modifier = Modifier.weight(1f),
                 ) {
-                    Text(
-                        text = network,
-                        color = colors.inkSecondary,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium,
-                    )
+                    if (showNetworkLabel) {
+                        Text(
+                            text = network,
+                            color = colors.inkSecondary,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                        )
+                    }
                     Text(
                         text = if (masked) "••••••••••••••••••••••••••••••••••••••••" else address,
                         color = colors.ink,
@@ -690,7 +805,7 @@ fun WalletAddressesCard(
                         imageVector = if (copiedKey == key) Icons.Outlined.Check else Icons.Outlined.ContentCopy,
                         contentDescription = "Copy $network address",
                         tint = if (copiedKey == key) colors.accent else colors.inkMuted,
-                        modifier = Modifier.size(15.dp),
+                        modifier = Modifier.size(14.dp),
                     )
                 }
             }

@@ -31,7 +31,6 @@ import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -198,15 +197,24 @@ fun SecretComposerModal(
                         fontWeight = FontWeight.SemiBold,
                         letterSpacing = (-0.37).sp,
                     )
-                    IconButton(
-                        onClick = { if (!isSaving) onCancel() },
-                        modifier = Modifier.size(36.dp),
+                    val closeInteraction = remember { MutableInteractionSource() }
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(36.dp)
+                            .pressScale(closeInteraction)
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable(
+                                interactionSource = closeInteraction,
+                                indication = null,
+                                onClick = { if (!isSaving) onCancel() },
+                            ),
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.Close,
                             contentDescription = "Close",
                             tint = colors.inkMuted,
-                            modifier = Modifier.size(18.dp),
+                            modifier = Modifier.size(16.dp),
                         )
                     }
                 }
@@ -298,7 +306,7 @@ fun SecretComposerModal(
                                 color = colors.ink,
                                 fontFamily = JetBrainsMonoFontFamily,
                                 fontSize = 14.sp,
-                                lineHeight = 22.sp,
+                                lineHeight = 22.75.sp,
                             ),
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -402,6 +410,7 @@ fun SecretComposerModal(
                     WalletAddressesCard(
                         addresses = derivedAddresses,
                         masked = false,
+                        showNetworkLabel = false,
                         onCopyAddress = onCopySensitive,
                     )
                 }
@@ -422,7 +431,7 @@ fun SecretComposerModal(
                         modifier = Modifier.weight(1f),
                     )
                     PrimaryPillButton(
-                        label = if (isSaving) "Saving..." else "Save",
+                        label = "Save",
                         onClick = ::handleSubmit,
                         enabled = !isSaving,
                         isBusy = isSaving,

@@ -352,7 +352,7 @@ export const SecretComposer: React.FC<SecretComposerProps> = ({
               onChange={(e) => setMnemonicInput(e.target.value)}
               placeholder="Mnemonic Words (space separated)"
               {...NO_SUGGESTIONS_INPUT_PROPS}
-              className="w-full h-32 resize-none rounded-[11px] border border-border-hairline bg-surface p-3.5 font-mono text-[14px] leading-relaxed text-ink placeholder:text-ink-muted/75 focus:outline-none focus:border-focus-ring"
+              className="w-full h-32 resize-none no-scrollbar rounded-[11px] border border-border-hairline bg-surface p-3.5 font-mono text-[14px] leading-relaxed text-ink placeholder:text-ink-muted/75 focus:outline-none focus:border-focus-ring"
             />
 
             {wordSuggestions.length > 0 && (
@@ -405,6 +405,7 @@ export const SecretComposer: React.FC<SecretComposerProps> = ({
           {derivedAddresses && (
             <WalletAddressesCard
               addresses={derivedAddresses}
+              showNetworkLabel={false}
               onCopy={
                 onCopySensitive
                   ? (value) => void onCopySensitive(value)
@@ -625,10 +626,14 @@ export const SecretComposer: React.FC<SecretComposerProps> = ({
         <button
           type="submit"
           disabled={isSaving}
-          className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-6 rounded-full border border-primary-border bg-primary hover:bg-primary-hover text-[14px] font-semibold text-on-primary disabled:opacity-60 transition-colors active:scale-95"
+          aria-label={isSaving ? 'Saving' : undefined}
+          className="w-full min-h-[44px] inline-flex items-center justify-center px-6 rounded-full border border-primary-border bg-primary hover:bg-primary-hover text-[14px] font-semibold text-on-primary disabled:opacity-60 transition-colors active:scale-95"
         >
-          {isSaving && <Loader2 className="w-4 h-4 animate-spin" />}
-          <span>{isSaving ? 'Saving...' : 'Save'}</span>
+          {isSaving ? (
+            <Loader2 className="w-4 h-4 animate-spin" />
+          ) : (
+            <span>Save</span>
+          )}
         </button>
       </div>
     </form>

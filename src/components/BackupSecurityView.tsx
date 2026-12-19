@@ -22,15 +22,15 @@ interface BackupSecurityViewProps {
 }
 
 const AUTO_LOCK_OPTIONS: Array<SelectOption<number>> = [
-  {value: 1, label: 'Auto-lock: 1 minute'},
-  {value: 5, label: 'Auto-lock: 5 minutes'},
-  {value: 15, label: 'Auto-lock: 15 minutes'},
+  {value: 1, label: '1 minute'},
+  {value: 5, label: '5 minutes'},
+  {value: 15, label: '15 minutes'},
 ];
 
 const MAX_ATTEMPTS_OPTIONS: Array<SelectOption<number>> = [
-  {value: 3, label: 'Wipe after 3 failed attempts'},
-  {value: 5, label: 'Wipe after 5 failed attempts'},
-  {value: 10, label: 'Wipe after 10 failed attempts'},
+  {value: 3, label: '3 tries'},
+  {value: 5, label: '5 tries'},
+  {value: 10, label: '10 tries'},
 ];
 
 const SectionHeader: React.FC<{title: string; description: string}> = ({
@@ -190,19 +190,13 @@ export const BackupSecurityView: React.FC<BackupSecurityViewProps> = ({
 
   return (
     <div className="space-y-5 max-w-4xl mx-auto w-full">
-      {statusMessage && (
+      {(errorMessage || statusMessage) && (
         <DismissibleBanner
-          variant="status"
-          message={statusMessage}
-          onDismiss={() => setStatusMessage(null)}
-        />
-      )}
-
-      {errorMessage && (
-        <DismissibleBanner
-          variant="error"
-          message={errorMessage}
-          onDismiss={() => setErrorMessage(null)}
+          variant={errorMessage ? 'error' : 'status'}
+          message={(errorMessage ?? statusMessage) as string}
+          onDismiss={() =>
+            errorMessage ? setErrorMessage(null) : setStatusMessage(null)
+          }
         />
       )}
 
@@ -267,12 +261,14 @@ export const BackupSecurityView: React.FC<BackupSecurityViewProps> = ({
                   <button
                     type="submit"
                     disabled={isProcessing}
-                    className="min-h-[40px] inline-flex items-center justify-center gap-2 rounded-full border border-primary-border bg-primary hover:bg-primary-hover px-4 text-[14px] font-semibold text-on-primary disabled:opacity-60 transition-colors active:scale-95"
+                    aria-label={isProcessing ? 'Restoring backup' : undefined}
+                    className="min-h-[40px] inline-flex items-center justify-center rounded-full border border-primary-border bg-primary hover:bg-primary-hover px-4 text-[14px] font-semibold text-on-primary disabled:opacity-60 transition-colors active:scale-95"
                   >
-                    {isProcessing && <Loader2 className="w-4 h-4 animate-spin" />}
-                    <span>
-                      {isProcessing ? 'Verifying...' : 'Restore'}
-                    </span>
+                    {isProcessing ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <span>Restore</span>
+                    )}
                   </button>
                 </div>
               </form>
@@ -298,7 +294,7 @@ export const BackupSecurityView: React.FC<BackupSecurityViewProps> = ({
                   id="cur-pin"
                   value={currentPin}
                   onChange={setCurrentPin}
-                  placeholder="Current PIN"
+                  placeholder="Current Master PIN"
                 />
               </div>
 
@@ -307,7 +303,7 @@ export const BackupSecurityView: React.FC<BackupSecurityViewProps> = ({
                   id="next-pin"
                   value={newPin}
                   onChange={setNewPin}
-                  placeholder="New PIN (4-16 numbers)"
+                  placeholder="New Master PIN (4-16)"
                   showVisibilityToggle
                 />
               </div>
@@ -317,7 +313,7 @@ export const BackupSecurityView: React.FC<BackupSecurityViewProps> = ({
                   id="confirm-next-pin"
                   value={confirmNewPin}
                   onChange={setConfirmNewPin}
-                  placeholder="Confirm New PIN"
+                  placeholder="Confirm Master PIN"
                 />
               </div>
 
@@ -329,10 +325,14 @@ export const BackupSecurityView: React.FC<BackupSecurityViewProps> = ({
                   !newPin ||
                   newPin !== confirmNewPin
                 }
-                className="w-full h-11 inline-flex items-center justify-center gap-2 rounded-full border border-primary-border bg-primary hover:bg-primary-hover px-5 text-[14px] font-semibold text-on-primary disabled:opacity-50 disabled:cursor-not-allowed transition-colors enabled:active:scale-95"
+                aria-label={isProcessing ? 'Updating PIN' : undefined}
+                className="w-full h-11 inline-flex items-center justify-center rounded-full border border-primary-border bg-primary hover:bg-primary-hover px-5 text-[14px] font-semibold text-on-primary disabled:opacity-50 disabled:cursor-not-allowed transition-colors enabled:active:scale-95"
               >
-                {isProcessing && <Loader2 className="w-4 h-4 animate-spin" />}
-                <span>{isProcessing ? 'Updating...' : 'Update'}</span>
+                {isProcessing ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <span>Update</span>
+                )}
               </button>
             </form>
 
@@ -349,8 +349,9 @@ export const BackupSecurityView: React.FC<BackupSecurityViewProps> = ({
                   value={autoLockMinutes}
                   options={AUTO_LOCK_OPTIONS}
                   onChange={setAutoLockMinutes}
-                  placeholder="Inactivity Auto-Lock"
-                  ariaLabel="Inactivity Auto-Lock"
+                  valuePrefix="Auto Lock"
+                  placeholder="Auto Lock"
+                  ariaLabel="Auto Lock"
                 />
               </div>
 
@@ -360,8 +361,9 @@ export const BackupSecurityView: React.FC<BackupSecurityViewProps> = ({
                   value={maxAttempts}
                   options={MAX_ATTEMPTS_OPTIONS}
                   onChange={setMaxAttempts}
-                  placeholder="Wipe Threshold on Failed PINs"
-                  ariaLabel="Wipe Threshold on Failed PINs"
+                  valuePrefix="Reset On Failure"
+                  placeholder="Reset On Failure"
+                  ariaLabel="Reset On Failure"
                 />
               </div>
 

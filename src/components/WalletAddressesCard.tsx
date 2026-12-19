@@ -5,12 +5,14 @@ import type {DerivedWalletAddresses} from '../crypto/bip39Engine';
 interface WalletAddressesCardProps {
   addresses: DerivedWalletAddresses;
   masked?: boolean;
+  showNetworkLabel?: boolean;
   onCopy?: (value: string, label: string) => void;
 }
 
 export const WalletAddressesCard: React.FC<WalletAddressesCardProps> = ({
   addresses,
   masked = false,
+  showNetworkLabel = true,
   onCopy,
 }) => {
   const [copiedKey, setCopiedKey] = useState<'btc' | 'eth' | null>(null);
@@ -63,9 +65,11 @@ export const WalletAddressesCard: React.FC<WalletAddressesCardProps> = ({
           className="w-full flex items-center justify-between gap-3 rounded-[11px] border border-border-hairline bg-surface px-3.5 py-2.5"
         >
           <div className="min-w-0 flex-1 flex items-baseline gap-2 text-xs">
-            <span className="font-medium text-ink-secondary shrink-0">
-              {row.network}
-            </span>
+            {showNetworkLabel && (
+              <span className="font-medium text-ink-secondary shrink-0">
+                {row.network}
+              </span>
+            )}
             <span className="font-mono text-ink leading-relaxed break-all">
               {masked ? '••••••••••••••••••••••••••••••••••••••••' : row.address}
             </span>

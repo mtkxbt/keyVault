@@ -85,11 +85,18 @@ fun VaultGridScreen(
         derivedStateOf { gridState.firstVisibleItemIndex > 2 || gridState.firstVisibleItemScrollOffset > 240 }
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val horizontalPadding = when {
+            maxWidth >= 1024.dp -> 32.dp
+            maxWidth >= 640.dp -> 24.dp
+            else -> 16.dp
+        }
         Column(
             modifier = Modifier
+                .align(Alignment.TopCenter)
+                .widthIn(max = 1440.dp)
                 .fillMaxSize()
-                .padding(horizontal = 16.dp, vertical = 20.dp),
+                .padding(horizontal = horizontalPadding, vertical = 24.dp),
         ) {
             // Search & Add Bar
             Row(
@@ -110,13 +117,13 @@ fun VaultGridScreen(
                             if (searchFocused) colors.focusRing else colors.borderHairline,
                             CircleShape,
                         )
-                        .padding(start = 14.dp, end = if (searchQuery.isNotEmpty()) 4.dp else 16.dp),
+                        .padding(start = 14.dp, end = if (searchQuery.isNotEmpty()) 6.dp else 16.dp),
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Search,
                         contentDescription = null,
                         tint = colors.inkMuted,
-                        modifier = Modifier.size(17.dp),
+                        modifier = Modifier.size(16.dp),
                     )
                     Spacer(Modifier.size(10.dp))
                     Box(
@@ -128,6 +135,7 @@ fun VaultGridScreen(
                                 text = "Search seeds...",
                                 color = colors.inkMuted.copy(alpha = 0.7f),
                                 fontSize = 15.sp,
+                                letterSpacing = (-0.21).sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -184,7 +192,7 @@ fun VaultGridScreen(
                         imageVector = Icons.Outlined.Add,
                         contentDescription = "Add Seed",
                         tint = colors.onAccent,
-                        modifier = Modifier.size(21.dp),
+                        modifier = Modifier.size(20.dp),
                     )
                 }
             }
@@ -218,12 +226,12 @@ fun VaultGridScreen(
                     )
                 }
             } else {
-                Spacer(Modifier.height(20.dp))
+                Spacer(Modifier.height(24.dp))
                 BoxWithConstraints(modifier = Modifier.weight(1f)) {
                     val columns = when {
-                        maxWidth >= 1100.dp -> 4
-                        maxWidth >= 840.dp -> 3
-                        maxWidth >= 680.dp -> 2
+                        maxWidth >= 1024.dp -> 4
+                        maxWidth >= 768.dp -> 3
+                        maxWidth >= 640.dp -> 2
                         else -> 1
                     }
                     LazyVerticalGrid(
@@ -268,7 +276,7 @@ fun VaultGridScreen(
 
                                     if (addresses != null) {
                                         Column(
-                                            verticalArrangement = Arrangement.spacedBy(3.dp),
+                                            verticalArrangement = Arrangement.spacedBy(2.dp),
                                             modifier = Modifier.fillMaxWidth(),
                                         ) {
                                             Text(

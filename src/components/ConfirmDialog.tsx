@@ -74,10 +74,14 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
             type="button"
             disabled={isBusy}
             onClick={onConfirm}
-            className="min-h-[40px] inline-flex items-center justify-center gap-2 rounded-full bg-danger-fill px-4 text-[14px] font-semibold text-white hover:opacity-90 disabled:opacity-60 transition-opacity active:scale-95"
+            aria-label={isBusy ? confirmLabel : undefined}
+            className="min-h-[40px] inline-flex items-center justify-center rounded-full bg-danger-fill px-4 text-[14px] font-semibold text-white hover:opacity-90 disabled:opacity-60 transition-opacity active:scale-95"
           >
-            {isBusy && <Loader2 className="w-4 h-4 animate-spin" />}
-            <span>{confirmLabel}</span>
+            {isBusy ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <span>{confirmLabel}</span>
+            )}
           </button>
         </div>
       </div>

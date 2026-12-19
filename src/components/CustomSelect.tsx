@@ -16,6 +16,7 @@ interface CustomSelectProps<T extends string | number> {
   disabled?: boolean;
   compact?: boolean;
   ariaLabel?: string;
+  valuePrefix?: string;
 }
 
 export function CustomSelect<T extends string | number>({
@@ -27,6 +28,7 @@ export function CustomSelect<T extends string | number>({
   disabled = false,
   compact = false,
   ariaLabel,
+  valuePrefix,
 }: CustomSelectProps<T>) {
   const [open, setOpen] = useState(false);
   const [focusedIndex, setFocusedIndex] = useState(() =>
@@ -131,7 +133,9 @@ export function CustomSelect<T extends string | number>({
             selectedOption ? 'text-ink' : 'text-ink-muted/75'
           }`}
         >
-          {selectedOption ? selectedOption.label : placeholder}
+          {selectedOption
+            ? `${valuePrefix ? `${valuePrefix}: ` : ''}${selectedOption.label}`
+            : placeholder}
         </span>
         <ChevronDown
           className={`w-4 h-4 text-ink-muted shrink-0 transition-transform duration-150 ${

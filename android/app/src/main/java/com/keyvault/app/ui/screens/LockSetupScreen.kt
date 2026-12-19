@@ -77,15 +77,15 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private val AUTO_LOCK_OPTIONS = listOf(
-    SelectOption(1, "1 Minute"),
-    SelectOption(5, "5 Minutes"),
-    SelectOption(15, "15 Minutes"),
+    SelectOption(1, "1 minute"),
+    SelectOption(5, "5 minutes"),
+    SelectOption(15, "15 minutes"),
 )
 
 private val MAX_ATTEMPTS_OPTIONS = listOf(
-    SelectOption(3, "3 Attempts"),
-    SelectOption(5, "5 Attempts"),
-    SelectOption(10, "10 Attempts"),
+    SelectOption(3, "3 tries"),
+    SelectOption(5, "5 tries"),
+    SelectOption(10, "10 tries"),
 )
 
 @Composable
@@ -155,7 +155,6 @@ fun LockSetupScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(colors.canvas)
-            .statusBarsPadding()
             .navigationBarsPadding()
             .imePadding(),
     ) {
@@ -163,7 +162,8 @@ fun LockSetupScreen(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(colors.surface),
+                .background(colors.surface)
+                .statusBarsPadding(),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -171,7 +171,7 @@ fun LockSetupScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(64.dp)
-                    .padding(horizontal = 20.dp),
+                    .padding(horizontal = 16.dp),
             ) {
                 VaultBrandLogo(fontSizeSp = 21)
                 ThemeToggleIconButton(isDark = isDark, onToggle = onToggleTheme)
@@ -186,11 +186,11 @@ fun LockSetupScreen(
                 .weight(1f)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 28.dp),
+                .padding(horizontal = 16.dp, vertical = 32.dp),
         ) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(28.dp),
+                verticalArrangement = Arrangement.spacedBy(32.dp),
                 modifier = Modifier.widthIn(max = 672.dp),
             ) {
                 Text(
@@ -203,7 +203,7 @@ fun LockSetupScreen(
                     fontSize = 30.sp,
                     lineHeight = 36.sp,
                     fontWeight = FontWeight.SemiBold,
-                    letterSpacing = (-0.6).sp,
+                    letterSpacing = (-0.66).sp,
                     textAlign = TextAlign.Center,
                 )
 
@@ -283,11 +283,7 @@ fun LockSetupScreen(
                                     }
 
                                     PrimaryPillButton(
-                                        label = if (isProcessing) {
-                                            "Decrypting Backup..."
-                                        } else {
-                                            "Decrypt and Restore Vault"
-                                        },
+                                        label = "Decrypt and Restore Vault",
                                         onClick = {
                                             val target = pendingRestore ?: return@PrimaryPillButton
                                             localError = null
@@ -303,6 +299,7 @@ fun LockSetupScreen(
                                             }
                                         },
                                         isBusy = isProcessing,
+                                        fontSize = 15.sp,
                                         modifier = Modifier.fillMaxWidth(),
                                     )
                                 }
@@ -377,11 +374,7 @@ fun LockSetupScreen(
                                     }
 
                                     PrimaryPillButton(
-                                        label = if (isProcessing) {
-                                            "Deriving Key & Decrypting..."
-                                        } else {
-                                            "Unlock Vault"
-                                        },
+                                        label = "Unlock Vault",
                                         onClick = {
                                             localError = null
                                             if (!VaultCrypto.isValidNumericPin(pin)) {
@@ -395,6 +388,7 @@ fun LockSetupScreen(
                                         },
                                         enabled = cooldownRemaining == 0L && VaultCrypto.isValidNumericPin(pin),
                                         isBusy = isProcessing,
+                                        fontSize = 15.sp,
                                         modifier = Modifier.fillMaxWidth(),
                                     )
 
@@ -424,7 +418,7 @@ fun LockSetupScreen(
                                                 .pressScale(resetInteraction),
                                         ) {
                                             Text(
-                                                text = "Reset Vault",
+                                                text = "Reset",
                                                 fontSize = 12.sp,
                                                 fontWeight = FontWeight.Medium,
                                             )
@@ -485,7 +479,7 @@ fun LockSetupScreen(
                                             pin = it
                                             localError = null
                                         },
-                                        placeholder = "Master PIN (4-16 numbers only)",
+                                        placeholder = "Master PIN (4 - 16)",
                                         showVisibilityToggle = true,
                                         large = true,
                                     )
@@ -500,26 +494,31 @@ fun LockSetupScreen(
                                         large = true,
                                     )
 
-                                    VaultSelectDropdown(
-                                        selectedValue = autoLockMinutes,
-                                        options = AUTO_LOCK_OPTIONS,
-                                        placeholder = "Auto-Lock Timeout",
-                                        onSelect = { autoLockMinutes = it },
-                                    )
+                                    Column(
+                                        verticalArrangement = Arrangement.spacedBy(14.dp),
+                                        modifier = Modifier.fillMaxWidth(),
+                                    ) {
+                                        VaultSelectDropdown(
+                                            selectedValue = autoLockMinutes,
+                                            options = AUTO_LOCK_OPTIONS,
+                                            placeholder = "Auto Lock",
+                                            onSelect = { autoLockMinutes = it },
+                                        )
 
-                                    VaultSelectDropdown(
-                                        selectedValue = maxAttempts,
-                                        options = MAX_ATTEMPTS_OPTIONS,
-                                        placeholder = "Wipe After Failed Attempts",
-                                        onSelect = { maxAttempts = it },
-                                    )
+                                        VaultSelectDropdown(
+                                            selectedValue = maxAttempts,
+                                            options = MAX_ATTEMPTS_OPTIONS,
+                                            placeholder = "Reset On Failure",
+                                            onSelect = { maxAttempts = it },
+                                        )
+                                    }
 
                                     if (displayError != null) {
                                         ErrorAlertBox(message = displayError)
                                     }
 
                                     PrimaryPillButton(
-                                        label = if (isProcessing) "Initializing..." else "Initialize",
+                                        label = "Initialize",
                                         onClick = {
                                             localError = null
                                             if (!VaultCrypto.isValidNumericPin(pin)) {
@@ -543,6 +542,7 @@ fun LockSetupScreen(
                                             )
                                         },
                                         isBusy = isProcessing,
+                                        fontSize = 15.sp,
                                         modifier = Modifier.fillMaxWidth(),
                                     )
                                 }
@@ -556,9 +556,9 @@ fun LockSetupScreen(
 
     KeyVaultConfirmDialog(
         open = showWipeConfirm,
-        title = "Wipe Local Vault",
-        description = "Permanently delete all local vault data unless you have a .ksv backup?",
-        confirmLabel = "Confirm Wipe",
+        title = "Reset Vault",
+        description = "Permanently delete all vault data unless you have a .ksv backup.",
+        confirmLabel = "Reset",
         isBusy = isProcessing,
         onCancel = { showWipeConfirm = false },
         onConfirm = {

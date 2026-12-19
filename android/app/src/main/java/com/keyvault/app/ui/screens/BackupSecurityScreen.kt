@@ -7,6 +7,8 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -68,15 +70,15 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 private val POLICY_AUTO_LOCK_OPTIONS = listOf(
-    SelectOption(1, "Auto-lock: 1 minute"),
-    SelectOption(5, "Auto-lock: 5 minutes"),
-    SelectOption(15, "Auto-lock: 15 minutes"),
+    SelectOption(1, "1 minute"),
+    SelectOption(5, "5 minutes"),
+    SelectOption(15, "15 minutes"),
 )
 
 private val POLICY_MAX_ATTEMPTS_OPTIONS = listOf(
-    SelectOption(3, "Wipe after 3 failed attempts"),
-    SelectOption(5, "Wipe after 5 failed attempts"),
-    SelectOption(10, "Wipe after 10 failed attempts"),
+    SelectOption(3, "3 tries"),
+    SelectOption(5, "5 tries"),
+    SelectOption(10, "10 tries"),
 )
 
 @Composable
@@ -155,104 +157,21 @@ fun BackupSecurityScreen(
         }
     }
 
-    Box(
-        contentAlignment = Alignment.TopCenter,
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 24.dp),
-    ) {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(20.dp),
+    Box(modifier = Modifier.fillMaxSize()) {
+        Box(
+            contentAlignment = Alignment.TopCenter,
             modifier = Modifier
-                .widthIn(max = 896.dp)
-                .fillMaxWidth(),
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 24.dp),
         ) {
-            AnimatedVisibility(visible = statusMessage != null, enter = fadeIn(), exit = fadeOut()) {
-                val msg = statusMessage ?: ""
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = colors.accentSoft,
-                    border = BorderStroke(1.dp, colors.borderHairline),
-                    shadowElevation = 2.dp,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.CheckCircle,
-                            contentDescription = null,
-                            tint = colors.accent,
-                            modifier = Modifier.size(16.dp),
-                        )
-                        Text(
-                            text = msg,
-                            color = colors.accent,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium,
-                            modifier = Modifier.weight(1f),
-                        )
-                        IconButton(
-                            onClick = { statusMessage = null },
-                            modifier = Modifier.size(28.dp),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Close,
-                                contentDescription = "Close message",
-                                tint = colors.accent,
-                                modifier = Modifier.size(14.dp),
-                            )
-                        }
-                    }
-                }
-            }
-
-            AnimatedVisibility(visible = errorMessage != null, enter = fadeIn(), exit = fadeOut()) {
-                val msg = errorMessage ?: ""
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = colors.dangerSoft,
-                    border = BorderStroke(1.dp, colors.borderHairline),
-                    shadowElevation = 2.dp,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.WarningAmber,
-                            contentDescription = null,
-                            tint = colors.danger,
-                            modifier = Modifier.size(16.dp),
-                        )
-                        Text(
-                            text = msg,
-                            color = colors.danger,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.weight(1f),
-                        )
-                        IconButton(
-                            onClick = { errorMessage = null },
-                            modifier = Modifier.size(28.dp),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Close,
-                                contentDescription = "Close error message",
-                                tint = colors.danger,
-                                modifier = Modifier.size(14.dp),
-                            )
-                        }
-                    }
-                }
-            }
-
-            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(20.dp),
+                modifier = Modifier
+                    .widthIn(max = 896.dp)
+                    .fillMaxWidth(),
+            ) {
+                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                 val twoCol = maxWidth >= 600.dp
 
                 val exportCard: @Composable (Modifier) -> Unit = { mod ->
@@ -311,7 +230,7 @@ fun BackupSecurityScreen(
                                             modifier = Modifier.weight(1f),
                                         )
                                         PrimaryPillButton(
-                                            label = if (isProcessing) "Verifying..." else "Restore",
+                                            label = "Restore",
                                             onClick = {
                                                 val backup = pendingBackup ?: return@PrimaryPillButton
                                                 errorMessage = null
@@ -355,21 +274,21 @@ fun BackupSecurityScreen(
                         NumericPinField(
                             value = currentPin,
                             onValueChange = { currentPin = it },
-                            placeholder = "Current PIN",
+                            placeholder = "Current Master PIN",
                         )
                         NumericPinField(
                             value = newPin,
                             onValueChange = { newPin = it },
-                            placeholder = "New PIN (4-16 numbers)",
+                            placeholder = "New Master PIN (4-16)",
                             showVisibilityToggle = true,
                         )
                         NumericPinField(
                             value = confirmNewPin,
                             onValueChange = { confirmNewPin = it },
-                            placeholder = "Confirm New PIN",
+                            placeholder = "Confirm Master PIN",
                         )
                         PrimaryPillButton(
-                            label = if (isProcessing) "Updating..." else "Update",
+                            label = "Update",
                             onClick = {
                                 errorMessage = null
                                 statusMessage = null
@@ -416,13 +335,15 @@ fun BackupSecurityScreen(
                         VaultSelectDropdown(
                             selectedValue = autoLockMinutes,
                             options = POLICY_AUTO_LOCK_OPTIONS,
-                            placeholder = "Inactivity Auto-Lock",
+                            valuePrefix = "Auto Lock",
+                            placeholder = "Auto Lock",
                             onSelect = { autoLockMinutes = it },
                         )
                         VaultSelectDropdown(
                             selectedValue = maxAttempts,
                             options = POLICY_MAX_ATTEMPTS_OPTIONS,
-                            placeholder = "Wipe Threshold on Failed PINs",
+                            valuePrefix = "Reset On Failure",
+                            placeholder = "Reset On Failure",
                             onSelect = { maxAttempts = it },
                         )
                         SecondaryPillButton(
@@ -505,7 +426,7 @@ fun BackupSecurityScreen(
                                     text = "Permanently erase all encrypted vault data from this device.",
                                     color = colors.inkMuted,
                                     fontSize = 12.sp,
-                                    lineHeight = 18.sp,
+                                    lineHeight = 19.5.sp,
                                 )
                             }
                             Spacer(Modifier.width(16.dp))
@@ -528,14 +449,41 @@ fun BackupSecurityScreen(
                                     text = "Permanently erase all encrypted vault data from this device.",
                                     color = colors.inkMuted,
                                     fontSize = 12.sp,
-                                    lineHeight = 18.sp,
+                                    lineHeight = 19.5.sp,
                                 )
                             }
-                            DeleteVaultButton(onClick = { confirmWipe = true })
+                            DeleteVaultButton(
+                                onClick = { confirmWipe = true },
+                                modifier = Modifier.fillMaxWidth(),
+                            )
                         }
                     }
                 }
             }
+        }
+        }
+
+        val activeToastMessage = errorMessage ?: statusMessage
+        val activeToastIsError = errorMessage != null
+        AnimatedVisibility(
+            visible = activeToastMessage != null,
+            enter = fadeIn() + slideInVertically { it / 2 },
+            exit = fadeOut() + slideOutVertically { it / 2 },
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
+        ) {
+            FloatingAlertToast(
+                message = activeToastMessage.orEmpty(),
+                isError = activeToastIsError,
+                onDismiss = {
+                    if (activeToastIsError) {
+                        errorMessage = null
+                    } else {
+                        statusMessage = null
+                    }
+                },
+            )
         }
     }
 
@@ -585,7 +533,7 @@ private fun SettingsSectionCard(
                     text = description,
                     color = colors.inkMuted,
                     fontSize = 12.sp,
-                    lineHeight = 18.sp,
+                    lineHeight = 19.5.sp,
                 )
             }
             content()
@@ -594,7 +542,10 @@ private fun SettingsSectionCard(
 }
 
 @Composable
-private fun DeleteVaultButton(onClick: () -> Unit) {
+private fun DeleteVaultButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val colors = LocalKeyVaultColors.current
     val interactionSource = remember { MutableInteractionSource() }
     Button(
@@ -606,7 +557,7 @@ private fun DeleteVaultButton(onClick: () -> Unit) {
             contentColor = colors.danger,
         ),
         contentPadding = PaddingValues(horizontal = 20.dp),
-        modifier = Modifier
+        modifier = modifier
             .height(40.dp)
             .pressScale(interactionSource),
     ) {
@@ -615,5 +566,55 @@ private fun DeleteVaultButton(onClick: () -> Unit) {
             fontSize = 14.sp,
             fontWeight = FontWeight.SemiBold,
         )
+    }
+}
+
+@Composable
+private fun FloatingAlertToast(
+    message: String,
+    isError: Boolean,
+    onDismiss: () -> Unit,
+) {
+    val colors = LocalKeyVaultColors.current
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = colors.surface,
+        border = BorderStroke(1.dp, colors.borderHairline),
+        shadowElevation = 6.dp,
+        modifier = Modifier
+            .widthIn(max = 448.dp)
+            .fillMaxWidth(),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+        ) {
+            Icon(
+                imageVector = if (isError) Icons.Outlined.WarningAmber else Icons.Outlined.CheckCircle,
+                contentDescription = null,
+                tint = if (isError) colors.danger else colors.accent,
+                modifier = Modifier.size(16.dp),
+            )
+            Text(
+                text = message,
+                color = if (isError) colors.danger else colors.ink,
+                fontSize = 12.sp,
+                lineHeight = 18.sp,
+                fontWeight = if (isError) FontWeight.SemiBold else FontWeight.Medium,
+                modifier = Modifier.weight(1f),
+            )
+            IconButton(
+                onClick = onDismiss,
+                modifier = Modifier.size(28.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Close,
+                    contentDescription = if (isError) "Close error message" else "Close message",
+                    tint = colors.inkMuted,
+                    modifier = Modifier.size(14.dp),
+                )
+            }
+        }
     }
 }

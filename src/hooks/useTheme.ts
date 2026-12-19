@@ -4,8 +4,8 @@ export type ThemePreference = 'system' | 'light' | 'dark';
 export type ResolvedTheme = 'light' | 'dark';
 
 const STORAGE_KEY = 'keystone_theme';
-const LIGHT_THEME_COLOR = '#f8f9fa';
-const DARK_THEME_COLOR = '#101011';
+const LIGHT_THEME_COLOR = '#ffffff';
+const DARK_THEME_COLOR = '#18191c';
 const THEME_TRANSITION_MS = 280;
 
 function readStoredPreference(): ThemePreference {

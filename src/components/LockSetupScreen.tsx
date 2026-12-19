@@ -33,15 +33,15 @@ interface LockSetupScreenProps {
 }
 
 const AUTO_LOCK_OPTIONS: Array<SelectOption<number>> = [
-  {value: 1, label: '1 Minute'},
-  {value: 5, label: '5 Minutes'},
-  {value: 15, label: '15 Minutes'},
+  {value: 1, label: '1 minute'},
+  {value: 5, label: '5 minutes'},
+  {value: 15, label: '15 minutes'},
 ];
 
 const MAX_ATTEMPTS_OPTIONS: Array<SelectOption<number>> = [
-  {value: 3, label: '3 Attempts'},
-  {value: 5, label: '5 Attempts'},
-  {value: 10, label: '10 Attempts'},
+  {value: 3, label: '3 tries'},
+  {value: 5, label: '5 tries'},
+  {value: 10, label: '10 tries'},
 ];
 
 export const LockSetupScreen: React.FC<LockSetupScreenProps> = ({
@@ -234,16 +234,14 @@ export const LockSetupScreen: React.FC<LockSetupScreenProps> = ({
                 <button
                   type="submit"
                   disabled={isProcessing}
-                  className="w-full h-11 inline-flex items-center justify-center gap-2 rounded-full border border-primary-border bg-primary hover:bg-primary-hover px-5 text-[15px] font-semibold text-on-primary disabled:opacity-60 transition-colors active:scale-95"
+                  aria-label={isProcessing ? 'Decrypting backup' : undefined}
+                  className="w-full h-11 inline-flex items-center justify-center rounded-full border border-primary-border bg-primary hover:bg-primary-hover px-5 text-[15px] font-semibold text-on-primary disabled:opacity-60 transition-colors active:scale-95"
                 >
-                  {isProcessing && (
+                  {isProcessing ? (
                     <Loader2 className="w-[18px] h-[18px] animate-spin" />
+                  ) : (
+                    <span>Decrypt and Restore Vault</span>
                   )}
-                  <span>
-                    {isProcessing
-                      ? 'Decrypting Backup...'
-                      : 'Decrypt and Restore Vault'}
-                  </span>
                 </button>
               </form>
             ) : hasExistingVault ? (
@@ -296,16 +294,14 @@ export const LockSetupScreen: React.FC<LockSetupScreenProps> = ({
                     cooldownRemaining > 0 ||
                     !isValidNumericPin(pin)
                   }
-                  className="w-full h-11 inline-flex items-center justify-center gap-2 rounded-full border border-primary-border bg-primary hover:bg-primary-hover px-5 text-[15px] font-semibold text-on-primary disabled:opacity-60 transition-colors active:scale-95"
+                  aria-label={isProcessing ? 'Unlocking vault' : undefined}
+                  className="w-full h-11 inline-flex items-center justify-center rounded-full border border-primary-border bg-primary hover:bg-primary-hover px-5 text-[15px] font-semibold text-on-primary disabled:opacity-60 transition-colors active:scale-95"
                 >
-                  {isProcessing && (
+                  {isProcessing ? (
                     <Loader2 className="w-[18px] h-[18px] animate-spin" />
+                  ) : (
+                    <span>Unlock Vault</span>
                   )}
-                  <span>
-                    {isProcessing
-                      ? 'Deriving Key & Decrypting...'
-                      : 'Unlock Vault'}
-                  </span>
                 </button>
 
                 <div className="pt-4 mt-1 border-t border-divider-soft flex items-center justify-between gap-4">
@@ -314,7 +310,7 @@ export const LockSetupScreen: React.FC<LockSetupScreenProps> = ({
                     onClick={() => setShowWipeConfirm(true)}
                     className="h-9 inline-flex items-center justify-center rounded-full bg-danger-soft px-3.5 text-xs font-medium text-danger hover:opacity-90 transition-opacity active:scale-95"
                   >
-                    <span>Reset Vault</span>
+                    <span>Reset</span>
                   </button>
                   <span className="text-xs text-ink-muted font-mono tabular-nums">
                     Auto-lock: {envelope?.securityState.autoLockMinutes ?? 5}m
@@ -354,7 +350,7 @@ export const LockSetupScreen: React.FC<LockSetupScreenProps> = ({
                       setPin(nextPin);
                       setLocalError(null);
                     }}
-                    placeholder="Master PIN (4-16 numbers only)"
+                    placeholder="Master PIN (4 - 16)"
                     showVisibilityToggle
                     large
                   />
@@ -380,8 +376,8 @@ export const LockSetupScreen: React.FC<LockSetupScreenProps> = ({
                       value={autoLockMinutes}
                       options={AUTO_LOCK_OPTIONS}
                       onChange={setAutoLockMinutes}
-                      placeholder="Auto-Lock Timeout"
-                      ariaLabel="Auto-Lock Timeout"
+                      placeholder="Auto Lock"
+                      ariaLabel="Auto Lock"
                     />
                   </div>
                   <div>
@@ -390,8 +386,8 @@ export const LockSetupScreen: React.FC<LockSetupScreenProps> = ({
                       value={maxAttempts}
                       options={MAX_ATTEMPTS_OPTIONS}
                       onChange={setMaxAttempts}
-                      placeholder="Wipe After Failed Attempts"
-                      ariaLabel="Wipe After Failed Attempts"
+                      placeholder="Reset On Failure"
+                      ariaLabel="Reset On Failure"
                     />
                   </div>
                 </div>
@@ -401,14 +397,14 @@ export const LockSetupScreen: React.FC<LockSetupScreenProps> = ({
                 <button
                   type="submit"
                   disabled={isProcessing}
-                  className="w-full h-11 inline-flex items-center justify-center gap-2 rounded-full border border-primary-border bg-primary hover:bg-primary-hover px-5 text-[15px] font-semibold text-on-primary disabled:opacity-60 transition-colors active:scale-95"
+                  aria-label={isProcessing ? 'Initializing vault' : undefined}
+                  className="w-full h-11 inline-flex items-center justify-center rounded-full border border-primary-border bg-primary hover:bg-primary-hover px-5 text-[15px] font-semibold text-on-primary disabled:opacity-60 transition-colors active:scale-95"
                 >
-                  {isProcessing && (
+                  {isProcessing ? (
                     <Loader2 className="w-[18px] h-[18px] animate-spin" />
+                  ) : (
+                    <span>Initialize</span>
                   )}
-                  <span>
-                    {isProcessing ? 'Initializing...' : 'Initialize'}
-                  </span>
                 </button>
               </form>
             )}
@@ -418,9 +414,9 @@ export const LockSetupScreen: React.FC<LockSetupScreenProps> = ({
 
       <ConfirmDialog
         open={showWipeConfirm}
-        title="Wipe Local Vault"
-        description="Permanently delete all local vault data unless you have a .ksv backup?"
-        confirmLabel="Confirm Wipe"
+        title="Reset Vault"
+        description="Permanently delete all vault data unless you have a .ksv backup."
+        confirmLabel="Reset"
         isBusy={isProcessing}
         onCancel={() => setShowWipeConfirm(false)}
         onConfirm={async () => {
