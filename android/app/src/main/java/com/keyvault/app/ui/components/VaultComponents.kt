@@ -90,6 +90,7 @@ import androidx.compose.ui.window.PopupProperties
 import com.keyvault.app.crypto.DerivedWalletAddresses
 import com.keyvault.app.crypto.VaultCrypto
 import com.keyvault.app.ui.theme.JetBrainsMonoFontFamily
+import com.keyvault.app.ui.theme.KeyVaultRadius
 import com.keyvault.app.ui.theme.LocalKeyVaultColors
 import kotlinx.coroutines.delay
 
@@ -135,6 +136,8 @@ fun VaultBrandLogo(
             fontSize = fontSizeSp.sp,
             fontWeight = FontWeight.SemiBold,
             letterSpacing = (fontSizeSp * -0.02f).sp,
+            maxLines = 1,
+            softWrap = false,
         )
     }
 }
@@ -190,9 +193,9 @@ fun NumericPinField(
         modifier = modifier
             .fillMaxWidth()
             .height(height)
-            .clip(RoundedCornerShape(11.dp))
+            .clip(KeyVaultRadius.InputShape)
             .background(colors.surface)
-            .border(1.dp, borderColor, RoundedCornerShape(11.dp))
+            .border(1.dp, borderColor, KeyVaultRadius.InputShape)
             .padding(start = 16.dp, end = if (showVisibilityToggle) 4.dp else 16.dp),
     ) {
         Box(
@@ -241,7 +244,7 @@ fun NumericPinField(
                 modifier = Modifier
                     .size(36.dp)
                     .pressScale(toggleInteraction)
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(CircleShape)
                     .clickable(
                         interactionSource = toggleInteraction,
                         indication = null,
@@ -326,6 +329,18 @@ data class SelectOption<T>(
     val label: String,
 )
 
+val AUTO_LOCK_OPTIONS = listOf(
+    SelectOption(1, "1 minute"),
+    SelectOption(5, "5 minutes"),
+    SelectOption(15, "15 minutes"),
+)
+
+val MAX_ATTEMPTS_OPTIONS = listOf(
+    SelectOption(3, "3 tries"),
+    SelectOption(5, "5 tries"),
+    SelectOption(10, "10 tries"),
+)
+
 @Composable
 fun <T> VaultSelectDropdown(
     selectedValue: T?,
@@ -365,12 +380,12 @@ fun <T> VaultSelectDropdown(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(44.dp)
-                .clip(RoundedCornerShape(11.dp))
+                .clip(KeyVaultRadius.InputShape)
                 .background(colors.surface)
                 .border(
                     width = 1.dp,
                     color = if (expanded) colors.focusRing else colors.borderHairline,
-                    shape = RoundedCornerShape(11.dp),
+                    shape = KeyVaultRadius.InputShape,
                 )
                 .clickable { expanded = !expanded }
                 .padding(horizontal = 12.dp),
@@ -454,7 +469,7 @@ fun ErrorAlertBox(
 ) {
     val colors = LocalKeyVaultColors.current
     Row(
-        verticalAlignment = Alignment.Top,
+        verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = modifier
             .fillMaxWidth()
@@ -466,9 +481,7 @@ fun ErrorAlertBox(
             imageVector = Icons.Outlined.WarningAmber,
             contentDescription = null,
             tint = colors.danger,
-            modifier = Modifier
-                .padding(top = 1.dp)
-                .size(16.dp),
+            modifier = Modifier.size(16.dp),
         )
         Text(
             text = message,
@@ -729,7 +742,6 @@ fun KeyVaultConfirmDialog(
 fun WalletAddressesCard(
     addresses: DerivedWalletAddresses,
     masked: Boolean = false,
-    showNetworkLabel: Boolean = true,
     onCopyAddress: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -758,32 +770,19 @@ fun WalletAddressesCard(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(11.dp))
+                    .clip(CircleShape)
                     .background(colors.surface)
-                    .border(1.dp, colors.borderHairline, RoundedCornerShape(11.dp))
+                    .border(1.dp, colors.borderHairline, CircleShape)
                     .padding(horizontal = 14.dp, vertical = 10.dp),
             ) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(if (showNetworkLabel) 8.dp else 0.dp),
+                Text(
+                    text = if (masked) "••••••••••••••••••••••••••••••••••••••••" else address,
+                    color = colors.ink,
+                    fontFamily = JetBrainsMonoFontFamily,
+                    fontSize = 12.sp,
+                    lineHeight = 19.sp,
                     modifier = Modifier.weight(1f),
-                ) {
-                    if (showNetworkLabel) {
-                        Text(
-                            text = network,
-                            color = colors.inkSecondary,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium,
-                        )
-                    }
-                    Text(
-                        text = if (masked) "••••••••••••••••••••••••••••••••••••••••" else address,
-                        color = colors.ink,
-                        fontFamily = JetBrainsMonoFontFamily,
-                        fontSize = 12.sp,
-                        lineHeight = 19.sp,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
+                )
 
                 val copyInteraction = remember { MutableInteractionSource() }
                 Box(

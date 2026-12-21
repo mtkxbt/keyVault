@@ -7,9 +7,10 @@ import {
 } from '../crypto/vaultCrypto';
 import {parseVaultEnvelopeFile} from '../storage/vaultStorage';
 import type {SealedVaultEnvelope, SecuritySettings} from '../types/vault';
+import {AUTO_LOCK_OPTIONS, MAX_ATTEMPTS_OPTIONS} from '../constants/vaultOptions';
 import {DismissibleBanner} from './AlertBanner';
 import {ConfirmDialog} from './ConfirmDialog';
-import {CustomSelect, type SelectOption} from './CustomSelect';
+import {CustomSelect} from './CustomSelect';
 import {NumericPinInput} from './NumericPinInput';
 
 interface BackupSecurityViewProps {
@@ -20,18 +21,6 @@ interface BackupSecurityViewProps {
   onImportEnvelope: (envelope: SealedVaultEnvelope, pin: string) => Promise<void>;
   onWipeVault: () => Promise<void>;
 }
-
-const AUTO_LOCK_OPTIONS: Array<SelectOption<number>> = [
-  {value: 1, label: '1 minute'},
-  {value: 5, label: '5 minutes'},
-  {value: 15, label: '15 minutes'},
-];
-
-const MAX_ATTEMPTS_OPTIONS: Array<SelectOption<number>> = [
-  {value: 3, label: '3 tries'},
-  {value: 5, label: '5 tries'},
-  {value: 10, label: '10 tries'},
-];
 
 const SectionHeader: React.FC<{title: string; description: string}> = ({
   title,

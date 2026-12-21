@@ -11,9 +11,9 @@ export const InlineErrorAlert: React.FC<InlineErrorAlertProps> = ({
 }) => (
   <div
     role="alert"
-    className="flex items-start gap-2 rounded-[11px] bg-danger-soft p-3 text-xs font-semibold text-danger"
+    className="flex items-center gap-2 rounded-[11px] bg-danger-soft p-3 text-xs font-semibold text-danger"
   >
-    <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+    <AlertTriangle className="w-4 h-4 shrink-0" />
     <span>{message}</span>
   </div>
 );

@@ -327,12 +327,12 @@ fun SecretInspectorModal(
                                                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                                                     modifier = Modifier
                                                         .weight(1f)
-                                                        .clip(RoundedCornerShape(11.dp))
+                                                        .clip(CircleShape)
                                                         .background(colors.surface)
                                                         .border(
                                                             1.dp,
                                                             colors.borderHairline,
-                                                            RoundedCornerShape(11.dp),
+                                                            CircleShape,
                                                         )
                                                         .padding(horizontal = 12.dp, vertical = 10.dp),
                                                 ) {

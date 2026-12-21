@@ -309,18 +309,18 @@ export const SecretComposer: React.FC<SecretComposerProps> = ({
           placeholder="Name"
           aria-label="Name"
           {...NO_SUGGESTIONS_INPUT_PROPS}
-          className="w-full md:flex-1 md:min-w-0 h-11 rounded-[11px] border border-border-hairline bg-surface px-3.5 text-[15px] text-ink placeholder:text-ink-muted/75 focus:outline-none focus:border-focus-ring"
+          className="w-full md:flex-1 md:min-w-0 h-11 rounded-input border border-border-hairline bg-surface px-3.5 text-[15px] text-ink placeholder:text-ink-muted/75 focus:outline-none focus:border-focus-ring"
         />
 
         {type === 'seedphrase' && (
           <div className="flex flex-wrap items-center justify-between md:justify-end gap-2.5 shrink-0">
-            <div className="inline-flex items-center gap-1 p-1 rounded-[11px] bg-surface border border-border-hairline shrink-0">
+            <div className="inline-flex items-center gap-1 p-1 rounded-full bg-surface border border-border-hairline shrink-0">
               {([12, 24] as const).map((count) => (
                 <button
                   key={count}
                   type="button"
                   onClick={() => setWordCount(count)}
-                  className={`h-9 px-3 rounded-[8px] text-xs font-mono font-medium tabular-nums transition-colors active:scale-95 ${
+                  className={`h-9 px-3 rounded-full text-xs font-mono font-medium tabular-nums transition-colors active:scale-95 ${
                     wordCount === count
                       ? 'bg-primary-soft text-accent-ink'
                       : 'text-ink-muted hover:text-ink'
@@ -352,7 +352,7 @@ export const SecretComposer: React.FC<SecretComposerProps> = ({
               onChange={(e) => setMnemonicInput(e.target.value)}
               placeholder="Mnemonic Words (space separated)"
               {...NO_SUGGESTIONS_INPUT_PROPS}
-              className="w-full h-32 resize-none no-scrollbar rounded-[11px] border border-border-hairline bg-surface p-3.5 font-mono text-[14px] leading-relaxed text-ink placeholder:text-ink-muted/75 focus:outline-none focus:border-focus-ring"
+              className="w-full h-32 resize-none no-scrollbar rounded-textarea border border-border-hairline bg-surface p-3.5 font-mono text-[14px] leading-relaxed text-ink placeholder:text-ink-muted/75 focus:outline-none focus:border-focus-ring"
             />
 
             {wordSuggestions.length > 0 && (
@@ -405,7 +405,6 @@ export const SecretComposer: React.FC<SecretComposerProps> = ({
           {derivedAddresses && (
             <WalletAddressesCard
               addresses={derivedAddresses}
-              showNetworkLabel={false}
               onCopy={
                 onCopySensitive
                   ? (value) => void onCopySensitive(value)
@@ -428,7 +427,7 @@ export const SecretComposer: React.FC<SecretComposerProps> = ({
                 placeholder="Username / Account"
                 aria-label="Username / Account"
                 {...NO_SUGGESTIONS_INPUT_PROPS}
-                className="w-full h-11 rounded-[11px] border border-border-hairline bg-surface px-3.5 text-[15px] text-ink placeholder:text-ink-muted/75 focus:outline-none focus:border-focus-ring"
+                className="w-full h-11 rounded-input border border-border-hairline bg-surface px-3.5 text-[15px] text-ink placeholder:text-ink-muted/75 focus:outline-none focus:border-focus-ring"
               />
             </div>
             <div>
@@ -440,7 +439,7 @@ export const SecretComposer: React.FC<SecretComposerProps> = ({
                 placeholder="Service / Hostname"
                 aria-label="Service / Hostname"
                 {...NO_SUGGESTIONS_INPUT_PROPS}
-                className="w-full h-11 rounded-[11px] border border-border-hairline bg-surface px-3.5 text-[15px] text-ink placeholder:text-ink-muted/75 focus:outline-none focus:border-focus-ring"
+                className="w-full h-11 rounded-input border border-border-hairline bg-surface px-3.5 text-[15px] text-ink placeholder:text-ink-muted/75 focus:outline-none focus:border-focus-ring"
               />
             </div>
           </div>
@@ -464,7 +463,7 @@ export const SecretComposer: React.FC<SecretComposerProps> = ({
               placeholder="Password"
               aria-label="Password"
               {...NO_SUGGESTIONS_INPUT_PROPS}
-              className="w-full h-11 rounded-[11px] border border-border-hairline bg-surface px-3.5 font-mono text-[14px] text-ink placeholder:text-ink-muted/75 focus:outline-none focus:border-focus-ring"
+              className="w-full h-11 rounded-input border border-border-hairline bg-surface px-3.5 font-mono text-[14px] text-ink placeholder:text-ink-muted/75 focus:outline-none focus:border-focus-ring"
             />
           </div>
 
@@ -514,7 +513,7 @@ export const SecretComposer: React.FC<SecretComposerProps> = ({
               placeholder="Additional Notes"
               aria-label="Additional Notes"
               {...NO_SUGGESTIONS_INPUT_PROPS}
-              className="w-full rounded-[11px] border border-border-hairline bg-surface p-3.5 text-[15px] text-ink placeholder:text-ink-muted/75 focus:outline-none focus:border-focus-ring"
+              className="w-full rounded-textarea border border-border-hairline bg-surface p-3.5 text-[15px] text-ink placeholder:text-ink-muted/75 focus:outline-none focus:border-focus-ring"
             />
           </div>
         </div>
@@ -548,7 +547,7 @@ export const SecretComposer: React.FC<SecretComposerProps> = ({
                 placeholder="Master Fingerprint (Optional)"
                 aria-label="Master Fingerprint (Optional)"
                 {...NO_SUGGESTIONS_INPUT_PROPS}
-                className="w-full h-11 rounded-[11px] border border-border-hairline bg-surface px-3.5 font-mono text-[14px] text-ink placeholder:text-ink-muted/75 focus:outline-none focus:border-focus-ring"
+                className="w-full h-11 rounded-input border border-border-hairline bg-surface px-3.5 font-mono text-[14px] text-ink placeholder:text-ink-muted/75 focus:outline-none focus:border-focus-ring"
               />
             </div>
           </div>
@@ -562,7 +561,7 @@ export const SecretComposer: React.FC<SecretComposerProps> = ({
               placeholder="Output Descriptor"
               aria-label="Output Descriptor"
               {...NO_SUGGESTIONS_INPUT_PROPS}
-              className="w-full rounded-[11px] border border-border-hairline bg-surface p-3.5 font-mono text-xs leading-relaxed text-ink placeholder:text-ink-muted/75 focus:outline-none focus:border-focus-ring"
+              className="w-full rounded-textarea border border-border-hairline bg-surface p-3.5 font-mono text-xs leading-relaxed text-ink placeholder:text-ink-muted/75 focus:outline-none focus:border-focus-ring"
             />
             {descriptorValue.trim().length > 0 && (
               <div className="mt-2 flex items-center gap-2 text-xs">
@@ -592,7 +591,7 @@ export const SecretComposer: React.FC<SecretComposerProps> = ({
               placeholder="Signer & Quorum Notes"
               aria-label="Signer & Quorum Notes"
               {...NO_SUGGESTIONS_INPUT_PROPS}
-              className="w-full rounded-[11px] border border-border-hairline bg-surface p-3.5 text-[15px] text-ink placeholder:text-ink-muted/75 focus:outline-none focus:border-focus-ring"
+              className="w-full rounded-textarea border border-border-hairline bg-surface p-3.5 text-[15px] text-ink placeholder:text-ink-muted/75 focus:outline-none focus:border-focus-ring"
             />
           </div>
         </div>
@@ -608,7 +607,7 @@ export const SecretComposer: React.FC<SecretComposerProps> = ({
             placeholder="Encrypted Note Content"
             aria-label="Encrypted Note Content"
             {...NO_SUGGESTIONS_INPUT_PROPS}
-            className="w-full rounded-[11px] border border-border-hairline bg-surface p-3.5 text-[15px] leading-relaxed text-ink placeholder:text-ink-muted/75 focus:outline-none focus:border-focus-ring"
+            className="w-full rounded-textarea border border-border-hairline bg-surface p-3.5 text-[15px] leading-relaxed text-ink placeholder:text-ink-muted/75 focus:outline-none focus:border-focus-ring"
           />
         </div>
       )}

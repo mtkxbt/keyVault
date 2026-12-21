@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -33,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -57,6 +59,7 @@ fun VaultHeader(
     val colors = LocalKeyVaultColors.current
     var moreMenuOpen by remember { mutableStateOf(false) }
     val isSeedsActive = activeTab == VaultTab.VAULT
+    val isSettingsActive = activeTab == VaultTab.SETTINGS
 
     Column(
         modifier = Modifier
@@ -75,7 +78,10 @@ fun VaultHeader(
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
-                modifier = Modifier.fillMaxHeight(),
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .fillMaxHeight()
+                    .padding(end = 16.dp),
             ) {
                 Box(
                     contentAlignment = Alignment.CenterStart,
@@ -92,26 +98,30 @@ fun VaultHeader(
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
+                        .width(IntrinsicSize.Max)
                         .fillMaxHeight()
                         .clickable {
                             moreMenuOpen = false
                             onSelectTab(VaultTab.VAULT)
-                        }
-                        .padding(horizontal = 10.dp),
+                        },
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.padding(horizontal = 10.dp),
                     ) {
                         Text(
                             text = "Seeds",
                             color = if (isSeedsActive) colors.accent else colors.inkMuted,
                             fontSize = 14.sp,
                             fontWeight = if (isSeedsActive) FontWeight.SemiBold else FontWeight.Normal,
+                            maxLines = 1,
+                            softWrap = false,
                         )
                         Box(
                             contentAlignment = Alignment.Center,
                             modifier = Modifier
+                                .widthIn(min = 18.dp)
                                 .clip(CircleShape)
                                 .background(if (isSeedsActive) colors.accentSoft else colors.surfaceSubtle)
                                 .padding(horizontal = 6.dp, vertical = 2.dp),
@@ -119,6 +129,8 @@ fun VaultHeader(
                             Text(
                                 text = seedCount.toString(),
                                 color = if (isSeedsActive) colors.accent else colors.inkMuted,
+                                maxLines = 1,
+                                softWrap = false,
                                 style = TextStyle(
                                     fontFamily = JetBrainsMonoFontFamily,
                                     fontSize = 11.sp,
@@ -141,8 +153,11 @@ fun VaultHeader(
                 }
             }
 
-            Box {
-                val triggerActive = moreMenuOpen || activeTab == VaultTab.SETTINGS
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.fillMaxHeight(),
+            ) {
+                val triggerActive = moreMenuOpen || isSettingsActive
                 val triggerInteraction = remember { MutableInteractionSource() }
                 Box(
                     contentAlignment = Alignment.Center,
@@ -178,92 +193,72 @@ fun VaultHeader(
                             .width(IntrinsicSize.Max)
                             .padding(4.dp),
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(8.dp))
-                                .clickable {
-                                    moreMenuOpen = false
-                                    onLock()
-                                }
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Lock,
-                                contentDescription = null,
-                                tint = colors.inkMuted,
-                                modifier = Modifier.size(16.dp),
-                            )
-                            Text(
-                                text = "Lock",
-                                color = colors.ink,
-                                fontSize = 14.sp,
-                                maxLines = 1,
-                            )
-                        }
-
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(8.dp))
-                                .clickable {
-                                    onToggleTheme()
-                                    moreMenuOpen = false
-                                }
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
-                        ) {
-                            Icon(
-                                imageVector = if (isDark) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
-                                contentDescription = null,
-                                tint = colors.inkMuted,
-                                modifier = Modifier.size(16.dp),
-                            )
-                            Text(
-                                text = if (isDark) "Light" else "Dark",
-                                color = colors.ink,
-                                fontSize = 14.sp,
-                                maxLines = 1,
-                            )
-                        }
-
-                        val settingsActive = activeTab == VaultTab.SETTINGS
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(
-                                    if (settingsActive) colors.accentSoft else colors.surface,
-                                )
-                                .clickable {
-                                    moreMenuOpen = false
-                                    onSelectTab(VaultTab.SETTINGS)
-                                }
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Settings,
-                                contentDescription = null,
-                                tint = if (settingsActive) colors.accent else colors.inkMuted,
-                                modifier = Modifier.size(16.dp),
-                            )
-                            Text(
-                                text = "Settings",
-                                color = if (settingsActive) colors.accent else colors.ink,
-                                fontSize = 14.sp,
-                                fontWeight = if (settingsActive) FontWeight.SemiBold else FontWeight.Normal,
-                                maxLines = 1,
-                            )
-                        }
+                        HeaderMenuItem(
+                            icon = Icons.Outlined.Lock,
+                            label = "Lock",
+                            active = false,
+                            onClick = {
+                                moreMenuOpen = false
+                                onLock()
+                            },
+                        )
+                        HeaderMenuItem(
+                            icon = if (isDark) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
+                            label = if (isDark) "Light" else "Dark",
+                            active = false,
+                            onClick = {
+                                onToggleTheme()
+                                moreMenuOpen = false
+                            },
+                        )
+                        HeaderMenuItem(
+                            icon = Icons.Outlined.Settings,
+                            label = "Settings",
+                            active = isSettingsActive,
+                            onClick = {
+                                moreMenuOpen = false
+                                onSelectTab(VaultTab.SETTINGS)
+                            },
+                        )
                     }
                 }
             }
         }
         HorizontalDivider(thickness = 1.dp, color = colors.borderHairline)
+    }
+}
+
+@Composable
+private fun HeaderMenuItem(
+    icon: ImageVector,
+    label: String,
+    active: Boolean,
+    onClick: () -> Unit,
+) {
+    val colors = LocalKeyVaultColors.current
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .background(if (active) colors.accentSoft else colors.surface)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = if (active) colors.accent else colors.inkMuted,
+            modifier = Modifier.size(16.dp),
+        )
+        Text(
+            text = label,
+            color = if (active) colors.accent else colors.ink,
+            fontSize = 14.sp,
+            fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+            maxLines = 1,
+            softWrap = false,
+        )
     }
 }

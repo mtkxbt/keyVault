@@ -62,6 +62,7 @@ import com.keyvault.app.ui.components.WalletAddressesCard
 import com.keyvault.app.ui.components.pressScale
 import com.keyvault.app.ui.theme.InterFontFamily
 import com.keyvault.app.ui.theme.JetBrainsMonoFontFamily
+import com.keyvault.app.ui.theme.KeyVaultRadius
 import com.keyvault.app.ui.theme.LocalKeyVaultColors
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -279,12 +280,12 @@ fun SecretComposerModal(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(128.dp)
-                            .clip(RoundedCornerShape(11.dp))
+                            .clip(KeyVaultRadius.TextareaShape)
                             .background(colors.surface)
                             .border(
                                 width = 1.dp,
                                 color = if (textareaFocused) colors.focusRing else colors.borderHairline,
-                                shape = RoundedCornerShape(11.dp),
+                                shape = KeyVaultRadius.TextareaShape,
                             )
                             .verticalScroll(rememberScrollState())
                             .padding(14.dp),
@@ -410,7 +411,6 @@ fun SecretComposerModal(
                     WalletAddressesCard(
                         addresses = derivedAddresses,
                         masked = false,
-                        showNetworkLabel = false,
                         onCopyAddress = onCopySensitive,
                     )
                 }
@@ -457,12 +457,12 @@ private fun SeedNameInput(
         contentAlignment = Alignment.CenterStart,
         modifier = modifier
             .height(44.dp)
-            .clip(RoundedCornerShape(11.dp))
+            .clip(KeyVaultRadius.InputShape)
             .background(colors.surface)
             .border(
                 width = 1.dp,
                 color = if (focused) colors.focusRing else colors.borderHairline,
-                shape = RoundedCornerShape(11.dp),
+                shape = KeyVaultRadius.InputShape,
             )
             .padding(horizontal = 14.dp),
     ) {
@@ -520,9 +520,9 @@ private fun WordCountSegmentedToggle(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         modifier = Modifier
-            .clip(RoundedCornerShape(11.dp))
+            .clip(CircleShape)
             .background(colors.surface)
-            .border(1.dp, colors.borderHairline, RoundedCornerShape(11.dp))
+            .border(1.dp, colors.borderHairline, CircleShape)
             .padding(4.dp),
     ) {
         listOf(12, 24).forEach { count ->
@@ -533,7 +533,7 @@ private fun WordCountSegmentedToggle(
                 modifier = Modifier
                     .height(36.dp)
                     .pressScale(segInteraction)
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(CircleShape)
                     .background(if (selected) colors.accentSoft else colors.surface)
                     .clickable(
                         interactionSource = segInteraction,

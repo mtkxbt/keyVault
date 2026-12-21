@@ -195,7 +195,7 @@ export const SecretInspector: React.FC<SecretInspectorProps> = ({
               {secret.words.map((word, index) => (
                 <div
                   key={`${index}-${word}`}
-                  className="flex items-center gap-2.5 rounded-[11px] border border-border-hairline bg-surface px-3 py-2.5"
+                  className="flex items-center gap-2.5 rounded-full border border-border-hairline bg-surface px-3 py-2.5"
                 >
                   <span className="font-mono text-xs tabular-nums text-ink-muted w-5 text-right select-none">
                     {String(index + 1).padStart(2, '0')}

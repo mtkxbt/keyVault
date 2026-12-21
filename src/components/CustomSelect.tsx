@@ -122,7 +122,7 @@ export function CustomSelect<T extends string | number>({
         onKeyDown={handleTriggerKeyDown}
         className={`w-full ${
           compact ? 'h-10' : 'h-11'
-        } flex items-center justify-between gap-2 rounded-[11px] border bg-surface px-3 text-left text-[14px] transition-colors disabled:opacity-50 ${
+        } flex items-center justify-between gap-2 rounded-input border bg-surface px-3 text-left text-[14px] transition-colors disabled:opacity-50 ${
           open
             ? 'border-focus-ring'
             : 'border-border-hairline hover:border-ink-muted/50'

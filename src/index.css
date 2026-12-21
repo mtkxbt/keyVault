@@ -32,6 +32,10 @@
   --color-verified: #0f766e;
   --color-verified-soft: rgba(15, 118, 110, 0.10);
   --color-backdrop: rgba(4, 17, 29, 0.48);
+
+  /* Border Radius Tokens */
+  --radius-input: 9999px;
+  --radius-textarea: 11px;
 }
 
 html {

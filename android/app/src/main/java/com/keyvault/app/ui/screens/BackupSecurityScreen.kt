@@ -57,29 +57,18 @@ import androidx.compose.ui.unit.sp
 import com.keyvault.app.crypto.VaultCrypto
 import com.keyvault.app.model.SealedVaultEnvelope
 import com.keyvault.app.model.SecuritySettings
+import com.keyvault.app.ui.components.AUTO_LOCK_OPTIONS
 import com.keyvault.app.ui.components.KeyVaultConfirmDialog
+import com.keyvault.app.ui.components.MAX_ATTEMPTS_OPTIONS
 import com.keyvault.app.ui.components.NumericPinField
 import com.keyvault.app.ui.components.PrimaryPillButton
 import com.keyvault.app.ui.components.SecondaryPillButton
-import com.keyvault.app.ui.components.SelectOption
 import com.keyvault.app.ui.components.VaultSelectDropdown
 import com.keyvault.app.ui.components.pressScale
 import com.keyvault.app.ui.theme.LocalKeyVaultColors
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.LocalDate
-
-private val POLICY_AUTO_LOCK_OPTIONS = listOf(
-    SelectOption(1, "1 minute"),
-    SelectOption(5, "5 minutes"),
-    SelectOption(15, "15 minutes"),
-)
-
-private val POLICY_MAX_ATTEMPTS_OPTIONS = listOf(
-    SelectOption(3, "3 tries"),
-    SelectOption(5, "5 tries"),
-    SelectOption(10, "10 tries"),
-)
 
 @Composable
 fun BackupSecurityScreen(
@@ -334,14 +323,14 @@ fun BackupSecurityScreen(
                     ) {
                         VaultSelectDropdown(
                             selectedValue = autoLockMinutes,
-                            options = POLICY_AUTO_LOCK_OPTIONS,
+                            options = AUTO_LOCK_OPTIONS,
                             valuePrefix = "Auto Lock",
                             placeholder = "Auto Lock",
                             onSelect = { autoLockMinutes = it },
                         )
                         VaultSelectDropdown(
                             selectedValue = maxAttempts,
-                            options = POLICY_MAX_ATTEMPTS_OPTIONS,
+                            options = MAX_ATTEMPTS_OPTIONS,
                             valuePrefix = "Reset On Failure",
                             placeholder = "Reset On Failure",
                             onSelect = { maxAttempts = it },
