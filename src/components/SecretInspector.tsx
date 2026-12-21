@@ -106,11 +106,11 @@ export const SecretInspector: React.FC<SecretInspectorProps> = ({
   }, [secret]);
 
   return (
-    <div className="rounded-[18px] border border-border-hairline bg-surface p-6">
+    <div className="w-full overflow-hidden rounded-[18px] border border-border-hairline bg-surface p-6">
       {/* Card Header matching VaultCardHeader anatomy */}
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <h2 className="text-[17px] font-semibold tracking-[-0.022em] text-ink break-words">
+          <h2 className="text-[17px] font-semibold leading-[1.375] tracking-[-0.022em] text-ink break-words">
             {secret.title}
           </h2>
         </div>
@@ -130,61 +130,79 @@ export const SecretInspector: React.FC<SecretInspectorProps> = ({
         )}
       </div>
 
-      {/* Action controls: Reveal & Copy */}
-      <div className="mt-4 flex flex-wrap items-center justify-end gap-2.5">
-        <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={() =>
-              setRevealSeconds((prev) => (prev > 0 ? 0 : REVEAL_DURATION_SEC))
-            }
-            aria-label={
-              isRevealed
-                ? `Hide secret (${revealSeconds}s)`
-                : 'Reveal secret (30s)'
-            }
-            title={
-              isRevealed
-                ? `Hide secret (${revealSeconds}s)`
-                : 'Reveal secret (30s)'
-            }
-            className={`h-9 w-9 inline-flex items-center justify-center rounded-full transition-colors active:scale-95 ${
-              isRevealed
-                ? 'border border-[var(--color-accent-ink)]/35 bg-primary-soft text-accent-ink'
-                : 'border border-primary-border bg-primary hover:bg-primary-hover text-on-primary'
-            }`}
-          >
-            {isRevealed ? (
-              <EyeOff className="w-4 h-4" />
-            ) : (
-              <Eye className="w-4 h-4" />
-            )}
-          </button>
+      {/* Action controls: 1 row, 2 equal columns */}
+      <div className="mt-4 grid grid-cols-2 gap-3">
+        <button
+          type="button"
+          onClick={() =>
+            setRevealSeconds((prev) => (prev > 0 ? 0 : REVEAL_DURATION_SEC))
+          }
+          aria-label={
+            isRevealed
+              ? `Hide secret (${revealSeconds}s)`
+              : 'Reveal secret (30s)'
+          }
+          title={
+            isRevealed
+              ? `Hide secret (${revealSeconds}s)`
+              : 'Reveal secret (30s)'
+          }
+          className={`w-full min-h-[44px] px-5 inline-flex items-center justify-center gap-2 rounded-full text-[14px] font-semibold transition-colors active:scale-95 ${
+            isRevealed
+              ? 'border border-[var(--color-accent-ink)]/35 bg-primary-soft text-accent-ink'
+              : 'border border-primary-border bg-primary hover:bg-primary-hover text-on-primary'
+          }`}
+        >
+          {isRevealed ? (
+            <>
+              <EyeOff className="w-4 h-4 shrink-0" />
+              <span>Hide</span>
+            </>
+          ) : (
+            <>
+              <Eye className="w-4 h-4 shrink-0" />
+              <span>Reveal</span>
+            </>
+          )}
+        </button>
 
-          <button
-            type="button"
-            onClick={() => void handleCopy(copyPayload)}
-            aria-label="Copy value"
-            title="Copy value"
-            className="h-9 w-9 inline-flex items-center justify-center rounded-full border border-border-hairline bg-surface text-ink-secondary hover:bg-surface-subtle transition-colors active:scale-95"
-          >
-            <Copy className="w-4 h-4 text-accent-ink" />
-          </button>
-        </div>
-
-        {clipboardSeconds > 0 && (
-          <div className="min-w-0 flex items-center gap-2 text-xs font-mono tabular-nums text-accent-ink whitespace-nowrap">
-            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-            <span>{clipboardSeconds}s</span>
-            <button
-              type="button"
-              onClick={() => void handleClearClipboardNow()}
-              className="underline text-ink-muted hover:text-ink shrink-0"
-            >
-              Clear
-            </button>
-          </div>
-        )}
+        <button
+          type="button"
+          onClick={() => {
+            if (clipboardSeconds > 0) {
+              void handleClearClipboardNow();
+            } else {
+              void handleCopy(copyPayload);
+            }
+          }}
+          aria-label={
+            clipboardSeconds > 0
+              ? `Clear clipboard (${clipboardSeconds}s)`
+              : 'Copy value'
+          }
+          title={
+            clipboardSeconds > 0
+              ? 'Click to clear clipboard'
+              : 'Copy value'
+          }
+          className={`w-full min-h-[44px] px-5 inline-flex items-center justify-center gap-2 rounded-full text-[14px] font-semibold transition-colors active:scale-95 ${
+            clipboardSeconds > 0
+              ? 'border border-[var(--color-accent-ink)]/35 bg-primary-soft text-accent-ink font-mono tabular-nums'
+              : 'border border-border-hairline bg-surface text-ink-secondary hover:bg-surface-subtle'
+          }`}
+        >
+          {clipboardSeconds > 0 ? (
+            <>
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              <span>{clipboardSeconds}s</span>
+            </>
+          ) : (
+            <>
+              <Copy className="w-4 h-4 text-accent-ink shrink-0" />
+              <span>Copy</span>
+            </>
+          )}
+        </button>
       </div>
 
       {/* Type-specific display */}
@@ -195,12 +213,12 @@ export const SecretInspector: React.FC<SecretInspectorProps> = ({
               {secret.words.map((word, index) => (
                 <div
                   key={`${index}-${word}`}
-                  className="flex items-center gap-2.5 rounded-full border border-border-hairline bg-surface px-3 py-2.5"
+                  className="min-w-0 flex items-center gap-2 rounded-full border border-border-hairline bg-surface px-3 py-2.5 overflow-hidden"
                 >
-                  <span className="font-mono text-xs tabular-nums text-ink-muted w-5 text-right select-none">
+                  <span className="font-mono text-xs tabular-nums text-ink-muted w-5 text-right select-none shrink-0">
                     {String(index + 1).padStart(2, '0')}
                   </span>
-                  <span className="font-mono text-[14px] text-ink tracking-wide">
+                  <span className="min-w-0 truncate font-mono text-[14px] text-ink tracking-[0.01em]">
                     {isRevealed ? word : '••••••'}
                   </span>
                 </div>

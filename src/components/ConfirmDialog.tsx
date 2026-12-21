@@ -52,7 +52,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
         <div className="space-y-2">
           <h3
             id="confirm-dialog-title"
-            className="text-[17px] font-semibold tracking-[-0.022em] text-ink"
+            className="text-[17px] font-semibold leading-[1.375] tracking-[-0.022em] text-ink"
           >
             {title}
           </h3>

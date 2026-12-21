@@ -135,51 +135,57 @@ export const VaultHeader: React.FC<VaultHeaderProps> = ({
             <div
               role="menu"
               aria-label="More options"
-              className="absolute right-0 top-full mt-1 w-max flex flex-col gap-0.5 rounded-[14px] border border-border-hairline bg-surface p-1 shadow-md z-40"
+              className="absolute right-0 top-full mt-1 flex flex-row items-center gap-0.5 rounded-[14px] border border-border-hairline bg-surface p-1 shadow-md z-40"
             >
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setMoreMenuOpen(false);
-                  onLock();
-                }}
-                className="w-full rounded-[8px] px-3 py-2 inline-flex items-center gap-2.5 text-[14px] text-ink hover:bg-surface-subtle whitespace-nowrap transition-colors active:scale-95"
-              >
-                <Lock className="w-4 h-4 text-ink-muted shrink-0" />
-                <span>Lock</span>
-              </button>
-
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  onToggleTheme();
-                  setMoreMenuOpen(false);
-                }}
-                className="w-full rounded-[8px] px-3 py-2 inline-flex items-center gap-2.5 text-[14px] text-ink hover:bg-surface-subtle whitespace-nowrap transition-colors active:scale-95"
-              >
-                {isDark ? (
-                  <Sun className="w-4 h-4 text-ink-muted shrink-0" />
-                ) : (
-                  <Moon className="w-4 h-4 text-ink-muted shrink-0" />
-                )}
-                <span>{isDark ? 'Light' : 'Dark'}</span>
-              </button>
-
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => handleNavTabSelect('settings')}
-                className={`w-full rounded-[8px] px-3 py-2 inline-flex items-center gap-2.5 text-[14px] whitespace-nowrap transition-colors active:scale-95 ${
-                  activeTab === 'settings'
-                    ? 'bg-primary-soft text-accent-ink font-semibold'
-                    : 'text-ink hover:bg-surface-subtle'
-                }`}
-              >
-                <Settings className="w-4 h-4 shrink-0" />
-                <span>Settings</span>
-              </button>
+              {[
+                {
+                  key: 'theme',
+                  label: isDark ? 'Light' : 'Dark',
+                  icon: isDark ? (
+                    <Sun className="w-4 h-4 shrink-0" />
+                  ) : (
+                    <Moon className="w-4 h-4 shrink-0" />
+                  ),
+                  active: false,
+                  onClick: () => {
+                    onToggleTheme();
+                    setMoreMenuOpen(false);
+                  },
+                },
+                {
+                  key: 'settings',
+                  label: 'Settings',
+                  icon: <Settings className="w-4 h-4 shrink-0" />,
+                  active: activeTab === 'settings',
+                  onClick: () => handleNavTabSelect('settings'),
+                },
+                {
+                  key: 'lock',
+                  label: 'Lock',
+                  icon: <Lock className="w-4 h-4 shrink-0" />,
+                  active: false,
+                  onClick: () => {
+                    setMoreMenuOpen(false);
+                    onLock();
+                  },
+                },
+              ].map((item) => (
+                <button
+                  key={item.key}
+                  type="button"
+                  role="menuitem"
+                  aria-label={item.label}
+                  title={item.label}
+                  onClick={item.onClick}
+                  className={`h-9 w-9 inline-flex items-center justify-center rounded-[8px] transition-colors active:scale-95 ${
+                    item.active
+                      ? 'bg-primary-soft text-accent-ink'
+                      : 'text-ink-muted hover:text-ink hover:bg-surface-subtle'
+                  }`}
+                >
+                  {item.icon}
+                </button>
+              ))}
             </div>
           )}
         </div>

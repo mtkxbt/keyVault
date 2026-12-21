@@ -195,6 +195,7 @@ fun SecretComposerModal(
                         text = if (editingSecret != null) "Edit Seed Phrase" else "New Seed Phrase",
                         color = colors.ink,
                         fontSize = 17.sp,
+                        lineHeight = 23.5.sp,
                         fontWeight = FontWeight.SemiBold,
                         letterSpacing = (-0.37).sp,
                     )
@@ -577,6 +578,7 @@ private fun GenerateSeedPillButton(onClick: () -> Unit) {
         Text(
             text = "Generate",
             fontSize = 13.sp,
+            lineHeight = 16.sp,
             fontWeight = FontWeight.SemiBold,
         )
     }

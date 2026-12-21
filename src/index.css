@@ -80,6 +80,8 @@ html.dark {
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    font-optical-sizing: auto;
     transition: background-color 260ms cubic-bezier(0.22, 1, 0.36, 1), color 260ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
@@ -104,11 +106,15 @@ html.dark {
     text-wrap: balance;
   }
 
+  p {
+    text-wrap: pretty;
+  }
+
   .font-mono,
   code,
   pre {
     font-family: var(--font-mono);
-    font-variant-numeric: tabular-nums;
+    font-variant-numeric: lining-nums tabular-nums;
   }
 
   button:focus-visible,

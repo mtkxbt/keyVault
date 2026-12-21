@@ -408,6 +408,7 @@ fun BackupSecurityScreen(
                                     text = "Delete Vault",
                                     color = colors.ink,
                                     fontSize = 17.sp,
+                                    lineHeight = 23.5.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     letterSpacing = (-0.37).sp,
                                 )
@@ -431,6 +432,7 @@ fun BackupSecurityScreen(
                                     text = "Delete Vault",
                                     color = colors.ink,
                                     fontSize = 17.sp,
+                                    lineHeight = 23.5.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     letterSpacing = (-0.37).sp,
                                 )
@@ -515,6 +517,7 @@ private fun SettingsSectionCard(
                     text = title,
                     color = colors.ink,
                     fontSize = 17.sp,
+                    lineHeight = 23.5.sp,
                     fontWeight = FontWeight.SemiBold,
                     letterSpacing = (-0.37).sp,
                 )

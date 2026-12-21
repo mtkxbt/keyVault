@@ -1,4 +1,4 @@
-import React, {useMemo, useState} from 'react';
+import React, {useEffect, useMemo, useState} from 'react';
 import {BackToTopButton} from './components/BackToTopButton';
 import {BackupSecurityView} from './components/BackupSecurityView';
 import {LockSetupScreen} from './components/LockSetupScreen';
@@ -86,17 +86,53 @@ export default function App() {
     [seedSecrets, inspectedId],
   );
 
+  useEffect(() => {
+    const handlePopState = (event: PopStateEvent) => {
+      const state = event.state as {vaultTab?: VaultTab} | null;
+      if (state?.vaultTab === 'settings') {
+        setInspectedId(null);
+        setIsComposerOpen(false);
+        setActiveTab('settings');
+      } else {
+        setActiveTab('vault');
+      }
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  const resetHistoryToVault = (preferBack: boolean) => {
+    const state = window.history.state as {vaultTab?: VaultTab} | null;
+    if (state?.vaultTab !== 'settings') return;
+    if (preferBack) {
+      window.history.back();
+    } else {
+      window.history.replaceState({vaultTab: 'vault'}, '');
+    }
+  };
+
   const navigateToTab = (tab: VaultTab) => {
     if (tab === 'create') {
       setInspectedId(null);
       setEditingSecret(null);
       setIsComposerOpen(true);
       setActiveTab('vault');
+      resetHistoryToVault(true);
       return;
     }
-    if (tab === 'vault') setInspectedId(null);
+    if (tab === 'settings') {
+      if (activeTab !== 'settings') {
+        window.history.pushState({vaultTab: 'settings'}, '');
+      }
+      setInspectedId(null);
+      setIsComposerOpen(false);
+      setActiveTab('settings');
+      return;
+    }
+    setInspectedId(null);
     setIsComposerOpen(false);
-    setActiveTab(tab);
+    setActiveTab('vault');
+    resetHistoryToVault(true);
   };
 
   const handleLock = () => {
@@ -105,6 +141,7 @@ export default function App() {
     setEditingSecret(null);
     setIsComposerOpen(false);
     setActiveTab('vault');
+    resetHistoryToVault(false);
   };
 
   const handleUnlock = async (pin: string) => {
@@ -119,6 +156,7 @@ export default function App() {
     setInspectedId(null);
     setIsComposerOpen(false);
     setActiveTab('vault');
+    resetHistoryToVault(false);
   };
 
   const handleSave = async (secret: VaultSecret) => {
@@ -261,7 +299,10 @@ export default function App() {
               onRotatePin={rotatePin}
               onUpdateSettings={updateSettings}
               onImportEnvelope={handleImport}
-              onWipeVault={wipeVault}
+              onWipeVault={async () => {
+                await wipeVault();
+                resetHistoryToVault(false);
+              }}
             />
           </div>
         )}

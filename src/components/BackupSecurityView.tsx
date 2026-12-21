@@ -27,7 +27,7 @@ const SectionHeader: React.FC<{title: string; description: string}> = ({
   description,
 }) => (
   <div className="space-y-1.5">
-    <h2 className="text-[17px] font-semibold tracking-[-0.022em] text-ink">
+    <h2 className="text-[17px] font-semibold leading-[1.375] tracking-[-0.022em] text-ink">
       {title}
     </h2>
     <p className="text-xs text-ink-muted leading-relaxed">{description}</p>
@@ -371,7 +371,7 @@ export const BackupSecurityView: React.FC<BackupSecurityViewProps> = ({
       <section className="pt-5 border-t border-divider-soft">
         <div className="rounded-[18px] border border-border-hairline bg-surface p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1.5">
-            <h3 className="text-[17px] font-semibold tracking-[-0.022em] text-ink">
+            <h3 className="text-[17px] font-semibold leading-[1.375] tracking-[-0.022em] text-ink">
               Delete Vault
             </h3>
             <p className="text-xs text-ink-muted leading-relaxed">

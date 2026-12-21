@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -46,7 +44,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -73,7 +70,6 @@ import java.time.format.FormatStyle
 
 private const val REVEAL_DURATION_SEC = 30
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SecretInspectorModal(
     secret: VaultSecret,
@@ -159,7 +155,7 @@ fun SecretInspectorModal(
                         fontSize = 17.sp,
                         fontWeight = FontWeight.SemiBold,
                         letterSpacing = (-0.37).sp,
-                        lineHeight = 23.sp,
+                        lineHeight = 23.5.sp,
                         modifier = Modifier.weight(1f),
                     )
                     val closeInteraction = remember { MutableInteractionSource() }
@@ -186,118 +182,109 @@ fun SecretInspectorModal(
 
                 Spacer(Modifier.height(16.dp))
 
-                // Action controls: Reveal & Copy + Timer
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                // Action controls: 1 row, 2 equal columns
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    val revealInteraction = remember { MutableInteractionSource() }
+                    Button(
+                        onClick = {
+                            revealSeconds = if (isRevealed) 0 else REVEAL_DURATION_SEC
+                        },
+                        interactionSource = revealInteraction,
+                        shape = CircleShape,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (isRevealed) colors.accentSoft else colors.accent,
+                            contentColor = if (isRevealed) colors.accent else colors.onAccent,
+                        ),
+                        border = if (isRevealed) {
+                            BorderStroke(1.dp, colors.accent.copy(alpha = 0.35f))
+                        } else if (colors.accentBorder != Color.Transparent) {
+                            BorderStroke(1.dp, colors.accentBorder)
+                        } else {
+                            null
+                        },
+                        contentPadding = PaddingValues(horizontal = 20.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(44.dp)
+                            .pressScale(revealInteraction),
                     ) {
-                        val revealInteraction = remember { MutableInteractionSource() }
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier
-                                .size(36.dp)
-                                .pressScale(revealInteraction)
-                                .clip(CircleShape)
-                                .background(if (isRevealed) colors.accentSoft else colors.accent)
-                                .then(
-                                    if (isRevealed) {
-                                        Modifier.border(
-                                            1.dp,
-                                            colors.accent.copy(alpha = 0.35f),
-                                            CircleShape,
-                                        )
-                                    } else if (colors.accentBorder != Color.Transparent) {
-                                        Modifier.border(1.dp, colors.accentBorder, CircleShape)
-                                    } else {
-                                        Modifier
-                                    },
-                                )
-                                .clickable(
-                                    interactionSource = revealInteraction,
-                                    indication = null,
-                                    onClick = {
-                                        revealSeconds = if (isRevealed) 0 else REVEAL_DURATION_SEC
-                                    },
-                                ),
-                        ) {
-                            Icon(
-                                imageVector = if (isRevealed) {
-                                    Icons.Outlined.VisibilityOff
-                                } else {
-                                    Icons.Outlined.Visibility
-                                },
-                                contentDescription = if (isRevealed) {
-                                    "Hide secret"
-                                } else {
-                                    "Reveal secret"
-                                },
-                                tint = if (isRevealed) colors.accent else colors.onAccent,
-                                modifier = Modifier.size(16.dp),
-                            )
-                        }
-
-                        val copyInteraction = remember { MutableInteractionSource() }
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier
-                                .size(36.dp)
-                                .pressScale(copyInteraction)
-                                .clip(CircleShape)
-                                .background(colors.surface)
-                                .border(1.dp, colors.borderHairline, CircleShape)
-                                .clickable(
-                                    interactionSource = copyInteraction,
-                                    indication = null,
-                                    onClick = { triggerCopy(copyPayload) },
-                                ),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.ContentCopy,
-                                contentDescription = "Copy value",
-                                tint = colors.accent,
-                                modifier = Modifier.size(16.dp),
-                            )
-                        }
+                        Icon(
+                            imageVector = if (isRevealed) {
+                                Icons.Outlined.VisibilityOff
+                            } else {
+                                Icons.Outlined.Visibility
+                            },
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = if (isRevealed) "Hide" else "Reveal",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                        )
                     }
 
-                    if (clipboardSeconds > 0) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.height(36.dp),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.CheckCircle,
-                                contentDescription = null,
-                                tint = colors.accent,
-                                modifier = Modifier.size(14.dp),
-                            )
-                            Text(
-                                text = "${clipboardSeconds}s",
-                                color = colors.accent,
-                                style = TextStyle(
+                    val copyInteraction = remember { MutableInteractionSource() }
+                    val isCounting = clipboardSeconds > 0
+                    Button(
+                        onClick = {
+                            if (isCounting) {
+                                onClearClipboard()
+                                clipboardSeconds = 0
+                            } else {
+                                triggerCopy(copyPayload)
+                            }
+                        },
+                        interactionSource = copyInteraction,
+                        shape = CircleShape,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (isCounting) colors.accentSoft else colors.surface,
+                            contentColor = if (isCounting) colors.accent else colors.inkSecondary,
+                        ),
+                        border = BorderStroke(
+                            1.dp,
+                            if (isCounting) colors.accent.copy(alpha = 0.35f) else colors.borderHairline,
+                        ),
+                        contentPadding = PaddingValues(horizontal = 20.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(44.dp)
+                            .pressScale(copyInteraction),
+                    ) {
+                        Icon(
+                            imageVector = if (isCounting) {
+                                Icons.Outlined.CheckCircle
+                            } else {
+                                Icons.Outlined.ContentCopy
+                            },
+                            contentDescription = null,
+                            tint = colors.accent,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = if (isCounting) "${clipboardSeconds}s" else "Copy",
+                            style = if (isCounting) {
+                                TextStyle(
                                     fontFamily = JetBrainsMonoFontFamily,
-                                    fontSize = 12.sp,
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.SemiBold,
                                     fontFeatureSettings = "tnum",
-                                ),
-                            )
-                            Text(
-                                text = "Clear",
-                                color = colors.inkMuted,
-                                fontFamily = JetBrainsMonoFontFamily,
-                                fontSize = 12.sp,
-                                textDecoration = TextDecoration.Underline,
-                                modifier = Modifier.clickable {
-                                    onClearClipboard()
-                                    clipboardSeconds = 0
-                                },
-                            )
-                        }
+                                )
+                            } else {
+                                TextStyle(
+                                    fontFamily = InterFontFamily,
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                            },
+                            maxLines = 1,
+                        )
                     }
                 }
 
@@ -352,7 +339,7 @@ fun SecretInspectorModal(
                                                         color = colors.ink,
                                                         fontFamily = JetBrainsMonoFontFamily,
                                                         fontSize = 14.sp,
-                                                        letterSpacing = 0.4.sp,
+                                                        letterSpacing = 0.15.sp,
                                                         maxLines = 1,
                                                         overflow = TextOverflow.Ellipsis,
                                                     )

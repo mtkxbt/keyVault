@@ -269,7 +269,7 @@ fun VaultGridScreen(
                                         fontSize = 17.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         letterSpacing = (-0.37).sp,
-                                        lineHeight = 23.sp,
+                                        lineHeight = 23.5.sp,
                                     )
 
                                     Spacer(Modifier.height(10.dp))
@@ -309,6 +309,7 @@ fun VaultGridScreen(
                                                     style = TextStyle(
                                                         fontFamily = JetBrainsMonoFontFamily,
                                                         fontSize = 11.sp,
+                                                        lineHeight = 13.sp,
                                                         fontWeight = FontWeight.Medium,
                                                         fontFeatureSettings = "tnum",
                                                     ),

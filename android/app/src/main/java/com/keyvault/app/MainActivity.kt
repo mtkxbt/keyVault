@@ -3,6 +3,7 @@ package com.keyvault.app
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -162,6 +163,10 @@ private fun KeyVaultRoot(
     }
 
     val inspectedSecret = uiState.secrets.firstOrNull { it.id == uiState.inspectedSecretId }
+
+    BackHandler(enabled = uiState.activeTab == VaultTab.SETTINGS) {
+        viewModel.selectTab(VaultTab.VAULT)
+    }
 
     Column(
         modifier = Modifier

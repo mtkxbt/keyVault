@@ -190,7 +190,7 @@ fun LockSetupScreen(
                     },
                     color = colors.ink,
                     fontSize = 30.sp,
-                    lineHeight = 36.sp,
+                    lineHeight = 34.5.sp,
                     fontWeight = FontWeight.SemiBold,
                     letterSpacing = (-0.66).sp,
                     textAlign = TextAlign.Center,
@@ -236,6 +236,7 @@ fun LockSetupScreen(
                                                 text = "Restore Backup Vault",
                                                 color = colors.ink,
                                                 fontSize = 17.sp,
+                                                lineHeight = 23.5.sp,
                                                 fontWeight = FontWeight.SemiBold,
                                                 letterSpacing = (-0.37).sp,
                                             )
@@ -244,6 +245,7 @@ fun LockSetupScreen(
                                                 text = "Enter the PIN protecting this .ksv backup.",
                                                 color = colors.inkMuted,
                                                 fontSize = 12.sp,
+                                                lineHeight = 18.sp,
                                             )
                                         }
                                         Spacer(Modifier.width(12.dp))

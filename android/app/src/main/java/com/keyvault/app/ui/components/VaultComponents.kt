@@ -17,6 +17,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -25,8 +26,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -603,41 +606,52 @@ fun AnimatedModalDialog(
             enter = fadeIn(tween(180, easing = easing)),
             exit = fadeOut(tween(140)),
         ) {
-            Box(
-                contentAlignment = Alignment.Center,
+            BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(colors.backdrop)
-                    .imePadding()
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = onDismissRequest,
-                    )
-                    .padding(16.dp),
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+                    .imePadding(),
             ) {
-                val basePanelModifier = Modifier
-                    .widthIn(max = maxWidth)
-                    .fillMaxWidth()
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = {},
-                    )
-                val scrollModifier = if (scrollable) {
-                    basePanelModifier.verticalScroll(rememberScrollState())
+                val viewportMinHeight = maxHeight
+                val backdropModifier = if (scrollable) {
+                    Modifier.verticalScroll(rememberScrollState())
                 } else {
-                    basePanelModifier
+                    Modifier
                 }
 
-                AnimatedVisibility(
-                    visibleState = visibleState,
-                    enter = fadeIn(tween(220, easing = easing)) +
-                        scaleIn(initialScale = 0.975f, animationSpec = tween(220, easing = easing)) +
-                        slideInVertically(initialOffsetY = { slideOffsetPx }, animationSpec = tween(220, easing = easing)),
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .then(backdropModifier)
+                        .heightIn(min = viewportMinHeight)
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = onDismissRequest,
+                        )
+                        .padding(16.dp),
                 ) {
-                    Box(modifier = scrollModifier) {
-                        content()
+                    AnimatedVisibility(
+                        visibleState = visibleState,
+                        enter = fadeIn(tween(220, easing = easing)) +
+                            scaleIn(initialScale = 0.975f, animationSpec = tween(220, easing = easing)) +
+                            slideInVertically(initialOffsetY = { slideOffsetPx }, animationSpec = tween(220, easing = easing)),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .widthIn(max = maxWidth)
+                                .fillMaxWidth()
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null,
+                                    onClick = {},
+                                ),
+                        ) {
+                            content()
+                        }
                     }
                 }
             }
@@ -680,6 +694,7 @@ fun KeyVaultConfirmDialog(
                         text = title,
                         color = colors.ink,
                         fontSize = 17.sp,
+                        lineHeight = 23.5.sp,
                         fontWeight = FontWeight.SemiBold,
                         letterSpacing = (-0.37).sp,
                     )
@@ -770,9 +785,9 @@ fun WalletAddressesCard(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(CircleShape)
+                    .clip(RoundedCornerShape(KeyVaultRadius.md))
                     .background(colors.surface)
-                    .border(1.dp, colors.borderHairline, CircleShape)
+                    .border(1.dp, colors.borderHairline, RoundedCornerShape(KeyVaultRadius.md))
                     .padding(horizontal = 14.dp, vertical = 10.dp),
             ) {
                 Text(
@@ -780,7 +795,7 @@ fun WalletAddressesCard(
                     color = colors.ink,
                     fontFamily = JetBrainsMonoFontFamily,
                     fontSize = 12.sp,
-                    lineHeight = 19.sp,
+                    lineHeight = 18.sp,
                     modifier = Modifier.weight(1f),
                 )
 

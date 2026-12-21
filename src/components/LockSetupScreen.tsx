@@ -169,7 +169,7 @@ export const LockSetupScreen: React.FC<LockSetupScreenProps> = ({
       <main className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-8 my-auto flex flex-col items-center gap-8">
         <section className="w-full max-w-2xl space-y-6">
           <div className="space-y-3 text-center flex flex-col items-center">
-            <h1 className="font-display text-3xl sm:text-4xl font-semibold tracking-[-0.022em] text-ink">
+            <h1 className="font-display text-3xl sm:text-4xl font-semibold leading-[1.15] tracking-[-0.022em] text-ink">
               {hasExistingVault
                 ? 'Unlock your encrypted local vault'
                 : 'Initialize your offline secret vault'}
@@ -188,7 +188,7 @@ export const LockSetupScreen: React.FC<LockSetupScreenProps> = ({
               >
                 <div className="flex items-center justify-between gap-3">
                   <div>
-                    <h2 className="text-[17px] font-semibold tracking-[-0.022em] text-ink">
+                    <h2 className="text-[17px] font-semibold leading-[1.375] tracking-[-0.022em] text-ink">
                       Restore Backup Vault
                     </h2>
                     <p className="text-xs text-ink-muted mt-1">

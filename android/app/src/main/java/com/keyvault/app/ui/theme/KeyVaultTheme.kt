@@ -16,6 +16,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -129,18 +130,33 @@ val LocalKeyVaultColors = staticCompositionLocalOf { LightPalette }
 private val ThemeEasing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
 private fun colorSpec() = tween<Color>(durationMillis = 260, easing = ThemeEasing)
 
+private val DefaultPlatformTextStyle = PlatformTextStyle(includeFontPadding = false)
+
 private fun keyVaultTypography(isDark: Boolean): Typography {
     val bodyTracking = if (isDark) 0.15.sp else 0.sp
     return Typography(
-        displayLarge = TextStyle(fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold),
-        displayMedium = TextStyle(fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold),
-        displaySmall = TextStyle(fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold),
+        displayLarge = TextStyle(
+            fontFamily = InterFontFamily,
+            fontWeight = FontWeight.SemiBold,
+            platformStyle = DefaultPlatformTextStyle,
+        ),
+        displayMedium = TextStyle(
+            fontFamily = InterFontFamily,
+            fontWeight = FontWeight.SemiBold,
+            platformStyle = DefaultPlatformTextStyle,
+        ),
+        displaySmall = TextStyle(
+            fontFamily = InterFontFamily,
+            fontWeight = FontWeight.SemiBold,
+            platformStyle = DefaultPlatformTextStyle,
+        ),
         headlineLarge = TextStyle(
             fontFamily = InterFontFamily,
             fontWeight = FontWeight.SemiBold,
             fontSize = 30.sp,
-            lineHeight = 36.sp,
-            letterSpacing = (-0.6).sp,
+            lineHeight = 34.5.sp,
+            letterSpacing = (-0.66).sp,
+            platformStyle = DefaultPlatformTextStyle,
         ),
         headlineMedium = TextStyle(
             fontFamily = InterFontFamily,
@@ -148,6 +164,7 @@ private fun keyVaultTypography(isDark: Boolean): Typography {
             fontSize = 21.sp,
             lineHeight = 25.sp,
             letterSpacing = (-0.42).sp,
+            platformStyle = DefaultPlatformTextStyle,
         ),
         headlineSmall = TextStyle(
             fontFamily = InterFontFamily,
@@ -155,6 +172,7 @@ private fun keyVaultTypography(isDark: Boolean): Typography {
             fontSize = 19.sp,
             lineHeight = 23.sp,
             letterSpacing = (-0.38).sp,
+            platformStyle = DefaultPlatformTextStyle,
         ),
         titleLarge = TextStyle(
             fontFamily = InterFontFamily,
@@ -162,19 +180,22 @@ private fun keyVaultTypography(isDark: Boolean): Typography {
             fontSize = 19.sp,
             lineHeight = 23.sp,
             letterSpacing = (-0.38).sp,
+            platformStyle = DefaultPlatformTextStyle,
         ),
         titleMedium = TextStyle(
             fontFamily = InterFontFamily,
             fontWeight = FontWeight.SemiBold,
             fontSize = 17.sp,
-            lineHeight = 23.sp,
+            lineHeight = 23.5.sp,
             letterSpacing = (-0.37).sp,
+            platformStyle = DefaultPlatformTextStyle,
         ),
         titleSmall = TextStyle(
             fontFamily = InterFontFamily,
             fontWeight = FontWeight.Medium,
             fontSize = 14.sp,
             lineHeight = 20.sp,
+            platformStyle = DefaultPlatformTextStyle,
         ),
         bodyLarge = TextStyle(
             fontFamily = InterFontFamily,
@@ -182,6 +203,7 @@ private fun keyVaultTypography(isDark: Boolean): Typography {
             fontSize = 15.sp,
             lineHeight = 22.sp,
             letterSpacing = bodyTracking,
+            platformStyle = DefaultPlatformTextStyle,
         ),
         bodyMedium = TextStyle(
             fontFamily = InterFontFamily,
@@ -189,6 +211,7 @@ private fun keyVaultTypography(isDark: Boolean): Typography {
             fontSize = 14.sp,
             lineHeight = 22.75.sp,
             letterSpacing = bodyTracking,
+            platformStyle = DefaultPlatformTextStyle,
         ),
         bodySmall = TextStyle(
             fontFamily = InterFontFamily,
@@ -196,18 +219,21 @@ private fun keyVaultTypography(isDark: Boolean): Typography {
             fontSize = 12.sp,
             lineHeight = 18.sp,
             letterSpacing = bodyTracking,
+            platformStyle = DefaultPlatformTextStyle,
         ),
         labelLarge = TextStyle(
             fontFamily = InterFontFamily,
             fontWeight = FontWeight.SemiBold,
             fontSize = 14.sp,
             lineHeight = 18.sp,
+            platformStyle = DefaultPlatformTextStyle,
         ),
         labelMedium = TextStyle(
             fontFamily = InterFontFamily,
             fontWeight = FontWeight.Medium,
             fontSize = 12.sp,
             lineHeight = 16.sp,
+            platformStyle = DefaultPlatformTextStyle,
         ),
         labelSmall = TextStyle(
             fontFamily = JetBrainsMonoFontFamily,
@@ -215,6 +241,7 @@ private fun keyVaultTypography(isDark: Boolean): Typography {
             fontSize = 12.sp,
             lineHeight = 16.sp,
             fontFeatureSettings = "tnum",
+            platformStyle = DefaultPlatformTextStyle,
         ),
     )
 }

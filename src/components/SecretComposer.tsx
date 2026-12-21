@@ -285,7 +285,7 @@ export const SecretComposer: React.FC<SecretComposerProps> = ({
     >
       <div className="flex items-center justify-between gap-4">
         <div>
-          <h2 className="text-[17px] font-semibold tracking-[-0.022em] text-ink">
+          <h2 className="text-[17px] font-semibold leading-[1.375] tracking-[-0.022em] text-ink">
             {editingSecret ? `Edit ${TYPE_LABELS[type]}` : `New ${TYPE_LABELS[type]}`}
           </h2>
         </div>

@@ -134,6 +134,7 @@ fun VaultHeader(
                                 style = TextStyle(
                                     fontFamily = JetBrainsMonoFontFamily,
                                     fontSize = 11.sp,
+                                    lineHeight = 13.sp,
                                     fontWeight = FontWeight.Medium,
                                     fontFeatureSettings = "tnum",
                                 ),
@@ -187,21 +188,11 @@ fun VaultHeader(
                     verticalGap = 4.dp,
                     shadowElevation = 6.dp,
                 ) {
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
-                        modifier = Modifier
-                            .width(IntrinsicSize.Max)
-                            .padding(4.dp),
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        modifier = Modifier.padding(4.dp),
                     ) {
-                        HeaderMenuItem(
-                            icon = Icons.Outlined.Lock,
-                            label = "Lock",
-                            active = false,
-                            onClick = {
-                                moreMenuOpen = false
-                                onLock()
-                            },
-                        )
                         HeaderMenuItem(
                             icon = if (isDark) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
                             label = if (isDark) "Light" else "Dark",
@@ -220,6 +211,15 @@ fun VaultHeader(
                                 onSelectTab(VaultTab.SETTINGS)
                             },
                         )
+                        HeaderMenuItem(
+                            icon = Icons.Outlined.Lock,
+                            label = "Lock",
+                            active = false,
+                            onClick = {
+                                moreMenuOpen = false
+                                onLock()
+                            },
+                        )
                     }
                 }
             }
@@ -236,29 +236,19 @@ private fun HeaderMenuItem(
     onClick: () -> Unit,
 ) {
     val colors = LocalKeyVaultColors.current
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    Box(
+        contentAlignment = Alignment.Center,
         modifier = Modifier
-            .fillMaxWidth()
+            .size(36.dp)
             .clip(RoundedCornerShape(8.dp))
             .background(if (active) colors.accentSoft else colors.surface)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .clickable(onClick = onClick),
     ) {
         Icon(
             imageVector = icon,
-            contentDescription = null,
+            contentDescription = label,
             tint = if (active) colors.accent else colors.inkMuted,
             modifier = Modifier.size(16.dp),
-        )
-        Text(
-            text = label,
-            color = if (active) colors.accent else colors.ink,
-            fontSize = 14.sp,
-            fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
-            maxLines = 1,
-            softWrap = false,
         )
     }
 }
