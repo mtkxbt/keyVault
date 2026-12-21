@@ -1,5 +1,9 @@
 package com.keyvault.app.ui.components
 
+import android.graphics.drawable.ColorDrawable
+import android.os.Build
+import android.view.ViewGroup
+import android.view.WindowManager
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.MutableTransitionState
@@ -25,11 +29,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -51,11 +53,17 @@ import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TooltipBox
+import androidx.compose.material3.TooltipDefaults
+import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -69,8 +77,10 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -87,9 +97,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
+import androidx.core.view.WindowCompat
 import com.keyvault.app.crypto.DerivedWalletAddresses
 import com.keyvault.app.crypto.VaultCrypto
 import com.keyvault.app.ui.theme.JetBrainsMonoFontFamily
@@ -593,6 +605,7 @@ fun AnimatedModalDialog(
     }
     val easing = CubicBezierEasing(0.16f, 1f, 0.3f, 1f)
     val slideOffsetPx = with(LocalDensity.current) { 10.dp.roundToPx() }
+    val dialogMaxWidth = maxWidth
 
     Dialog(
         onDismissRequest = onDismissRequest,
@@ -601,60 +614,131 @@ fun AnimatedModalDialog(
             decorFitsSystemWindows = false,
         ),
     ) {
+        val dialogWindow = (LocalView.current.parent as? DialogWindowProvider)?.window
+        SideEffect {
+            dialogWindow?.let { window ->
+                WindowCompat.setDecorFitsSystemWindows(window, false)
+                window.setLayout(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                )
+                window.setBackgroundDrawable(ColorDrawable(android.graphics.Color.TRANSPARENT))
+                window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+                window.setDimAmount(0f)
+                window.setFlags(
+                    WindowManager.LayoutParams.FLAG_SECURE,
+                    WindowManager.LayoutParams.FLAG_SECURE,
+                )
+                @Suppress("DEPRECATION")
+                window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    val attrs = window.attributes
+                    attrs.layoutInDisplayCutoutMode =
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                            WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+                        } else {
+                            WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+                        }
+                    window.attributes = attrs
+                }
+            }
+        }
+
         AnimatedVisibility(
             visibleState = visibleState,
             enter = fadeIn(tween(180, easing = easing)),
             exit = fadeOut(tween(140)),
         ) {
-            BoxWithConstraints(
+            Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(colors.backdrop)
-                    .statusBarsPadding()
-                    .navigationBarsPadding()
-                    .imePadding(),
+                    .safeDrawingPadding(),
             ) {
-                val viewportMinHeight = maxHeight
-                val backdropModifier = if (scrollable) {
-                    Modifier.verticalScroll(rememberScrollState())
-                } else {
-                    Modifier
-                }
-
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .then(backdropModifier)
-                        .heightIn(min = viewportMinHeight)
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                            onClick = onDismissRequest,
-                        )
-                        .padding(16.dp),
-                ) {
-                    AnimatedVisibility(
-                        visibleState = visibleState,
-                        enter = fadeIn(tween(220, easing = easing)) +
-                            scaleIn(initialScale = 0.975f, animationSpec = tween(220, easing = easing)) +
-                            slideInVertically(initialOffsetY = { slideOffsetPx }, animationSpec = tween(220, easing = easing)),
+                if (scrollable) {
+                    val scrollState = rememberScrollState()
+                    BoxWithConstraints(
+                        modifier = Modifier.fillMaxSize(),
                     ) {
+                        val viewportMinHeight = maxHeight
                         Box(
                             modifier = Modifier
-                                .widthIn(max = maxWidth)
-                                .fillMaxWidth()
-                                .clickable(
-                                    interactionSource = remember { MutableInteractionSource() },
-                                    indication = null,
-                                    onClick = {},
-                                ),
+                                .fillMaxSize()
+                                .verticalScroll(scrollState),
                         ) {
-                            content()
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = viewportMinHeight)
+                                    .clickable(
+                                        interactionSource = remember { MutableInteractionSource() },
+                                        indication = null,
+                                        onClick = onDismissRequest,
+                                    )
+                                    .padding(16.dp),
+                            ) {
+                                AnimatedModalCard(
+                                    visibleState = visibleState,
+                                    maxWidth = dialogMaxWidth,
+                                    easing = easing,
+                                    slideOffsetPx = slideOffsetPx,
+                                    content = content,
+                                )
+                            }
                         }
+                    }
+                } else {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                onClick = onDismissRequest,
+                            )
+                            .padding(16.dp),
+                    ) {
+                        AnimatedModalCard(
+                            visibleState = visibleState,
+                            maxWidth = dialogMaxWidth,
+                            easing = easing,
+                            slideOffsetPx = slideOffsetPx,
+                            content = content,
+                        )
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun AnimatedModalCard(
+    visibleState: MutableTransitionState<Boolean>,
+    maxWidth: Dp,
+    easing: CubicBezierEasing,
+    slideOffsetPx: Int,
+    content: @Composable () -> Unit,
+) {
+    AnimatedVisibility(
+        visibleState = visibleState,
+        enter = fadeIn(tween(220, easing = easing)) +
+            scaleIn(initialScale = 0.975f, animationSpec = tween(220, easing = easing)) +
+            slideInVertically(initialOffsetY = { slideOffsetPx }, animationSpec = tween(220, easing = easing)),
+    ) {
+        Box(
+            modifier = Modifier
+                .widthIn(max = maxWidth)
+                .fillMaxWidth()
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = {},
+                ),
+        ) {
+            content()
         }
     }
 }
@@ -826,3 +910,54 @@ fun WalletAddressesCard(
         }
     }
 }
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun KeyVaultTooltip(
+    text: String,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    content: @Composable () -> Unit,
+) {
+    if (!enabled) {
+        Box(modifier = modifier) {
+            content()
+        }
+        return
+    }
+    val colors = LocalKeyVaultColors.current
+    val isDark = colors.canvas.luminance() < 0.5f
+    val tooltipShape = RoundedCornerShape(8.dp)
+    val tooltipState = rememberTooltipState()
+
+    TooltipBox(
+        positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(
+            spacingBetweenTooltipAndAnchor = 8.dp,
+        ),
+        tooltip = {
+            PlainTooltip(
+                shape = tooltipShape,
+                containerColor = if (isDark) colors.surfaceSubtle else colors.ink,
+                contentColor = if (isDark) colors.ink else Color.White,
+                shadowElevation = if (isDark) 8.dp else 6.dp,
+                modifier = if (isDark) {
+                    Modifier.border(1.dp, colors.borderHairline, tooltipShape)
+                } else {
+                    Modifier
+                },
+            ) {
+                Text(
+                    text = text,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    lineHeight = 14.sp,
+                    letterSpacing = (-0.07).sp,
+                )
+            }
+        },
+        state = tooltipState,
+        modifier = modifier,
+        content = content,
+    )
+}
+

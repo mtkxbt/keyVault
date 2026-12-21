@@ -62,6 +62,7 @@ import com.keyvault.app.crypto.Bip39Engine
 import com.keyvault.app.crypto.DerivedWalletAddresses
 import com.keyvault.app.model.SeedPhraseSecret
 import com.keyvault.app.model.VaultSecret
+import com.keyvault.app.ui.components.KeyVaultTooltip
 import com.keyvault.app.ui.components.pressScale
 import com.keyvault.app.ui.theme.InterFontFamily
 import com.keyvault.app.ui.theme.JetBrainsMonoFontFamily
@@ -174,26 +175,28 @@ fun VaultGridScreen(
                 }
 
                 val addInteraction = remember { MutableInteractionSource() }
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .size(44.dp)
-                        .pressScale(addInteraction)
-                        .clip(CircleShape)
-                        .background(colors.accent)
-                        .border(1.dp, colors.accentBorder, CircleShape)
-                        .clickable(
-                            interactionSource = addInteraction,
-                            indication = null,
-                            onClick = onAddSeed,
-                        ),
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Add,
-                        contentDescription = "Add Seed",
-                        tint = colors.onAccent,
-                        modifier = Modifier.size(20.dp),
-                    )
+                KeyVaultTooltip(text = "Add Seed") {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(44.dp)
+                            .pressScale(addInteraction)
+                            .clip(CircleShape)
+                            .background(colors.accent)
+                            .border(1.dp, colors.accentBorder, CircleShape)
+                            .clickable(
+                                interactionSource = addInteraction,
+                                indication = null,
+                                onClick = onAddSeed,
+                            ),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Add,
+                            contentDescription = "Add Seed",
+                            tint = colors.onAccent,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
                 }
             }
 

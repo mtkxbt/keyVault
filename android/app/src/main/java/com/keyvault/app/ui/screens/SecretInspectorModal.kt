@@ -311,7 +311,7 @@ fun SecretInspectorModal(
                                                 val wordNumber = rowIdx * columns + colIdx + 1
                                                 Row(
                                                     verticalAlignment = Alignment.CenterVertically,
-                                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                                                     modifier = Modifier
                                                         .weight(1f)
                                                         .clip(CircleShape)

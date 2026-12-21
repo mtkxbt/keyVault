@@ -238,55 +238,59 @@ export default function App() {
 
         {activeTab === 'vault' && inspectedSecret && (
           <div
-            className="fixed inset-0 z-40 flex overflow-y-auto bg-backdrop p-4 animate-modal-backdrop"
+            className="fixed inset-0 z-40 overflow-y-auto bg-backdrop animate-modal-backdrop"
             onClick={() => setInspectedId(null)}
           >
-            <div
-              className="w-full max-w-2xl m-auto rounded-[18px] shadow-md animate-modal-panel"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <SecretInspector
-                secret={inspectedSecret}
-                clipboardSeconds={clipboardSeconds}
-                onCopySensitive={copySensitive}
-                onClearClipboard={clearClipboard}
-                onEdit={(target) => {
-                  setInspectedId(null);
-                  setEditingSecret(target);
-                  setIsComposerOpen(true);
-                }}
-                onDelete={handleDelete}
-                onClose={() => setInspectedId(null)}
-              />
+            <div className="min-h-full flex items-center justify-center p-4">
+              <div
+                className="w-full max-w-2xl rounded-[18px] shadow-md animate-modal-panel"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <SecretInspector
+                  secret={inspectedSecret}
+                  clipboardSeconds={clipboardSeconds}
+                  onCopySensitive={copySensitive}
+                  onClearClipboard={clearClipboard}
+                  onEdit={(target) => {
+                    setInspectedId(null);
+                    setEditingSecret(target);
+                    setIsComposerOpen(true);
+                  }}
+                  onDelete={handleDelete}
+                  onClose={() => setInspectedId(null)}
+                />
+              </div>
             </div>
           </div>
         )}
 
         {activeTab === 'vault' && isComposerOpen && (
           <div
-            className="fixed inset-0 z-40 flex overflow-y-auto bg-backdrop p-4 animate-modal-backdrop"
+            className="fixed inset-0 z-40 overflow-y-auto bg-backdrop animate-modal-backdrop"
             onClick={() => {
               if (isProcessing) return;
               setEditingSecret(null);
               setIsComposerOpen(false);
             }}
           >
-            <div
-              className="w-full max-w-2xl m-auto rounded-[18px] shadow-md animate-modal-panel"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <SecretComposer
-                key={editingSecret?.id ?? 'new-seedphrase'}
-                editingSecret={editingSecret}
-                defaultType="seedphrase"
-                isSaving={isProcessing}
-                onCopySensitive={copySensitive}
-                onSave={handleSave}
-                onCancel={() => {
-                  setEditingSecret(null);
-                  setIsComposerOpen(false);
-                }}
-              />
+            <div className="min-h-full flex items-center justify-center p-4">
+              <div
+                className="w-full max-w-2xl rounded-[18px] shadow-md animate-modal-panel"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <SecretComposer
+                  key={editingSecret?.id ?? 'new-seedphrase'}
+                  editingSecret={editingSecret}
+                  defaultType="seedphrase"
+                  isSaving={isProcessing}
+                  onCopySensitive={copySensitive}
+                  onSave={handleSave}
+                  onCancel={() => {
+                    setEditingSecret(null);
+                    setIsComposerOpen(false);
+                  }}
+                />
+              </div>
             </div>
           </div>
         )}

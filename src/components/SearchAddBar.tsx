@@ -1,6 +1,7 @@
 import React from 'react';
 import {Plus, Search, X} from 'lucide-react';
 import {NO_SUGGESTIONS_INPUT_PROPS} from '../utils/noSuggestionsProps';
+import {Tooltip} from './Tooltip';
 
 interface SearchAddBarProps {
   value: string;
@@ -44,15 +45,16 @@ export const SearchAddBar: React.FC<SearchAddBarProps> = ({
         )}
       </div>
 
-      <button
-        type="button"
-        onClick={onAdd}
-        aria-label={addLabel}
-        title={addLabel}
-        className="h-11 w-11 inline-flex items-center justify-center rounded-full border border-primary-border bg-primary hover:bg-primary-hover text-on-primary transition-colors shrink-0 active:scale-95"
-      >
-        <Plus className="w-5 h-5" />
-      </button>
+      <Tooltip content={addLabel} side="bottom" align="end">
+        <button
+          type="button"
+          onClick={onAdd}
+          aria-label={addLabel}
+          className="h-11 w-11 inline-flex items-center justify-center rounded-full border border-primary-border bg-primary hover:bg-primary-hover text-on-primary transition-colors shrink-0 active:scale-95"
+        >
+          <Plus className="w-5 h-5" />
+        </button>
+      </Tooltip>
     </div>
   );
 };
