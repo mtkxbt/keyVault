@@ -170,15 +170,12 @@ export function useVaultSession() {
       setAuthError(null);
 
       try {
-        const {secrets: decrypted, key} = await unlockVaultEnvelope(pin, envelope);
-        const resetEnvelope: SealedVaultEnvelope = {
-          ...envelope,
-          securityState: {
-            ...envelope.securityState,
-            failedAttempts: 0,
-            lockedUntilTimestamp: null,
-          },
-        };
+        const {secrets: decrypted, key: unlockedKey} = await unlockVaultEnvelope(pin, envelope);
+        const upgraded = envelope.kdf.algorithm === 'PBKDF2'
+          ? await createVaultEnvelope(pin, decrypted, envelope.securityState)
+          : null;
+        const key = upgraded?.key ?? unlockedKey;
+        const resetEnvelope = upgraded?.envelope ?? {...envelope, securityState: {...envelope.securityState, failedAttempts: 0, lockedUntilTimestamp: null}};
         await saveVaultEnvelope(resetEnvelope);
         setEnvelope(resetEnvelope);
         setDerivedKey(key);
@@ -229,18 +226,15 @@ export function useVaultSession() {
       setIsProcessing(true);
       setAuthError(null);
       try {
-        const {secrets: decrypted, key} = await unlockVaultEnvelope(
+        const {secrets: decrypted, key: unlockedKey} = await unlockVaultEnvelope(
           pin,
           importedEnvelope,
         );
-        const cleanEnvelope: SealedVaultEnvelope = {
-          ...importedEnvelope,
-          securityState: {
-            ...importedEnvelope.securityState,
-            failedAttempts: 0,
-            lockedUntilTimestamp: null,
-          },
-        };
+        const upgraded = importedEnvelope.kdf.algorithm === 'PBKDF2'
+          ? await createVaultEnvelope(pin, decrypted, importedEnvelope.securityState)
+          : null;
+        const key = upgraded?.key ?? unlockedKey;
+        const cleanEnvelope = upgraded?.envelope ?? {...importedEnvelope, securityState: {...importedEnvelope.securityState, failedAttempts: 0, lockedUntilTimestamp: null}};
         await saveVaultEnvelope(cleanEnvelope);
         setEnvelope(cleanEnvelope);
         setDerivedKey(key);

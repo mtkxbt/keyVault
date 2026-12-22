@@ -25,8 +25,10 @@ function openVaultDatabase(): Promise<IDBDatabase> {
 }
 
 export const MAX_BACKUP_FILE_BYTES = 5 * 1024 * 1024;
-const MIN_KDF_ITERATIONS = 1;
+const MIN_PBKDF2_ITERATIONS = 310_000;
 const MAX_KDF_ITERATIONS = 2_000_000;
+const MIN_ARGON2_MEMORY_KIB = 19_456;
+const MAX_ARGON2_MEMORY_KIB = 65_536;
 
 export function isValidSealedEnvelope(data: unknown): data is SealedVaultEnvelope {
   if (!data || typeof data !== 'object') return false;
@@ -39,21 +41,15 @@ export function isValidSealedEnvelope(data: unknown): data is SealedVaultEnvelop
 
   return (
     candidate.version === 1 &&
-    Boolean(candidate.kdf) &&
-    candidate.kdf?.algorithm === 'PBKDF2' &&
-    candidate.kdf?.hash === 'SHA-256' &&
-    typeof iterations === 'number' &&
-    Number.isInteger(iterations) &&
-    iterations >= MIN_KDF_ITERATIONS &&
-    iterations <= MAX_KDF_ITERATIONS &&
+    isValidKdf(candidate.kdf) &&
     typeof candidate.kdf?.saltBase64 === 'string' &&
-    candidate.kdf.saltBase64.trim().length > 0 &&
+    isBase64OfLength(candidate.kdf.saltBase64, 16) &&
     Boolean(candidate.cipher) &&
     candidate.cipher?.algorithm === 'AES-GCM' &&
     typeof candidate.cipher?.ivBase64 === 'string' &&
-    candidate.cipher.ivBase64.trim().length > 0 &&
+    isBase64OfLength(candidate.cipher.ivBase64, 12) &&
     typeof candidate.cipher?.ciphertextBase64 === 'string' &&
-    candidate.cipher.ciphertextBase64.trim().length > 0 &&
+    isValidCiphertext(candidate.cipher.ciphertextBase64) &&
     Boolean(candidate.securityState) &&
     typeof failedAttempts === 'number' &&
     Number.isInteger(failedAttempts) &&
@@ -70,6 +66,41 @@ export function isValidSealedEnvelope(data: unknown): data is SealedVaultEnvelop
       lockedUntil === undefined ||
       (typeof lockedUntil === 'number' && Number.isFinite(lockedUntil)))
   );
+}
+
+function isValidKdf(kdf: Partial<SealedVaultEnvelope['kdf']> | undefined): boolean {
+  if (!kdf || !Number.isInteger(kdf.iterations)) return false;
+  if (kdf.algorithm === 'PBKDF2') {
+    return kdf.hash === 'SHA-256' &&
+      kdf.iterations! >= MIN_PBKDF2_ITERATIONS &&
+      kdf.iterations! <= MAX_KDF_ITERATIONS;
+  }
+  return kdf.algorithm === 'Argon2id' &&
+    kdf.hash === 'BLAKE2b-512' &&
+    kdf.iterations! >= 2 &&
+    kdf.iterations! <= 4 &&
+    Number.isInteger(kdf.memoryKiB) &&
+    kdf.memoryKiB! >= MIN_ARGON2_MEMORY_KIB &&
+    kdf.memoryKiB! <= MAX_ARGON2_MEMORY_KIB &&
+    kdf.parallelism === 1;
+}
+
+function isBase64OfLength(value: string, expectedBytes: number): boolean {
+  try {
+    return atob(value).length === expectedBytes;
+  } catch {
+    return false;
+  }
+}
+
+function isValidCiphertext(value: string): boolean {
+  if (value.length > Math.ceil(MAX_BACKUP_FILE_BYTES * 4 / 3) + 4) return false;
+  try {
+    const decodedLength = atob(value).length;
+    return decodedLength >= 16 && decodedLength <= MAX_BACKUP_FILE_BYTES;
+  } catch {
+    return false;
+  }
 }
 
 export async function parseVaultEnvelopeFile(

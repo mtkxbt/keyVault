@@ -65,9 +65,11 @@ export interface SecurityState {
 export interface SealedVaultEnvelope {
   version: 1;
   kdf: {
-    algorithm: 'PBKDF2';
-    hash: 'SHA-256';
+    algorithm: 'PBKDF2' | 'Argon2id';
+    hash: 'SHA-256' | 'BLAKE2b-512';
     iterations: number;
+    memoryKiB?: number;
+    parallelism?: number;
     saltBase64: string;
   };
   cipher: {

@@ -91,6 +91,8 @@ data class KdfSpec(
     val hash: String = "SHA-256",
     val iterations: Int = 310_000,
     val saltBase64: String,
+    val memoryKiB: Int? = null,
+    val parallelism: Int? = null,
 )
 
 @Serializable

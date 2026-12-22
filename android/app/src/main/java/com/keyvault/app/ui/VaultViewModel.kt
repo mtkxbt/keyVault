@@ -222,15 +222,14 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             _uiState.update { it.copy(isProcessing = true, authError = null) }
             try {
-                val (decrypted, key) = withContext(Dispatchers.Default) {
+                val (decrypted, unlockedKey) = withContext(Dispatchers.Default) {
                     VaultCrypto.unlockVaultEnvelope(pin, env)
                 }
-                val resetEnv = env.copy(
-                    securityState = env.securityState.copy(
-                        failedAttempts = 0,
-                        lockedUntilTimestamp = null,
-                    ),
-                )
+                val upgraded = if (env.kdf.algorithm == "PBKDF2") {
+                    withContext(Dispatchers.Default) { VaultCrypto.createVaultEnvelope(pin, decrypted, SecuritySettings(env.securityState.maxAttempts, env.securityState.autoLockMinutes)) }
+                } else null
+                val resetEnv = upgraded?.first ?: env.copy(securityState = env.securityState.copy(failedAttempts = 0, lockedUntilTimestamp = null))
+                val key = upgraded?.second ?: unlockedKey
                 withContext(Dispatchers.IO) { storage.saveVaultEnvelope(resetEnv) }
                 derivedKey = key
                 _uiState.update {
@@ -287,15 +286,14 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     suspend fun importEnvelope(imported: SealedVaultEnvelope, pin: String): Result<Unit> {
         _uiState.update { it.copy(isProcessing = true, authError = null) }
         return try {
-            val (decrypted, key) = withContext(Dispatchers.Default) {
+            val (decrypted, unlockedKey) = withContext(Dispatchers.Default) {
                 VaultCrypto.unlockVaultEnvelope(pin, imported)
             }
-            val cleanEnv = imported.copy(
-                securityState = imported.securityState.copy(
-                    failedAttempts = 0,
-                    lockedUntilTimestamp = null,
-                ),
-            )
+            val upgraded = if (imported.kdf.algorithm == "PBKDF2") {
+                withContext(Dispatchers.Default) { VaultCrypto.createVaultEnvelope(pin, decrypted, SecuritySettings(imported.securityState.maxAttempts, imported.securityState.autoLockMinutes)) }
+            } else null
+            val cleanEnv = upgraded?.first ?: imported.copy(securityState = imported.securityState.copy(failedAttempts = 0, lockedUntilTimestamp = null))
+            val key = upgraded?.second ?: unlockedKey
             withContext(Dispatchers.IO) { storage.saveVaultEnvelope(cleanEnv) }
             derivedKey = key
             _uiState.update {
