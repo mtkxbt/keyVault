@@ -1,6 +1,7 @@
 import React, {useEffect, useMemo, useState} from 'react';
 import {BackToTopButton} from './components/BackToTopButton';
 import {BackupSecurityView} from './components/BackupSecurityView';
+import {BottomToolbar} from './components/BottomToolbar';
 import {LockSetupScreen} from './components/LockSetupScreen';
 import {OfflineIndicator} from './components/OfflineIndicator';
 import {SearchAddBar} from './components/SearchAddBar';
@@ -202,7 +203,6 @@ export default function App() {
     <div className="min-h-screen bg-canvas text-ink flex flex-col">
       <VaultHeader
         activeTab={activeTab}
-        seedCount={seedSecrets.length}
         resolvedTheme={resolvedTheme}
         onSelectTab={navigateToTab}
         onToggleTheme={toggleTheme}
@@ -210,16 +210,14 @@ export default function App() {
       />
 
       {/* Main Container (max-w-[1440px]) */}
-      <main className="flex-1 flex flex-col w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <main className="flex-1 flex flex-col w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-24">
         {activeTab === 'vault' && (
           <div className="flex-1 flex flex-col">
             <div className="flex justify-end">
               <SearchAddBar
                 value={searchQuery}
                 onChange={setSearchQuery}
-                onAdd={() => navigateToTab('create')}
                 placeholder="Search seeds..."
-                addLabel="Add Seed"
               />
             </div>
 
@@ -310,6 +308,12 @@ export default function App() {
             />
           </div>
         )}
+        <BottomToolbar
+          seedCount={seedSecrets.length}
+          isSeedsActive={activeTab === 'vault'}
+          onSelectSeeds={() => navigateToTab('vault')}
+          onAddSeed={() => navigateToTab('create')}
+        />
       </main>
 
       <BackToTopButton />

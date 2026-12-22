@@ -289,7 +289,7 @@ export const LockSetupScreen: React.FC<LockSetupScreenProps> = ({
                   {isProcessing ? (
                     <Loader2 className="w-[18px] h-[18px] animate-spin" />
                   ) : (
-                    <span>Unlock Vault</span>
+                    <span>Unlock</span>
                   )}
                 </button>
 

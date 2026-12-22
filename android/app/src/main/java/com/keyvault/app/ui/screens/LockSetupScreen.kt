@@ -365,7 +365,7 @@ fun LockSetupScreen(
                                     }
 
                                     PrimaryPillButton(
-                                        label = "Unlock Vault",
+                                        label = "Unlock",
                                         onClick = {
                                             localError = null
                                             if (!VaultCrypto.isValidNumericPin(pin)) {

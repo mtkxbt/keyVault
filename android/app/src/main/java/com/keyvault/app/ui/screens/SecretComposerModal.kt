@@ -171,6 +171,7 @@ fun SecretComposerModal(
     AnimatedModalDialog(
         onDismissRequest = { if (!isSaving) onCancel() },
         maxWidth = 672.dp,
+        useDialogWindow = false,
     ) {
         Surface(
             shape = RoundedCornerShape(18.dp),

@@ -4,6 +4,7 @@ import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import android.view.ViewGroup
 import android.view.WindowManager
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.MutableTransitionState
@@ -41,6 +42,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.DarkMode
@@ -72,9 +74,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
@@ -131,20 +140,23 @@ fun Modifier.pressScale(
 @Composable
 fun VaultBrandLogo(
     fontSizeSp: Int = 19,
+    showIcon: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalKeyVaultColors.current
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (showIcon) 10.dp else 0.dp),
         modifier = modifier,
     ) {
-        Icon(
-            imageVector = Icons.Outlined.Shield,
-            contentDescription = null,
-            tint = colors.accent,
-            modifier = Modifier.size(20.dp),
-        )
+        if (showIcon) {
+            Icon(
+                imageVector = Icons.Outlined.Shield,
+                contentDescription = null,
+                tint = colors.accent,
+                modifier = Modifier.size(20.dp),
+            )
+        }
         Text(
             text = "keyVault",
             color = colors.ink,
@@ -597,15 +609,29 @@ fun AnimatedModalDialog(
     onDismissRequest: () -> Unit,
     maxWidth: Dp = 672.dp,
     scrollable: Boolean = true,
+    useDialogWindow: Boolean = true,
     content: @Composable () -> Unit,
 ) {
-    val colors = LocalKeyVaultColors.current
     val visibleState = remember {
         MutableTransitionState(false).apply { targetState = true }
     }
     val easing = CubicBezierEasing(0.16f, 1f, 0.3f, 1f)
     val slideOffsetPx = with(LocalDensity.current) { 10.dp.roundToPx() }
     val dialogMaxWidth = maxWidth
+
+    if (!useDialogWindow) {
+        BackHandler(onBack = onDismissRequest)
+        AnimatedModalContent(
+            visibleState = visibleState,
+            maxWidth = dialogMaxWidth,
+            scrollable = scrollable,
+            easing = easing,
+            slideOffsetPx = slideOffsetPx,
+            onDismissRequest = onDismissRequest,
+            content = content,
+        )
+        return
+    }
 
     Dialog(
         onDismissRequest = onDismissRequest,
@@ -644,55 +670,57 @@ fun AnimatedModalDialog(
             }
         }
 
-        AnimatedVisibility(
+        AnimatedModalContent(
             visibleState = visibleState,
-            enter = fadeIn(tween(180, easing = easing)),
-            exit = fadeOut(tween(140)),
+            maxWidth = dialogMaxWidth,
+            scrollable = scrollable,
+            easing = easing,
+            slideOffsetPx = slideOffsetPx,
+            onDismissRequest = onDismissRequest,
+            content = content,
+        )
+    }
+}
+
+@Composable
+private fun AnimatedModalContent(
+    visibleState: MutableTransitionState<Boolean>,
+    maxWidth: Dp,
+    scrollable: Boolean,
+    easing: CubicBezierEasing,
+    slideOffsetPx: Int,
+    onDismissRequest: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    val colors = LocalKeyVaultColors.current
+    AnimatedVisibility(
+        visibleState = visibleState,
+        enter = fadeIn(tween(180, easing = easing)),
+        exit = fadeOut(tween(140)),
+        modifier = Modifier.fillMaxSize(),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(colors.backdrop)
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = onDismissRequest,
+                )
+                .safeDrawingPadding(),
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(colors.backdrop)
-                    .safeDrawingPadding(),
-            ) {
-                if (scrollable) {
-                    val scrollState = rememberScrollState()
-                    BoxWithConstraints(
-                        modifier = Modifier.fillMaxSize(),
-                    ) {
-                        val viewportMinHeight = maxHeight
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .verticalScroll(scrollState),
-                        ) {
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .heightIn(min = viewportMinHeight)
-                                    .clickable(
-                                        interactionSource = remember { MutableInteractionSource() },
-                                        indication = null,
-                                        onClick = onDismissRequest,
-                                    )
-                                    .padding(16.dp),
-                            ) {
-                                AnimatedModalCard(
-                                    visibleState = visibleState,
-                                    maxWidth = dialogMaxWidth,
-                                    easing = easing,
-                                    slideOffsetPx = slideOffsetPx,
-                                    content = content,
-                                )
-                            }
-                        }
-                    }
-                } else {
-                    Box(
-                        contentAlignment = Alignment.Center,
+            if (scrollable) {
+                val scrollState = rememberScrollState()
+                BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                    val viewportMinHeight = maxHeight
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
                         modifier = Modifier
                             .fillMaxSize()
+                            .verticalScroll(scrollState)
+                            .heightIn(min = viewportMinHeight)
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = null,
@@ -702,12 +730,32 @@ fun AnimatedModalDialog(
                     ) {
                         AnimatedModalCard(
                             visibleState = visibleState,
-                            maxWidth = dialogMaxWidth,
+                            maxWidth = maxWidth,
                             easing = easing,
                             slideOffsetPx = slideOffsetPx,
                             content = content,
                         )
                     }
+                }
+            } else {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = onDismissRequest,
+                        )
+                        .padding(16.dp),
+                ) {
+                    AnimatedModalCard(
+                        visibleState = visibleState,
+                        maxWidth = maxWidth,
+                        easing = easing,
+                        slideOffsetPx = slideOffsetPx,
+                        content = content,
+                    )
                 }
             }
         }
@@ -960,4 +1008,201 @@ fun KeyVaultTooltip(
         content = content,
     )
 }
+
+private fun Modifier.liquidGlassCapsule(isDark: Boolean): Modifier {
+    val glassBase = if (isDark) {
+        Brush.linearGradient(
+            colorStops = arrayOf(
+                0.0f to Color.White.copy(alpha = 0.16f),
+                0.48f to Color(0xFF1C1F26).copy(alpha = 0.42f),
+                1.0f to Color.White.copy(alpha = 0.10f),
+            ),
+        )
+    } else {
+        Brush.linearGradient(
+            colorStops = arrayOf(
+                0.0f to Color.White.copy(alpha = 0.72f),
+                0.46f to Color(0xFFF1F5FA).copy(alpha = 0.34f),
+                1.0f to Color.White.copy(alpha = 0.56f),
+            ),
+        )
+    }
+
+    val topGlossColors = if (isDark) {
+        listOf(Color.White.copy(alpha = 0.24f), Color.White.copy(alpha = 0.03f), Color.Transparent)
+    } else {
+        listOf(Color.White.copy(alpha = 0.85f), Color.White.copy(alpha = 0.16f), Color.Transparent)
+    }
+
+    val meniscusColors = if (isDark) {
+        arrayOf(
+            0.0f to Color.White.copy(alpha = 0.56f),
+            0.28f to Color.White.copy(alpha = 0.16f),
+            0.54f to Color.White.copy(alpha = 0.04f),
+            0.82f to Color.White.copy(alpha = 0.22f),
+            1.0f to Color.White.copy(alpha = 0.44f),
+        )
+    } else {
+        arrayOf(
+            0.0f to Color.White.copy(alpha = 0.98f),
+            0.28f to Color.White.copy(alpha = 0.38f),
+            0.54f to Color(0xFF04111D).copy(alpha = 0.07f),
+            0.82f to Color.White.copy(alpha = 0.62f),
+            1.0f to Color.White.copy(alpha = 0.92f),
+        )
+    }
+
+    return this
+        .shadow(
+            elevation = if (isDark) 14.dp else 12.dp,
+            shape = CircleShape,
+            clip = false,
+            ambientColor = if (isDark) Color.Black else Color(0xFF04111D).copy(alpha = 0.22f),
+            spotColor = if (isDark) Color.Black else Color(0xFF04111D).copy(alpha = 0.16f),
+        )
+        .clip(CircleShape)
+        .background(brush = glassBase, shape = CircleShape)
+        .drawWithContent {
+            val radiusPx = size.height / 2f
+            val corner = CornerRadius(radiusPx, radiusPx)
+            val strokePx = 1.25.dp.toPx()
+
+            // Top convex specular sheen
+            drawRoundRect(
+                brush = Brush.verticalGradient(
+                    colors = topGlossColors,
+                    startY = 0f,
+                    endY = size.height * 0.68f,
+                ),
+                cornerRadius = corner,
+            )
+
+            // Bottom subtle inner refraction depth
+            drawRoundRect(
+                brush = Brush.verticalGradient(
+                    colors = listOf(
+                        Color.Transparent,
+                        Color(0xFF0F1C30).copy(alpha = if (isDark) 0.24f else 0.07f),
+                    ),
+                    startY = size.height * 0.55f,
+                    endY = size.height,
+                ),
+                cornerRadius = corner,
+            )
+
+            val innerCorner = CornerRadius((size.height - strokePx) / 2f, (size.height - strokePx) / 2f)
+
+            // Crisp specular meniscus rim
+            drawRoundRect(
+                brush = Brush.linearGradient(
+                    colorStops = meniscusColors,
+                    start = Offset.Zero,
+                    end = Offset(size.width, size.height),
+                ),
+                topLeft = Offset(strokePx / 2f, strokePx / 2f),
+                size = Size(size.width - strokePx, size.height - strokePx),
+                cornerRadius = innerCorner,
+                style = Stroke(width = strokePx),
+            )
+
+            drawContent()
+        }
+}
+
+@Composable
+fun FloatingBottomToolbar(
+    seedCount: Int,
+    isSeedsActive: Boolean,
+    onSelectSeeds: () -> Unit,
+    onAddSeed: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = LocalKeyVaultColors.current
+    val isDark = colors.canvas.luminance() < 0.5f
+    val seedsInteraction = remember { MutableInteractionSource() }
+    val addInteraction = remember { MutableInteractionSource() }
+
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        modifier = modifier,
+    ) {
+        KeyVaultTooltip(text = "View seeds") {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier
+                    .height(44.dp)
+                    .pressScale(seedsInteraction)
+                    .liquidGlassCapsule(isDark = isDark)
+                    .clickable(
+                        interactionSource = seedsInteraction,
+                        indication = null,
+                        onClick = onSelectSeeds,
+                    )
+                    .padding(horizontal = 20.dp),
+            ) {
+                Text(
+                    text = "Seeds",
+                    color = if (isSeedsActive) colors.accent else colors.inkMuted,
+                    fontSize = 14.sp,
+                    fontWeight = if (isSeedsActive) FontWeight.SemiBold else FontWeight.Medium,
+                    maxLines = 1,
+                    softWrap = false,
+                )
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .widthIn(min = 20.dp)
+                        .clip(CircleShape)
+                        .background(
+                            when {
+                                isSeedsActive && isDark -> colors.accent.copy(alpha = 0.20f)
+                                isSeedsActive -> colors.accentSoft
+                                else -> colors.surfaceSubtle.copy(alpha = 0.75f)
+                            },
+                        )
+                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                ) {
+                    Text(
+                        text = seedCount.toString(),
+                        color = if (isSeedsActive) colors.accent else colors.inkMuted,
+                        maxLines = 1,
+                        softWrap = false,
+                        style = TextStyle(
+                            fontFamily = JetBrainsMonoFontFamily,
+                            fontSize = 11.sp,
+                            lineHeight = 13.sp,
+                            fontWeight = FontWeight.Medium,
+                            fontFeatureSettings = "tnum",
+                        ),
+                    )
+                }
+            }
+        }
+
+        KeyVaultTooltip(text = "Add Seed") {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(44.dp)
+                    .pressScale(addInteraction)
+                    .liquidGlassCapsule(isDark = isDark)
+                    .clickable(
+                        interactionSource = addInteraction,
+                        indication = null,
+                        onClick = onAddSeed,
+                    ),
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Add,
+                    contentDescription = "Add Seed",
+                    tint = colors.accent,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        }
+    }
+}
+
 

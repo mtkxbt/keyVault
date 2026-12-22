@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
@@ -39,6 +40,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.keyvault.app.model.SeedPhraseSecret
 import com.keyvault.app.model.VaultTab
 import com.keyvault.app.ui.VaultViewModel
+import com.keyvault.app.ui.components.FloatingBottomToolbar
 import com.keyvault.app.ui.screens.BackupSecurityScreen
 import com.keyvault.app.ui.screens.LockSetupScreen
 import com.keyvault.app.ui.screens.SecretComposerModal
@@ -168,96 +170,110 @@ private fun KeyVaultRoot(
         viewModel.selectTab(VaultTab.VAULT)
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(colors.canvas)
-            .navigationBarsPadding()
-            .imePadding()
-            .pointerInput(uiState.isUnlocked) {
-                awaitPointerEventScope {
-                    while (true) {
-                        val event = awaitPointerEvent(PointerEventPass.Initial)
-                        if (event.changes.any { it.pressed && !it.previousPressed }) {
-                            viewModel.registerUserInteraction()
+    Box(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(colors.canvas)
+                .navigationBarsPadding()
+                .imePadding()
+                .pointerInput(uiState.isUnlocked) {
+                    awaitPointerEventScope {
+                        while (true) {
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                            if (event.changes.any { it.pressed && !it.previousPressed }) {
+                                viewModel.registerUserInteraction()
+                            }
+                        }
+                    }
+                },
+        ) {
+            VaultHeader(
+                activeTab = uiState.activeTab,
+                isDark = isDark,
+                onSelectTab = viewModel::selectTab,
+                onToggleTheme = { viewModel.toggleTheme(isDark) },
+                onLock = viewModel::lockVault,
+            )
+
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+            ) {
+                AnimatedContent(
+                    targetState = uiState.activeTab,
+                    transitionSpec = {
+                        val easing = CubicBezierEasing(0.16f, 1f, 0.3f, 1f)
+                        (fadeIn(tween(200, easing = easing)) +
+                            slideInVertically(tween(200, easing = easing)) { 10 }) togetherWith
+                            fadeOut(tween(120))
+                    },
+                    label = "main_tab",
+                    modifier = Modifier.fillMaxSize(),
+                ) { tab ->
+                    when (tab) {
+                        VaultTab.VAULT -> {
+                            VaultGridScreen(
+                                allSeedsCount = seedSecrets.size,
+                                filteredSeeds = filteredSeeds,
+                                searchQuery = uiState.searchQuery,
+                                deriveAddresses = viewModel::deriveAddressesFor,
+                                onSearchChange = viewModel::updateSearchQuery,
+                                onSelectSecret = { secret -> viewModel.openInspector(secret.id) },
+                            )
+                        }
+
+                        VaultTab.SETTINGS -> {
+                            BackupSecurityScreen(
+                                envelope = envelope,
+                                isProcessing = uiState.isProcessing,
+                                onExportToUri = viewModel::exportEnvelopeToUri,
+                                onReadEnvelopeUri = viewModel::readEnvelopeFromUri,
+                                onImportEnvelope = viewModel::importEnvelope,
+                                onRotatePin = viewModel::rotatePin,
+                                onUpdateSettings = viewModel::updateSettings,
+                                onWipeVault = viewModel::wipeVault,
+                            )
                         }
                     }
                 }
-            },
-    ) {
-        VaultHeader(
-            activeTab = uiState.activeTab,
-            seedCount = seedSecrets.size,
-            isDark = isDark,
-            onSelectTab = viewModel::selectTab,
-            onToggleTheme = { viewModel.toggleTheme(isDark) },
-            onLock = viewModel::lockVault,
-        )
 
-        AnimatedContent(
-            targetState = uiState.activeTab,
-            transitionSpec = {
-                val easing = CubicBezierEasing(0.16f, 1f, 0.3f, 1f)
-                (fadeIn(tween(200, easing = easing)) +
-                    slideInVertically(tween(200, easing = easing)) { 10 }) togetherWith
-                    fadeOut(tween(120))
-            },
-            label = "main_tab",
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
-        ) { tab ->
-            when (tab) {
-                VaultTab.VAULT -> {
-                    VaultGridScreen(
-                        allSeedsCount = seedSecrets.size,
-                        filteredSeeds = filteredSeeds,
-                        searchQuery = uiState.searchQuery,
-                        deriveAddresses = viewModel::deriveAddressesFor,
-                        onSearchChange = viewModel::updateSearchQuery,
-                        onAddSeed = viewModel::openNewSeedComposer,
-                        onSelectSecret = { secret -> viewModel.openInspector(secret.id) },
-                    )
-                }
-
-                VaultTab.SETTINGS -> {
-                    BackupSecurityScreen(
-                        envelope = envelope,
-                        isProcessing = uiState.isProcessing,
-                        onExportToUri = viewModel::exportEnvelopeToUri,
-                        onReadEnvelopeUri = viewModel::readEnvelopeFromUri,
-                        onImportEnvelope = viewModel::importEnvelope,
-                        onRotatePin = viewModel::rotatePin,
-                        onUpdateSettings = viewModel::updateSettings,
-                        onWipeVault = viewModel::wipeVault,
-                    )
-                }
+                FloatingBottomToolbar(
+                    seedCount = seedSecrets.size,
+                    isSeedsActive = uiState.activeTab == VaultTab.VAULT,
+                    onSelectSeeds = { viewModel.selectTab(VaultTab.VAULT) },
+                    onAddSeed = viewModel::openNewSeedComposer,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = 20.dp),
+                )
             }
         }
-    }
 
-    if (inspectedSecret != null) {
-        SecretInspectorModal(
-            secret = inspectedSecret,
-            isDeleting = uiState.isProcessing,
-            clipboardExpiresAtMs = uiState.clipboardExpiresAtMs,
-            deriveAddresses = viewModel::deriveAddressesFor,
-            onCopySensitive = viewModel::copySensitiveToClipboard,
-            onClearClipboard = viewModel::clearClipboard,
-            onEdit = viewModel::openEditComposer,
-            onDelete = viewModel::deleteSecret,
-            onClose = viewModel::closeInspector,
-        )
-    }
+        if (inspectedSecret != null) {
+            SecretInspectorModal(
+                secret = inspectedSecret,
+                isDeleting = uiState.isProcessing,
+                clipboardExpiresAtMs = uiState.clipboardExpiresAtMs,
+                deriveAddresses = viewModel::deriveAddressesFor,
+                onCopySensitive = viewModel::copySensitiveToClipboard,
+                onClearClipboard = viewModel::clearClipboard,
+                onEdit = viewModel::openEditComposer,
+                onDelete = viewModel::deleteSecret,
+                onClose = viewModel::closeInspector,
+            )
+        }
 
-    if (uiState.isComposerOpen) {
-        SecretComposerModal(
-            editingSecret = uiState.editingSecret,
-            bip39 = viewModel.bip39,
-            isSaving = uiState.isProcessing,
-            onCopySensitive = viewModel::copySensitiveToClipboard,
-            onSaveSeed = viewModel::saveSeedSecret,
-            onCancel = viewModel::closeComposer,
-        )
+        if (uiState.isComposerOpen) {
+            SecretComposerModal(
+                editingSecret = uiState.editingSecret,
+                bip39 = viewModel.bip39,
+                isSaving = uiState.isProcessing,
+                onCopySensitive = viewModel::copySensitiveToClipboard,
+                onSaveSeed = viewModel::saveSeedSecret,
+                onCancel = viewModel::closeComposer,
+            )
+        }
     }
 }

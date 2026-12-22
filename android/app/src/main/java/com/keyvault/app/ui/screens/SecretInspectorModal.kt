@@ -130,6 +130,7 @@ fun SecretInspectorModal(
     AnimatedModalDialog(
         onDismissRequest = { if (!confirmDelete && !isDeleting) onClose() },
         maxWidth = 672.dp,
+        useDialogWindow = false,
     ) {
         Surface(
             shape = RoundedCornerShape(18.dp),
