@@ -1,21 +1,26 @@
 import React from 'react';
-import {Search, X} from 'lucide-react';
+import {Plus, Search, X} from 'lucide-react';
 import {NO_SUGGESTIONS_INPUT_PROPS} from '../utils/noSuggestionsProps';
+import {Tooltip} from './Tooltip';
 
 interface SearchAddBarProps {
   value: string;
   onChange: (next: string) => void;
+  onAdd: () => void;
+  addLabel?: string;
   placeholder?: string;
 }
 
 export const SearchAddBar: React.FC<SearchAddBarProps> = ({
   value,
   onChange,
+  onAdd,
+  addLabel = 'Add Seed',
   placeholder = 'Search vault...',
 }) => {
   return (
-    <div className="flex items-center justify-end w-full sm:w-auto">
-      <div className="relative w-full sm:w-80 md:w-96 max-w-md">
+    <div className="flex items-center justify-end gap-2.5 w-full sm:w-auto">
+      <div className="relative flex-1 sm:flex-none sm:w-80 md:w-96 max-w-md">
         <Search className="w-4 h-4 text-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
         <input
           type="text"
@@ -39,6 +44,17 @@ export const SearchAddBar: React.FC<SearchAddBarProps> = ({
           </button>
         )}
       </div>
+
+      <Tooltip content={addLabel} side="bottom" align="end" delayMs={150}>
+        <button
+          type="button"
+          onClick={onAdd}
+          aria-label={addLabel}
+          className="h-11 w-11 inline-flex items-center justify-center rounded-full border border-primary-border bg-primary hover:bg-primary-hover text-on-primary transition-colors shrink-0 active:scale-95"
+        >
+          <Plus className="w-5 h-5" />
+        </button>
+      </Tooltip>
     </div>
   );
 };

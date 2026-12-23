@@ -1,7 +1,6 @@
 import React, {useEffect, useMemo, useState} from 'react';
 import {BackToTopButton} from './components/BackToTopButton';
 import {BackupSecurityView} from './components/BackupSecurityView';
-import {BottomToolbar} from './components/BottomToolbar';
 import {LockSetupScreen} from './components/LockSetupScreen';
 import {OfflineIndicator} from './components/OfflineIndicator';
 import {SearchAddBar} from './components/SearchAddBar';
@@ -14,6 +13,8 @@ import {deriveWalletAddressesCached} from './crypto/bip39Engine';
 import {useTheme} from './hooks/useTheme';
 import {useVaultSession} from './hooks/useVaultSession';
 import type {
+  ImportMode,
+  ImportVaultResult,
   SealedVaultEnvelope,
   VaultSecret,
   VaultTab,
@@ -152,12 +153,19 @@ export default function App() {
     }
   };
 
-  const handleImport = async (env: SealedVaultEnvelope, pin: string) => {
-    await importEnvelope(env, pin);
-    setInspectedId(null);
-    setIsComposerOpen(false);
-    setActiveTab('vault');
-    resetHistoryToVault(false);
+  const handleImport = async (
+    env: SealedVaultEnvelope,
+    pin: string,
+    mode: ImportMode = 'replace',
+  ): Promise<ImportVaultResult> => {
+    const result = await importEnvelope(env, pin, mode);
+    if (result.mode === 'replace') {
+      setInspectedId(null);
+      setIsComposerOpen(false);
+      setActiveTab('vault');
+      resetHistoryToVault(false);
+    }
+    return result;
   };
 
   const handleSave = async (secret: VaultSecret) => {
@@ -191,7 +199,9 @@ export default function App() {
           onToggleTheme={toggleTheme}
           onCreateVault={createVault}
           onUnlockVault={handleUnlock}
-          onImportEnvelope={handleImport}
+          onImportEnvelope={async (env, pin) => {
+            await handleImport(env, pin, 'replace');
+          }}
           onWipeVault={wipeVault}
         />
         <OfflineIndicator />
@@ -203,6 +213,7 @@ export default function App() {
     <div className="min-h-screen bg-canvas text-ink flex flex-col">
       <VaultHeader
         activeTab={activeTab}
+        seedCount={seedSecrets.length}
         resolvedTheme={resolvedTheme}
         onSelectTab={navigateToTab}
         onToggleTheme={toggleTheme}
@@ -210,13 +221,15 @@ export default function App() {
       />
 
       {/* Main Container (max-w-[1440px]) */}
-      <main className="flex-1 flex flex-col w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-24">
+      <main className="flex-1 flex flex-col w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-10">
         {activeTab === 'vault' && (
           <div className="flex-1 flex flex-col">
             <div className="flex justify-end">
               <SearchAddBar
                 value={searchQuery}
                 onChange={setSearchQuery}
+                onAdd={() => navigateToTab('create')}
+                addLabel="Add Seed"
                 placeholder="Search seeds..."
               />
             </div>
@@ -297,6 +310,7 @@ export default function App() {
           <div className="animate-view-enter">
             <BackupSecurityView
               envelope={envelope}
+              seedCount={seedSecrets.length}
               isProcessing={isProcessing}
               onRotatePin={rotatePin}
               onUpdateSettings={updateSettings}
@@ -308,12 +322,6 @@ export default function App() {
             />
           </div>
         )}
-        <BottomToolbar
-          seedCount={seedSecrets.length}
-          isSeedsActive={activeTab === 'vault'}
-          onSelectSeeds={() => navigateToTab('vault')}
-          onAddSeed={() => navigateToTab('create')}
-        />
       </main>
 
       <BackToTopButton />

@@ -1,16 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
-  <style>
-    .bg { fill: #f8f9fa; stroke: #e5e8eb; }
-    .panel { fill: #ffffff; }
-    .ring { stroke: #04111d; }
-    @media (prefers-color-scheme: dark) {
-      .bg { fill: #101011; stroke: #2d3139; }
-      .panel { fill: #18191c; }
-      .ring { stroke: #ffffff; }
-    }
-  </style>
-  <rect class="bg" x="16" y="16" width="480" height="480" rx="112" stroke-width="10"/>
-  <path class="panel" d="M256 92L388 144V248C388 334 331.4 409.4 256 432C180.6 409.4 124 334 124 248V144L256 92Z" stroke="#0086ff" stroke-width="18" stroke-linejoin="round"/>
-  <circle class="ring" cx="256" cy="232" r="34" stroke-width="18"/>
-  <path d="M256 266V334M256 306H284" stroke="#0086ff" stroke-width="18" stroke-linecap="round"/>
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="#0086ff"/>
+  <path d="M256 96L384 146V248C384 332 329 406 256 428C183 406 128 332 128 248V146L256 96Z" stroke="#ffffff" stroke-width="24" stroke-linejoin="round"/>
+  <circle cx="256" cy="232" r="34" stroke="#ffffff" stroke-width="24"/>
+  <path d="M256 266V334M256 306H286" stroke="#ffffff" stroke-width="24" stroke-linecap="round"/>
 </svg>

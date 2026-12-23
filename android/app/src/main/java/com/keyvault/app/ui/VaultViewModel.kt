@@ -12,6 +12,8 @@ import androidx.lifecycle.viewModelScope
 import com.keyvault.app.crypto.Bip39Engine
 import com.keyvault.app.crypto.DerivedWalletAddresses
 import com.keyvault.app.crypto.VaultCrypto
+import com.keyvault.app.model.ImportMode
+import com.keyvault.app.model.ImportVaultResult
 import com.keyvault.app.model.SealedVaultEnvelope
 import com.keyvault.app.model.SecuritySettings
 import com.keyvault.app.model.SeedPhraseSecret
@@ -222,14 +224,15 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             _uiState.update { it.copy(isProcessing = true, authError = null) }
             try {
-                val (decrypted, unlockedKey) = withContext(Dispatchers.Default) {
+                val (decrypted, key) = withContext(Dispatchers.Default) {
                     VaultCrypto.unlockVaultEnvelope(pin, env)
                 }
-                val upgraded = if (env.kdf.algorithm == "PBKDF2") {
-                    withContext(Dispatchers.Default) { VaultCrypto.createVaultEnvelope(pin, decrypted, SecuritySettings(env.securityState.maxAttempts, env.securityState.autoLockMinutes)) }
-                } else null
-                val resetEnv = upgraded?.first ?: env.copy(securityState = env.securityState.copy(failedAttempts = 0, lockedUntilTimestamp = null))
-                val key = upgraded?.second ?: unlockedKey
+                val resetEnv = env.copy(
+                    securityState = env.securityState.copy(
+                        failedAttempts = 0,
+                        lockedUntilTimestamp = null,
+                    ),
+                )
                 withContext(Dispatchers.IO) { storage.saveVaultEnvelope(resetEnv) }
                 derivedKey = key
                 _uiState.update {
@@ -283,19 +286,92 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    suspend fun importEnvelope(imported: SealedVaultEnvelope, pin: String): Result<Unit> {
+    private fun seedFingerprint(secret: VaultSecret): String? {
+        if (secret !is SeedPhraseSecret) return null
+        val normalizedWords = secret.words.joinToString(" ") { it.trim().lowercase() }
+        return "seedphrase|$normalizedWords|${secret.passphrase}"
+    }
+
+    private fun mergeVaultSecrets(
+        existing: List<VaultSecret>,
+        incoming: List<VaultSecret>,
+    ): Triple<List<VaultSecret>, Int, Int> {
+        val existingIds = existing.map { it.id }.toMutableSet()
+        val existingSeeds = existing.mapNotNull(::seedFingerprint).toMutableSet()
+        val toAdd = mutableListOf<VaultSecret>()
+        var skipped = 0
+
+        for (candidate in incoming) {
+            val fp = seedFingerprint(candidate)
+            if (candidate.id in existingIds || (fp != null && fp in existingSeeds)) {
+                skipped += 1
+                continue
+            }
+            existingIds.add(candidate.id)
+            if (fp != null) existingSeeds.add(fp)
+            toAdd.add(candidate)
+        }
+        return Triple(existing + toAdd, toAdd.size, skipped)
+    }
+
+    suspend fun importEnvelope(
+        imported: SealedVaultEnvelope,
+        pin: String,
+    ): Result<Unit> = importEnvelope(imported, pin, ImportMode.REPLACE).map { }
+
+    suspend fun importEnvelope(
+        imported: SealedVaultEnvelope,
+        pin: String,
+        mode: ImportMode,
+    ): Result<ImportVaultResult> {
+        val currentState = _uiState.value
+        val currentKey = derivedKey
+        val currentEnv = currentState.envelope
         _uiState.update { it.copy(isProcessing = true, authError = null) }
         return try {
-            val (decrypted, unlockedKey) = withContext(Dispatchers.Default) {
+            val (decrypted, key) = withContext(Dispatchers.Default) {
                 VaultCrypto.unlockVaultEnvelope(pin, imported)
             }
-            val upgraded = if (imported.kdf.algorithm == "PBKDF2") {
-                withContext(Dispatchers.Default) { VaultCrypto.createVaultEnvelope(pin, decrypted, SecuritySettings(imported.securityState.maxAttempts, imported.securityState.autoLockMinutes)) }
-            } else null
-            val cleanEnv = upgraded?.first ?: imported.copy(securityState = imported.securityState.copy(failedAttempts = 0, lockedUntilTimestamp = null))
-            val key = upgraded?.second ?: unlockedKey
+            if (mode == ImportMode.MERGE && currentKey != null && currentEnv != null) {
+                val (merged, addedCount, skippedCount) = mergeVaultSecrets(
+                    existing = currentState.secrets,
+                    incoming = decrypted,
+                )
+                if (addedCount > 0) {
+                    val updatedEnv = withContext(Dispatchers.Default) {
+                        VaultCrypto.encryptVaultWithKey(currentKey, merged, currentEnv)
+                    }
+                    withContext(Dispatchers.IO) { storage.saveVaultEnvelope(updatedEnv) }
+                    _uiState.update {
+                        it.copy(
+                            envelope = updatedEnv,
+                            secrets = merged,
+                            isProcessing = false,
+                            authError = null,
+                        )
+                    }
+                } else {
+                    _uiState.update { it.copy(isProcessing = false, authError = null) }
+                }
+                registerUserInteraction()
+                return Result.success(
+                    ImportVaultResult(
+                        mode = ImportMode.MERGE,
+                        addedCount = addedCount,
+                        skippedCount = skippedCount,
+                        totalCount = merged.size,
+                    ),
+                )
+            }
+            val cleanEnv = imported.copy(
+                securityState = imported.securityState.copy(
+                    failedAttempts = 0,
+                    lockedUntilTimestamp = null,
+                ),
+            )
             withContext(Dispatchers.IO) { storage.saveVaultEnvelope(cleanEnv) }
             derivedKey = key
+            derivedAddressCache.clear()
             _uiState.update {
                 it.copy(
                     envelope = cleanEnv,
@@ -310,7 +386,14 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
                 )
             }
             registerUserInteraction()
-            Result.success(Unit)
+            Result.success(
+                ImportVaultResult(
+                    mode = ImportMode.REPLACE,
+                    addedCount = decrypted.size,
+                    skippedCount = 0,
+                    totalCount = decrypted.size,
+                ),
+            )
         } catch (_: Exception) {
             val msg = "Backup decryption failed. Verify the backup PIN and try again."
             _uiState.update { state ->

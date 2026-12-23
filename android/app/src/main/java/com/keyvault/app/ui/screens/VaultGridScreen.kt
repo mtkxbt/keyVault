@@ -6,6 +6,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,6 +32,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ArrowUpward
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Search
@@ -60,6 +62,7 @@ import com.keyvault.app.crypto.Bip39Engine
 import com.keyvault.app.crypto.DerivedWalletAddresses
 import com.keyvault.app.model.SeedPhraseSecret
 import com.keyvault.app.model.VaultSecret
+import com.keyvault.app.ui.components.KeyVaultTooltip
 import com.keyvault.app.ui.components.pressScale
 import com.keyvault.app.ui.theme.InterFontFamily
 import com.keyvault.app.ui.theme.JetBrainsMonoFontFamily
@@ -73,6 +76,7 @@ fun VaultGridScreen(
     searchQuery: String,
     deriveAddresses: (SeedPhraseSecret) -> DerivedWalletAddresses?,
     onSearchChange: (String) -> Unit,
+    onAddSeed: () -> Unit,
     onSelectSecret: (VaultSecret) -> Unit,
 ) {
     val colors = LocalKeyVaultColors.current
@@ -95,9 +99,10 @@ fun VaultGridScreen(
                 .fillMaxSize()
                 .padding(horizontal = horizontalPadding, vertical = 24.dp),
         ) {
-            // Search Bar
+            // Search & Add Bar
             Row(
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 var searchFocused by remember { mutableStateOf(false) }
@@ -168,6 +173,31 @@ fun VaultGridScreen(
                         }
                     }
                 }
+
+                val addInteraction = remember { MutableInteractionSource() }
+                KeyVaultTooltip(text = "Add Seed") {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(44.dp)
+                            .pressScale(addInteraction)
+                            .clip(CircleShape)
+                            .background(colors.accent)
+                            .border(1.dp, colors.accentBorder, CircleShape)
+                            .clickable(
+                                interactionSource = addInteraction,
+                                indication = null,
+                                onClick = onAddSeed,
+                            ),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Add,
+                            contentDescription = "Add Seed",
+                            tint = colors.onAccent,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
             }
 
             if (allSeedsCount == 0) {
@@ -212,7 +242,7 @@ fun VaultGridScreen(
                         columns = GridCells.Fixed(columns),
                         horizontalArrangement = Arrangement.spacedBy(20.dp),
                         verticalArrangement = Arrangement.spacedBy(20.dp),
-                        contentPadding = PaddingValues(bottom = 96.dp),
+                        contentPadding = PaddingValues(bottom = 24.dp),
                         modifier = Modifier.fillMaxSize(),
                     ) {
                         items(filteredSeeds, key = { it.id }) { item ->

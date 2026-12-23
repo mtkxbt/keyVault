@@ -366,7 +366,7 @@ export const SecretInspector: React.FC<SecretInspectorProps> = ({
       <ConfirmDialog
         open={confirmDelete}
         title="Delete Secret"
-        description={`Permanently delete "${secret.title}" from this vault?`}
+        description={`Delete "${secret.title}"?`}
         confirmLabel="Delete"
         isBusy={isDeleting}
         onCancel={() => setConfirmDelete(false)}

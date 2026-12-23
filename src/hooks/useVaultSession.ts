@@ -12,12 +12,55 @@ import {
   wipeVaultEnvelope,
 } from '../storage/vaultStorage';
 import type {
+  ImportMode,
+  ImportVaultResult,
   SealedVaultEnvelope,
   SecuritySettings,
   VaultSecret,
 } from '../types/vault';
 
 const CLIPBOARD_DURATION_SEC = 30;
+
+function seedFingerprint(secret: VaultSecret): string | null {
+  if (secret.type !== 'seedphrase') return null;
+  const normalizedWords = secret.words
+    .map((word) => word.trim().toLowerCase())
+    .join(' ');
+  return `seedphrase|${normalizedWords}|${secret.passphrase}`;
+}
+
+function mergeVaultSecrets(
+  existing: VaultSecret[],
+  incoming: VaultSecret[],
+): {merged: VaultSecret[]; addedCount: number; skippedCount: number} {
+  const existingIds = new Set(existing.map((item) => item.id));
+  const existingSeeds = new Set(
+    existing
+      .map(seedFingerprint)
+      .filter((fp): fp is string => fp !== null),
+  );
+  const toAdd: VaultSecret[] = [];
+  let skippedCount = 0;
+
+  for (const candidate of incoming) {
+    const fp = seedFingerprint(candidate);
+    if (existingIds.has(candidate.id) || (fp !== null && existingSeeds.has(fp))) {
+      skippedCount += 1;
+      continue;
+    }
+    existingIds.add(candidate.id);
+    if (fp !== null) {
+      existingSeeds.add(fp);
+    }
+    toAdd.push(candidate);
+  }
+
+  return {
+    merged: [...existing, ...toAdd],
+    addedCount: toAdd.length,
+    skippedCount,
+  };
+}
 
 export function useVaultSession() {
   const [isLoadingStorage, setIsLoadingStorage] = useState(true);
@@ -170,12 +213,15 @@ export function useVaultSession() {
       setAuthError(null);
 
       try {
-        const {secrets: decrypted, key: unlockedKey} = await unlockVaultEnvelope(pin, envelope);
-        const upgraded = envelope.kdf.algorithm === 'PBKDF2'
-          ? await createVaultEnvelope(pin, decrypted, envelope.securityState)
-          : null;
-        const key = upgraded?.key ?? unlockedKey;
-        const resetEnvelope = upgraded?.envelope ?? {...envelope, securityState: {...envelope.securityState, failedAttempts: 0, lockedUntilTimestamp: null}};
+        const {secrets: decrypted, key} = await unlockVaultEnvelope(pin, envelope);
+        const resetEnvelope: SealedVaultEnvelope = {
+          ...envelope,
+          securityState: {
+            ...envelope.securityState,
+            failedAttempts: 0,
+            lockedUntilTimestamp: null,
+          },
+        };
         await saveVaultEnvelope(resetEnvelope);
         setEnvelope(resetEnvelope);
         setDerivedKey(key);
@@ -222,24 +268,59 @@ export function useVaultSession() {
   );
 
   const importEnvelope = useCallback(
-    async (importedEnvelope: SealedVaultEnvelope, pin: string) => {
+    async (
+      importedEnvelope: SealedVaultEnvelope,
+      pin: string,
+      mode: ImportMode = 'replace',
+    ): Promise<ImportVaultResult> => {
       setIsProcessing(true);
       setAuthError(null);
       try {
-        const {secrets: decrypted, key: unlockedKey} = await unlockVaultEnvelope(
+        const {secrets: decrypted, key} = await unlockVaultEnvelope(
           pin,
           importedEnvelope,
         );
-        const upgraded = importedEnvelope.kdf.algorithm === 'PBKDF2'
-          ? await createVaultEnvelope(pin, decrypted, importedEnvelope.securityState)
-          : null;
-        const key = upgraded?.key ?? unlockedKey;
-        const cleanEnvelope = upgraded?.envelope ?? {...importedEnvelope, securityState: {...importedEnvelope.securityState, failedAttempts: 0, lockedUntilTimestamp: null}};
+        if (mode === 'merge' && derivedKey && envelope) {
+          const {merged, addedCount, skippedCount} = mergeVaultSecrets(
+            secrets,
+            decrypted,
+          );
+          if (addedCount > 0) {
+            const updatedEnv = await encryptVaultWithKey(
+              derivedKey,
+              merged,
+              envelope,
+            );
+            await saveVaultEnvelope(updatedEnv);
+            setEnvelope(updatedEnv);
+            setSecrets(merged);
+          }
+          return {
+            mode: 'merge',
+            addedCount,
+            skippedCount,
+            totalCount: merged.length,
+          };
+        }
+        const cleanEnvelope: SealedVaultEnvelope = {
+          ...importedEnvelope,
+          securityState: {
+            ...importedEnvelope.securityState,
+            failedAttempts: 0,
+            lockedUntilTimestamp: null,
+          },
+        };
         await saveVaultEnvelope(cleanEnvelope);
+        clearDerivedAddressCache();
         setEnvelope(cleanEnvelope);
         setDerivedKey(key);
         setSecrets(decrypted);
-        return decrypted;
+        return {
+          mode: 'replace',
+          addedCount: decrypted.length,
+          skippedCount: 0,
+          totalCount: decrypted.length,
+        };
       } catch {
         if (!derivedKey) {
           setAuthError(
@@ -251,7 +332,7 @@ export function useVaultSession() {
         setIsProcessing(false);
       }
     },
-    [derivedKey],
+    [derivedKey, envelope, secrets],
   );
 
   const persistSecrets = useCallback(

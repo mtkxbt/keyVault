@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
@@ -40,7 +39,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.keyvault.app.model.SeedPhraseSecret
 import com.keyvault.app.model.VaultTab
 import com.keyvault.app.ui.VaultViewModel
-import com.keyvault.app.ui.components.FloatingBottomToolbar
 import com.keyvault.app.ui.screens.BackupSecurityScreen
 import com.keyvault.app.ui.screens.LockSetupScreen
 import com.keyvault.app.ui.screens.SecretComposerModal
@@ -143,7 +141,7 @@ private fun KeyVaultRoot(
             onCreateVault = viewModel::createVault,
             onUnlockVault = viewModel::unlockVault,
             onReadEnvelopeUri = viewModel::readEnvelopeFromUri,
-            onImportEnvelope = viewModel::importEnvelope,
+            onImportEnvelope = { imported, pin -> viewModel.importEnvelope(imported, pin) },
             onWipeVault = viewModel::wipeVault,
         )
         return
@@ -190,6 +188,7 @@ private fun KeyVaultRoot(
         ) {
             VaultHeader(
                 activeTab = uiState.activeTab,
+                seedCount = seedSecrets.size,
                 isDark = isDark,
                 onSelectTab = viewModel::selectTab,
                 onToggleTheme = { viewModel.toggleTheme(isDark) },
@@ -220,6 +219,7 @@ private fun KeyVaultRoot(
                                 searchQuery = uiState.searchQuery,
                                 deriveAddresses = viewModel::deriveAddressesFor,
                                 onSearchChange = viewModel::updateSearchQuery,
+                                onAddSeed = viewModel::openNewSeedComposer,
                                 onSelectSecret = { secret -> viewModel.openInspector(secret.id) },
                             )
                         }
@@ -227,10 +227,13 @@ private fun KeyVaultRoot(
                         VaultTab.SETTINGS -> {
                             BackupSecurityScreen(
                                 envelope = envelope,
+                                currentSeedCount = seedSecrets.size,
                                 isProcessing = uiState.isProcessing,
                                 onExportToUri = viewModel::exportEnvelopeToUri,
                                 onReadEnvelopeUri = viewModel::readEnvelopeFromUri,
-                                onImportEnvelope = viewModel::importEnvelope,
+                                onImportEnvelope = { imported, pin, mode ->
+                                    viewModel.importEnvelope(imported, pin, mode)
+                                },
                                 onRotatePin = viewModel::rotatePin,
                                 onUpdateSettings = viewModel::updateSettings,
                                 onWipeVault = viewModel::wipeVault,
@@ -238,16 +241,6 @@ private fun KeyVaultRoot(
                         }
                     }
                 }
-
-                FloatingBottomToolbar(
-                    seedCount = seedSecrets.size,
-                    isSeedsActive = uiState.activeTab == VaultTab.VAULT,
-                    onSelectSeeds = { viewModel.selectTab(VaultTab.VAULT) },
-                    onAddSeed = viewModel::openNewSeedComposer,
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(bottom = 20.dp),
-                )
             }
         }
 

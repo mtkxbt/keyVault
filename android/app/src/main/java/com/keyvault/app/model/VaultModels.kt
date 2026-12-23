@@ -91,8 +91,6 @@ data class KdfSpec(
     val hash: String = "SHA-256",
     val iterations: Int = 310_000,
     val saltBase64: String,
-    val memoryKiB: Int? = null,
-    val parallelism: Int? = null,
 )
 
 @Serializable
@@ -114,6 +112,18 @@ enum class VaultTab {
     VAULT,
     SETTINGS,
 }
+
+enum class ImportMode {
+    MERGE,
+    REPLACE,
+}
+
+data class ImportVaultResult(
+    val mode: ImportMode,
+    val addedCount: Int,
+    val skippedCount: Int,
+    val totalCount: Int,
+)
 
 enum class ThemePreference(val storageValue: String) {
     SYSTEM("system"),

@@ -11,6 +11,8 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -51,10 +53,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.keyvault.app.crypto.VaultCrypto
+import com.keyvault.app.model.ImportMode
+import com.keyvault.app.model.ImportVaultResult
 import com.keyvault.app.model.SealedVaultEnvelope
 import com.keyvault.app.model.SecuritySettings
 import com.keyvault.app.ui.components.AUTO_LOCK_OPTIONS
@@ -73,10 +78,11 @@ import java.time.LocalDate
 @Composable
 fun BackupSecurityScreen(
     envelope: SealedVaultEnvelope,
+    currentSeedCount: Int,
     isProcessing: Boolean,
     onExportToUri: suspend (Uri) -> Result<Unit>,
     onReadEnvelopeUri: suspend (Uri) -> Result<SealedVaultEnvelope>,
-    onImportEnvelope: suspend (SealedVaultEnvelope, String) -> Result<Unit>,
+    onImportEnvelope: suspend (SealedVaultEnvelope, String, ImportMode) -> Result<ImportVaultResult>,
     onRotatePin: suspend (String, String) -> Result<Unit>,
     onUpdateSettings: (SecuritySettings) -> Unit,
     onWipeVault: () -> Unit,
@@ -89,6 +95,8 @@ fun BackupSecurityScreen(
 
     var pendingBackup by remember { mutableStateOf<SealedVaultEnvelope?>(null) }
     var backupPin by remember { mutableStateOf("") }
+    var importMode by remember { mutableStateOf(ImportMode.MERGE) }
+    var confirmReplace by remember { mutableStateOf(false) }
 
     var currentPin by remember { mutableStateOf("") }
     var newPin by remember { mutableStateOf("") }
@@ -123,7 +131,7 @@ fun BackupSecurityScreen(
         errorMessage = null
         scope.launch {
             onExportToUri(uri).onSuccess {
-                statusMessage = "Encrypted .ksv backup downloaded."
+                statusMessage = "Backup downloaded."
             }.onFailure { err ->
                 errorMessage = err.message ?: "Failed to save .ksv backup."
             }
@@ -140,8 +148,41 @@ fun BackupSecurityScreen(
             onReadEnvelopeUri(uri).onSuccess { parsed ->
                 pendingBackup = parsed
                 backupPin = ""
+                importMode = ImportMode.MERGE
+                confirmReplace = false
             }.onFailure { err ->
                 errorMessage = err.message ?: "Could not parse backup file."
+            }
+        }
+    }
+
+    val executeImport: (ImportMode) -> Unit = { mode ->
+        val backup = pendingBackup
+        if (backup != null) {
+            errorMessage = null
+            scope.launch {
+                onImportEnvelope(backup, backupPin, mode).onSuccess { result ->
+                    pendingBackup = null
+                    backupPin = ""
+                    importMode = ImportMode.MERGE
+                    confirmReplace = false
+                    statusMessage = if (result.mode == ImportMode.MERGE) {
+                        if (result.addedCount == 0) {
+                            "No new entries found."
+                        } else {
+                            val addedLabel =
+                                if (result.addedCount == 1) "1 seed" else "${result.addedCount} seeds"
+                            val skippedSuffix =
+                                if (result.skippedCount > 0) " (${result.skippedCount} skipped)" else ""
+                            "Merged $addedLabel$skippedSuffix."
+                        }
+                    } else {
+                        "Vault replaced."
+                    }
+                }.onFailure { err ->
+                    confirmReplace = false
+                    errorMessage = err.message ?: "Backup PIN verification failed."
+                }
             }
         }
     }
@@ -152,7 +193,7 @@ fun BackupSecurityScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 96.dp),
+                .padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 24.dp),
         ) {
             Column(
                 verticalArrangement = Arrangement.spacedBy(20.dp),
@@ -184,7 +225,7 @@ fun BackupSecurityScreen(
                 val importCard: @Composable (Modifier) -> Unit = { mod ->
                     SettingsSectionCard(
                         title = "Import",
-                        description = "Restore entries from an encrypted .ksv backup using its numeric PIN.",
+                        description = "Merge missing entries or replace your vault from an encrypted .ksv backup.",
                         modifier = mod,
                     ) {
                         AnimatedContent(
@@ -200,6 +241,66 @@ fun BackupSecurityScreen(
                                 )
                             } else {
                                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    Row(
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(CircleShape)
+                                            .background(colors.surfaceSubtle)
+                                            .padding(4.dp),
+                                    ) {
+                                        val isMerge = importMode == ImportMode.MERGE
+                                        Box(
+                                            contentAlignment = Alignment.Center,
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .height(36.dp)
+                                                .clip(CircleShape)
+                                                .background(
+                                                    if (isMerge) colors.surface else colors.surfaceSubtle,
+                                                )
+                                                .clickable { importMode = ImportMode.MERGE },
+                                        ) {
+                                            Text(
+                                                text = "Merge",
+                                                color = if (isMerge) colors.ink else colors.inkMuted,
+                                                fontSize = 13.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                            )
+                                        }
+                                        val isReplace = importMode == ImportMode.REPLACE
+                                        Box(
+                                            contentAlignment = Alignment.Center,
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .height(36.dp)
+                                                .clip(CircleShape)
+                                                .background(
+                                                    if (isReplace) colors.dangerSoft else colors.surfaceSubtle,
+                                                )
+                                                .clickable { importMode = ImportMode.REPLACE },
+                                        ) {
+                                            Text(
+                                                text = "Replace",
+                                                color = if (isReplace) colors.danger else colors.inkMuted,
+                                                fontSize = 13.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                            )
+                                        }
+                                    }
+
+                                    Text(
+                                        text = if (importMode == ImportMode.MERGE) {
+                                            "Adds missing entries and keeps your current seeds, PIN, and policy."
+                                        } else {
+                                            "Overwrites your current seeds, PIN, and policy with this backup."
+                                        },
+                                        color = colors.inkMuted,
+                                        fontSize = 11.sp,
+                                        lineHeight = 16.sp,
+                                        modifier = Modifier.padding(horizontal = 4.dp),
+                                    )
+
                                     NumericPinField(
                                         value = backupPin,
                                         onValueChange = { backupPin = it },
@@ -214,35 +315,55 @@ fun BackupSecurityScreen(
                                             onClick = {
                                                 pendingBackup = null
                                                 backupPin = ""
+                                                importMode = ImportMode.MERGE
+                                                confirmReplace = false
                                             },
                                             height = 40.dp,
                                             modifier = Modifier.weight(1f),
                                         )
-                                        PrimaryPillButton(
-                                            label = "Restore",
-                                            onClick = {
-                                                val backup = pendingBackup ?: return@PrimaryPillButton
-                                                errorMessage = null
-                                                if (!VaultCrypto.isValidNumericPin(backupPin)) {
-                                                    errorMessage =
-                                                        "Backup PIN must contain only numbers (${VaultCrypto.PIN_MIN_LENGTH}–${VaultCrypto.PIN_MAX_LENGTH} digits)."
-                                                    return@PrimaryPillButton
-                                                }
-                                                scope.launch {
-                                                    onImportEnvelope(backup, backupPin).onSuccess {
-                                                        pendingBackup = null
-                                                        backupPin = ""
-                                                        statusMessage = "Encrypted backup restored."
-                                                    }.onFailure { err ->
-                                                        errorMessage =
-                                                            err.message ?: "Backup PIN verification failed."
-                                                    }
-                                                }
-                                            },
-                                            isBusy = isProcessing,
-                                            height = 40.dp,
-                                            modifier = Modifier.weight(1f),
-                                        )
+                                        val submitAction: () -> Unit = {
+                                            errorMessage = null
+                                            if (!VaultCrypto.isValidNumericPin(backupPin)) {
+                                                errorMessage =
+                                                    "Backup PIN must contain only numbers (${VaultCrypto.PIN_MIN_LENGTH}–${VaultCrypto.PIN_MAX_LENGTH} digits)."
+                                            } else if (importMode == ImportMode.REPLACE) {
+                                                confirmReplace = true
+                                            } else {
+                                                executeImport(ImportMode.MERGE)
+                                            }
+                                        }
+                                        if (importMode == ImportMode.REPLACE) {
+                                            val replaceInteraction = remember { MutableInteractionSource() }
+                                            Button(
+                                                onClick = submitAction,
+                                                enabled = !isProcessing,
+                                                interactionSource = replaceInteraction,
+                                                shape = CircleShape,
+                                                colors = ButtonDefaults.buttonColors(
+                                                    containerColor = colors.dangerSoft,
+                                                    contentColor = colors.danger,
+                                                ),
+                                                contentPadding = PaddingValues(horizontal = 16.dp),
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .height(40.dp)
+                                                    .pressScale(replaceInteraction),
+                                            ) {
+                                                Text(
+                                                    text = "Replace",
+                                                    fontSize = 14.sp,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                )
+                                            }
+                                        } else {
+                                            PrimaryPillButton(
+                                                label = "Merge",
+                                                onClick = submitAction,
+                                                isBusy = isProcessing,
+                                                height = 40.dp,
+                                                modifier = Modifier.weight(1f),
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -302,7 +423,7 @@ fun BackupSecurityScreen(
                                         currentPin = ""
                                         newPin = ""
                                         confirmNewPin = ""
-                                        statusMessage = "Master PIN updated and vault re-encrypted."
+                                        statusMessage = "Master PIN updated."
                                     }.onFailure { err ->
                                         errorMessage = err.message ?: "Current PIN is incorrect."
                                     }
@@ -346,7 +467,7 @@ fun BackupSecurityScreen(
                                         autoLockMinutes = autoLockMinutes,
                                     ),
                                 )
-                                statusMessage = "Vault security policy updated."
+                                statusMessage = "Policy updated."
                             },
                             enabled = !isProcessing,
                             modifier = Modifier.fillMaxWidth(),
@@ -479,10 +600,24 @@ fun BackupSecurityScreen(
     }
 
     KeyVaultConfirmDialog(
+        open = confirmReplace,
+        title = "Replace Vault",
+        description = if (currentSeedCount > 0) {
+            "Overwrite $currentSeedCount ${if (currentSeedCount == 1) "seed" else "seeds"}, PIN, and policy?"
+        } else {
+            "Overwrite current vault, PIN, and policy?"
+        },
+        confirmLabel = "Replace",
+        isBusy = isProcessing,
+        onCancel = { confirmReplace = false },
+        onConfirm = { executeImport(ImportMode.REPLACE) },
+    )
+
+    KeyVaultConfirmDialog(
         open = confirmWipe,
         title = "Delete Vault",
-        description = "Permanently wipe this vault unless you have a .ksv backup?",
-        confirmLabel = "Confirm Wipe",
+        description = "Permanently delete this vault unless you have a .ksv backup?",
+        confirmLabel = "Delete",
         isBusy = isProcessing,
         onCancel = { confirmWipe = false },
         onConfirm = {
@@ -579,8 +714,8 @@ private fun FloatingAlertToast(
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
         ) {
             Icon(
                 imageVector = if (isError) Icons.Outlined.WarningAmber else Icons.Outlined.CheckCircle,
@@ -591,8 +726,8 @@ private fun FloatingAlertToast(
             Text(
                 text = message,
                 color = if (isError) colors.danger else colors.ink,
-                fontSize = 12.sp,
-                lineHeight = 18.sp,
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
                 fontWeight = if (isError) FontWeight.SemiBold else FontWeight.Medium,
                 modifier = Modifier.weight(1f),
             )

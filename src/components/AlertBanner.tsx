@@ -34,16 +34,16 @@ export const DismissibleBanner: React.FC<DismissibleBannerProps> = ({
     <div className="fixed bottom-6 inset-x-4 z-50 flex justify-center pointer-events-none">
       <div
         role={isError ? 'alert' : 'status'}
-        className="pointer-events-auto w-full max-w-md flex items-center justify-between gap-3 rounded-[14px] border border-border-hairline bg-surface px-4 py-3 text-xs shadow-md animate-modal-panel"
+        className="pointer-events-auto w-full max-w-md flex items-center justify-between gap-2.5 rounded-[14px] border border-border-hairline bg-surface px-3 py-2 text-[14px] shadow-md animate-modal-panel"
       >
-        <div className="flex items-start gap-2.5 min-w-0">
+        <div className="flex items-center gap-2 min-w-0">
           {isError ? (
-            <AlertTriangle className="w-4 h-4 text-danger shrink-0 mt-0.5" />
+            <AlertTriangle className="w-4 h-4 text-danger shrink-0" />
           ) : (
-            <CheckCircle2 className="w-4 h-4 text-accent-ink shrink-0 mt-0.5" />
+            <CheckCircle2 className="w-4 h-4 text-accent-ink shrink-0" />
           )}
           <span
-            className={`leading-relaxed ${
+            className={`leading-snug ${
               isError ? 'font-semibold text-danger' : 'font-medium text-ink'
             }`}
           >

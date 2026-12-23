@@ -42,13 +42,11 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.LightMode
-import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material.icons.outlined.WarningAmber
@@ -57,7 +55,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TooltipBox
@@ -74,16 +71,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
@@ -140,33 +130,19 @@ fun Modifier.pressScale(
 @Composable
 fun VaultBrandLogo(
     fontSizeSp: Int = 19,
-    showIcon: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalKeyVaultColors.current
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(if (showIcon) 10.dp else 0.dp),
+    Text(
+        text = "keyVault",
+        color = colors.ink,
+        fontSize = fontSizeSp.sp,
+        fontWeight = FontWeight.SemiBold,
+        letterSpacing = (fontSizeSp * -0.02f).sp,
+        maxLines = 1,
+        softWrap = false,
         modifier = modifier,
-    ) {
-        if (showIcon) {
-            Icon(
-                imageVector = Icons.Outlined.Shield,
-                contentDescription = null,
-                tint = colors.accent,
-                modifier = Modifier.size(20.dp),
-            )
-        }
-        Text(
-            text = "keyVault",
-            color = colors.ink,
-            fontSize = fontSizeSp.sp,
-            fontWeight = FontWeight.SemiBold,
-            letterSpacing = (fontSizeSp * -0.02f).sp,
-            maxLines = 1,
-            softWrap = false,
-        )
-    }
+    )
 }
 
 @Composable
@@ -576,6 +552,7 @@ fun SecondaryPillButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     height: Dp = 44.dp,
+    fontSize: TextUnit = 14.sp,
 ) {
     val colors = LocalKeyVaultColors.current
     val interactionSource = remember { MutableInteractionSource() }
@@ -598,7 +575,7 @@ fun SecondaryPillButton(
     ) {
         Text(
             text = label,
-            fontSize = 14.sp,
+            fontSize = fontSize,
             fontWeight = FontWeight.SemiBold,
         )
     }
@@ -818,22 +795,22 @@ fun KeyVaultConfirmDialog(
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(
-                verticalArrangement = Arrangement.spacedBy(20.dp),
-                modifier = Modifier.padding(24.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+                modifier = Modifier.padding(16.dp),
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
                         text = title,
                         color = colors.ink,
-                        fontSize = 17.sp,
-                        lineHeight = 23.5.sp,
+                        fontSize = 18.sp,
+                        lineHeight = 24.sp,
                         fontWeight = FontWeight.SemiBold,
                         letterSpacing = (-0.37).sp,
                     )
                     Text(
                         text = description,
                         color = colors.inkMuted,
-                        fontSize = 14.sp,
+                        fontSize = 15.sp,
                         lineHeight = 21.sp,
                     )
                 }
@@ -848,6 +825,7 @@ fun KeyVaultConfirmDialog(
                         onClick = onCancel,
                         enabled = !isBusy,
                         height = 40.dp,
+                        fontSize = 15.sp,
                         modifier = Modifier.weight(1f),
                     )
                     Button(
@@ -874,7 +852,7 @@ fun KeyVaultConfirmDialog(
                         } else {
                             Text(
                                 text = confirmLabel,
-                                fontSize = 14.sp,
+                                fontSize = 15.sp,
                                 fontWeight = FontWeight.SemiBold,
                             )
                         }
@@ -983,23 +961,20 @@ fun KeyVaultTooltip(
             spacingBetweenTooltipAndAnchor = 8.dp,
         ),
         tooltip = {
-            PlainTooltip(
+            Surface(
                 shape = tooltipShape,
-                containerColor = if (isDark) colors.surfaceSubtle else colors.ink,
+                color = if (isDark) colors.surfaceSubtle else colors.ink,
                 contentColor = if (isDark) colors.ink else Color.White,
                 shadowElevation = if (isDark) 8.dp else 6.dp,
-                modifier = if (isDark) {
-                    Modifier.border(1.dp, colors.borderHairline, tooltipShape)
-                } else {
-                    Modifier
-                },
+                border = if (isDark) BorderStroke(1.dp, colors.borderHairline) else null,
             ) {
                 Text(
                     text = text,
-                    fontSize = 12.sp,
+                    fontSize = 13.sp,
                     fontWeight = FontWeight.Medium,
-                    lineHeight = 14.sp,
+                    lineHeight = 16.sp,
                     letterSpacing = (-0.07).sp,
+                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
                 )
             }
         },
@@ -1007,202 +982,6 @@ fun KeyVaultTooltip(
         modifier = modifier,
         content = content,
     )
-}
-
-private fun Modifier.liquidGlassCapsule(isDark: Boolean): Modifier {
-    val glassBase = if (isDark) {
-        Brush.linearGradient(
-            colorStops = arrayOf(
-                0.0f to Color.White.copy(alpha = 0.16f),
-                0.48f to Color(0xFF1C1F26).copy(alpha = 0.42f),
-                1.0f to Color.White.copy(alpha = 0.10f),
-            ),
-        )
-    } else {
-        Brush.linearGradient(
-            colorStops = arrayOf(
-                0.0f to Color.White.copy(alpha = 0.72f),
-                0.46f to Color(0xFFF1F5FA).copy(alpha = 0.34f),
-                1.0f to Color.White.copy(alpha = 0.56f),
-            ),
-        )
-    }
-
-    val topGlossColors = if (isDark) {
-        listOf(Color.White.copy(alpha = 0.24f), Color.White.copy(alpha = 0.03f), Color.Transparent)
-    } else {
-        listOf(Color.White.copy(alpha = 0.85f), Color.White.copy(alpha = 0.16f), Color.Transparent)
-    }
-
-    val meniscusColors = if (isDark) {
-        arrayOf(
-            0.0f to Color.White.copy(alpha = 0.56f),
-            0.28f to Color.White.copy(alpha = 0.16f),
-            0.54f to Color.White.copy(alpha = 0.04f),
-            0.82f to Color.White.copy(alpha = 0.22f),
-            1.0f to Color.White.copy(alpha = 0.44f),
-        )
-    } else {
-        arrayOf(
-            0.0f to Color.White.copy(alpha = 0.98f),
-            0.28f to Color.White.copy(alpha = 0.38f),
-            0.54f to Color(0xFF04111D).copy(alpha = 0.07f),
-            0.82f to Color.White.copy(alpha = 0.62f),
-            1.0f to Color.White.copy(alpha = 0.92f),
-        )
-    }
-
-    return this
-        .shadow(
-            elevation = if (isDark) 14.dp else 12.dp,
-            shape = CircleShape,
-            clip = false,
-            ambientColor = if (isDark) Color.Black else Color(0xFF04111D).copy(alpha = 0.22f),
-            spotColor = if (isDark) Color.Black else Color(0xFF04111D).copy(alpha = 0.16f),
-        )
-        .clip(CircleShape)
-        .background(brush = glassBase, shape = CircleShape)
-        .drawWithContent {
-            val radiusPx = size.height / 2f
-            val corner = CornerRadius(radiusPx, radiusPx)
-            val strokePx = 1.25.dp.toPx()
-
-            // Top convex specular sheen
-            drawRoundRect(
-                brush = Brush.verticalGradient(
-                    colors = topGlossColors,
-                    startY = 0f,
-                    endY = size.height * 0.68f,
-                ),
-                cornerRadius = corner,
-            )
-
-            // Bottom subtle inner refraction depth
-            drawRoundRect(
-                brush = Brush.verticalGradient(
-                    colors = listOf(
-                        Color.Transparent,
-                        Color(0xFF0F1C30).copy(alpha = if (isDark) 0.24f else 0.07f),
-                    ),
-                    startY = size.height * 0.55f,
-                    endY = size.height,
-                ),
-                cornerRadius = corner,
-            )
-
-            val innerCorner = CornerRadius((size.height - strokePx) / 2f, (size.height - strokePx) / 2f)
-
-            // Crisp specular meniscus rim
-            drawRoundRect(
-                brush = Brush.linearGradient(
-                    colorStops = meniscusColors,
-                    start = Offset.Zero,
-                    end = Offset(size.width, size.height),
-                ),
-                topLeft = Offset(strokePx / 2f, strokePx / 2f),
-                size = Size(size.width - strokePx, size.height - strokePx),
-                cornerRadius = innerCorner,
-                style = Stroke(width = strokePx),
-            )
-
-            drawContent()
-        }
-}
-
-@Composable
-fun FloatingBottomToolbar(
-    seedCount: Int,
-    isSeedsActive: Boolean,
-    onSelectSeeds: () -> Unit,
-    onAddSeed: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val colors = LocalKeyVaultColors.current
-    val isDark = colors.canvas.luminance() < 0.5f
-    val seedsInteraction = remember { MutableInteractionSource() }
-    val addInteraction = remember { MutableInteractionSource() }
-
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        modifier = modifier,
-    ) {
-        KeyVaultTooltip(text = "View seeds") {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier
-                    .height(44.dp)
-                    .pressScale(seedsInteraction)
-                    .liquidGlassCapsule(isDark = isDark)
-                    .clickable(
-                        interactionSource = seedsInteraction,
-                        indication = null,
-                        onClick = onSelectSeeds,
-                    )
-                    .padding(horizontal = 20.dp),
-            ) {
-                Text(
-                    text = "Seeds",
-                    color = if (isSeedsActive) colors.accent else colors.inkMuted,
-                    fontSize = 14.sp,
-                    fontWeight = if (isSeedsActive) FontWeight.SemiBold else FontWeight.Medium,
-                    maxLines = 1,
-                    softWrap = false,
-                )
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .widthIn(min = 20.dp)
-                        .clip(CircleShape)
-                        .background(
-                            when {
-                                isSeedsActive && isDark -> colors.accent.copy(alpha = 0.20f)
-                                isSeedsActive -> colors.accentSoft
-                                else -> colors.surfaceSubtle.copy(alpha = 0.75f)
-                            },
-                        )
-                        .padding(horizontal = 6.dp, vertical = 2.dp),
-                ) {
-                    Text(
-                        text = seedCount.toString(),
-                        color = if (isSeedsActive) colors.accent else colors.inkMuted,
-                        maxLines = 1,
-                        softWrap = false,
-                        style = TextStyle(
-                            fontFamily = JetBrainsMonoFontFamily,
-                            fontSize = 11.sp,
-                            lineHeight = 13.sp,
-                            fontWeight = FontWeight.Medium,
-                            fontFeatureSettings = "tnum",
-                        ),
-                    )
-                }
-            }
-        }
-
-        KeyVaultTooltip(text = "Add Seed") {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(44.dp)
-                    .pressScale(addInteraction)
-                    .liquidGlassCapsule(isDark = isDark)
-                    .clickable(
-                        interactionSource = addInteraction,
-                        indication = null,
-                        onClick = onAddSeed,
-                    ),
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.Add,
-                    contentDescription = "Add Seed",
-                    tint = colors.accent,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-        }
-    }
 }
 
 

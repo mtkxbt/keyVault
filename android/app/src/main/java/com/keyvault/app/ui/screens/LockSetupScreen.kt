@@ -240,13 +240,6 @@ fun LockSetupScreen(
                                                 fontWeight = FontWeight.SemiBold,
                                                 letterSpacing = (-0.37).sp,
                                             )
-                                            Spacer(Modifier.height(4.dp))
-                                            Text(
-                                                text = "Enter the PIN protecting this .ksv backup.",
-                                                color = colors.inkMuted,
-                                                fontSize = 12.sp,
-                                                lineHeight = 18.sp,
-                                            )
                                         }
                                         Spacer(Modifier.width(12.dp))
                                         SecondaryPillButton(
@@ -265,7 +258,7 @@ fun LockSetupScreen(
                                             restorePin = it
                                             localError = null
                                         },
-                                        placeholder = "Backup Master PIN (Numbers Only)",
+                                        placeholder = "Master PIN (4 - 16)",
                                         large = true,
                                     )
 
@@ -274,7 +267,7 @@ fun LockSetupScreen(
                                     }
 
                                     PrimaryPillButton(
-                                        label = "Decrypt and Restore Vault",
+                                        label = "Restore",
                                         onClick = {
                                             val target = pendingRestore ?: return@PrimaryPillButton
                                             localError = null
@@ -548,7 +541,7 @@ fun LockSetupScreen(
     KeyVaultConfirmDialog(
         open = showWipeConfirm,
         title = "Reset Vault",
-        description = "Permanently delete all vault data unless you have a .ksv backup.",
+        description = "Permanently delete this vault unless you have a .ksv backup?",
         confirmLabel = "Reset",
         isBusy = isProcessing,
         onCancel = { showWipeConfirm = false },

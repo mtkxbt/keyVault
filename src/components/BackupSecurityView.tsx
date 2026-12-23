@@ -6,7 +6,12 @@ import {
   isValidNumericPin,
 } from '../crypto/vaultCrypto';
 import {parseVaultEnvelopeFile} from '../storage/vaultStorage';
-import type {SealedVaultEnvelope, SecuritySettings} from '../types/vault';
+import type {
+  ImportMode,
+  ImportVaultResult,
+  SealedVaultEnvelope,
+  SecuritySettings,
+} from '../types/vault';
 import {AUTO_LOCK_OPTIONS, MAX_ATTEMPTS_OPTIONS} from '../constants/vaultOptions';
 import {DismissibleBanner} from './AlertBanner';
 import {ConfirmDialog} from './ConfirmDialog';
@@ -15,10 +20,15 @@ import {NumericPinInput} from './NumericPinInput';
 
 interface BackupSecurityViewProps {
   envelope: SealedVaultEnvelope;
+  seedCount: number;
   isProcessing: boolean;
   onRotatePin: (currentPin: string, newPin: string) => Promise<void>;
   onUpdateSettings: (settings: SecuritySettings) => Promise<void>;
-  onImportEnvelope: (envelope: SealedVaultEnvelope, pin: string) => Promise<void>;
+  onImportEnvelope: (
+    envelope: SealedVaultEnvelope,
+    pin: string,
+    mode: ImportMode,
+  ) => Promise<ImportVaultResult>;
   onWipeVault: () => Promise<void>;
 }
 
@@ -36,6 +46,7 @@ const SectionHeader: React.FC<{title: string; description: string}> = ({
 
 export const BackupSecurityView: React.FC<BackupSecurityViewProps> = ({
   envelope,
+  seedCount,
   isProcessing,
   onRotatePin,
   onUpdateSettings,
@@ -63,6 +74,8 @@ export const BackupSecurityView: React.FC<BackupSecurityViewProps> = ({
     null,
   );
   const [backupPin, setBackupPin] = useState('');
+  const [importMode, setImportMode] = useState<ImportMode>('merge');
+  const [confirmReplace, setConfirmReplace] = useState(false);
 
   // Rotate PIN state
   const [currentPin, setCurrentPin] = useState('');
@@ -92,7 +105,7 @@ export const BackupSecurityView: React.FC<BackupSecurityViewProps> = ({
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
-    setStatusMessage('Encrypted .ksv backup downloaded.');
+    setStatusMessage('Backup downloaded.');
   };
 
   const handleSelectBackupFile = async (
@@ -110,8 +123,39 @@ export const BackupSecurityView: React.FC<BackupSecurityViewProps> = ({
       }
       setPendingBackup(parsed);
       setBackupPin('');
+      setImportMode('merge');
+      setConfirmReplace(false);
     } finally {
       if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
+
+  const executeImport = async (mode: ImportMode) => {
+    if (!pendingBackup) return;
+    setErrorMessage(null);
+    try {
+      const result = await onImportEnvelope(pendingBackup, backupPin, mode);
+      setPendingBackup(null);
+      setBackupPin('');
+      setConfirmReplace(false);
+      if (result.mode === 'merge') {
+        if (result.addedCount === 0) {
+          setStatusMessage('No new entries found.');
+        } else {
+          const addedLabel =
+            result.addedCount === 1 ? '1 seed' : `${result.addedCount} seeds`;
+          const skippedSuffix =
+            result.skippedCount > 0 ? ` (${result.skippedCount} skipped)` : '';
+          setStatusMessage(`Merged ${addedLabel}${skippedSuffix}.`);
+        }
+      } else {
+        setStatusMessage('Vault replaced.');
+      }
+    } catch (err) {
+      setConfirmReplace(false);
+      setErrorMessage(
+        err instanceof Error ? err.message : 'Backup PIN verification failed.',
+      );
     }
   };
 
@@ -125,16 +169,11 @@ export const BackupSecurityView: React.FC<BackupSecurityViewProps> = ({
       );
       return;
     }
-    try {
-      await onImportEnvelope(pendingBackup, backupPin);
-      setPendingBackup(null);
-      setBackupPin('');
-      setStatusMessage('Encrypted backup restored.');
-    } catch (err) {
-      setErrorMessage(
-        err instanceof Error ? err.message : 'Backup PIN verification failed.',
-      );
+    if (importMode === 'replace') {
+      setConfirmReplace(true);
+      return;
     }
+    await executeImport('merge');
   };
 
   const handleRotateSubmit = async (e: React.FormEvent) => {
@@ -162,7 +201,7 @@ export const BackupSecurityView: React.FC<BackupSecurityViewProps> = ({
       setCurrentPin('');
       setNewPin('');
       setConfirmNewPin('');
-      setStatusMessage('Master PIN updated and vault re-encrypted.');
+      setStatusMessage('Master PIN updated.');
     } catch (err) {
       setErrorMessage(
         err instanceof Error ? err.message : 'Current PIN is incorrect.',
@@ -174,7 +213,7 @@ export const BackupSecurityView: React.FC<BackupSecurityViewProps> = ({
     setErrorMessage(null);
     setStatusMessage(null);
     await onUpdateSettings({autoLockMinutes, maxAttempts});
-    setStatusMessage('Vault security policy updated.');
+    setStatusMessage('Policy updated.');
   };
 
   return (
@@ -208,7 +247,7 @@ export const BackupSecurityView: React.FC<BackupSecurityViewProps> = ({
           <section className="rounded-[18px] border border-border-hairline bg-surface p-6 space-y-4">
             <SectionHeader
               title="Import"
-              description="Restore entries from an encrypted .ksv backup using its numeric PIN."
+              description="Merge missing entries or replace your vault from an encrypted .ksv backup."
             />
 
             <input
@@ -233,6 +272,45 @@ export const BackupSecurityView: React.FC<BackupSecurityViewProps> = ({
                 autoComplete="off"
                 className="space-y-3 animate-view-enter"
               >
+                <div
+                  role="radiogroup"
+                  aria-label="Import mode"
+                  className="grid grid-cols-2 gap-1 rounded-full bg-surface-subtle p-1"
+                >
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={importMode === 'merge'}
+                    onClick={() => setImportMode('merge')}
+                    className={`h-9 rounded-full text-[13px] font-semibold transition-colors ${
+                      importMode === 'merge'
+                        ? 'bg-surface text-ink shadow-[0_1px_2px_rgba(4,17,29,0.08)]'
+                        : 'text-ink-muted hover:text-ink'
+                    }`}
+                  >
+                    Merge
+                  </button>
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={importMode === 'replace'}
+                    onClick={() => setImportMode('replace')}
+                    className={`h-9 rounded-full text-[13px] font-semibold transition-colors ${
+                      importMode === 'replace'
+                        ? 'bg-danger-soft text-danger'
+                        : 'text-ink-muted hover:text-ink'
+                    }`}
+                  >
+                    Replace
+                  </button>
+                </div>
+
+                <p className="text-[11px] leading-relaxed text-ink-muted px-1">
+                  {importMode === 'merge'
+                    ? 'Adds missing entries and keeps your current seeds, PIN, and policy.'
+                    : 'Overwrites your current seeds, PIN, and policy with this backup.'}
+                </p>
+
                 <NumericPinInput
                   value={backupPin}
                   onChange={setBackupPin}
@@ -242,7 +320,12 @@ export const BackupSecurityView: React.FC<BackupSecurityViewProps> = ({
                 <div className="grid grid-cols-2 gap-2.5">
                   <button
                     type="button"
-                    onClick={() => setPendingBackup(null)}
+                    onClick={() => {
+                      setPendingBackup(null);
+                      setBackupPin('');
+                      setImportMode('merge');
+                      setConfirmReplace(false);
+                    }}
                     className="min-h-[40px] px-4 rounded-full border border-border-hairline bg-surface text-[14px] font-semibold text-ink-secondary hover:bg-surface-subtle transition-colors active:scale-95"
                   >
                     Cancel
@@ -250,13 +333,23 @@ export const BackupSecurityView: React.FC<BackupSecurityViewProps> = ({
                   <button
                     type="submit"
                     disabled={isProcessing}
-                    aria-label={isProcessing ? 'Restoring backup' : undefined}
-                    className="min-h-[40px] inline-flex items-center justify-center rounded-full border border-primary-border bg-primary hover:bg-primary-hover px-4 text-[14px] font-semibold text-on-primary disabled:opacity-60 transition-colors active:scale-95"
+                    aria-label={
+                      isProcessing
+                        ? importMode === 'merge'
+                          ? 'Merging backup'
+                          : 'Replacing vault'
+                        : undefined
+                    }
+                    className={`min-h-[40px] inline-flex items-center justify-center rounded-full px-4 text-[14px] font-semibold disabled:opacity-60 transition-colors active:scale-95 ${
+                      importMode === 'replace'
+                        ? 'bg-danger-soft text-danger hover:opacity-90'
+                        : 'border border-primary-border bg-primary hover:bg-primary-hover text-on-primary'
+                    }`}
                   >
                     {isProcessing ? (
                       <Loader2 className="w-4 h-4 animate-spin" />
                     ) : (
-                      <span>Restore</span>
+                      <span>{importMode === 'merge' ? 'Merge' : 'Replace'}</span>
                     )}
                   </button>
                 </div>
@@ -389,10 +482,26 @@ export const BackupSecurityView: React.FC<BackupSecurityViewProps> = ({
       </section>
 
       <ConfirmDialog
+        open={confirmReplace}
+        title="Replace Vault"
+        description={
+          seedCount > 0
+            ? `Overwrite ${seedCount} ${seedCount === 1 ? 'seed' : 'seeds'}, PIN, and policy?`
+            : 'Overwrite current vault, PIN, and policy?'
+        }
+        confirmLabel="Replace"
+        isBusy={isProcessing}
+        onCancel={() => setConfirmReplace(false)}
+        onConfirm={async () => {
+          await executeImport('replace');
+        }}
+      />
+
+      <ConfirmDialog
         open={confirmWipe}
         title="Delete Vault"
-        description="Permanently wipe this vault unless you have a .ksv backup?"
-        confirmLabel="Confirm Wipe"
+        description="Permanently delete this vault unless you have a .ksv backup?"
+        confirmLabel="Delete"
         isBusy={isProcessing}
         onCancel={() => setConfirmWipe(false)}
         onConfirm={async () => {

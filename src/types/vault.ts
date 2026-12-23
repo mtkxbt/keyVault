@@ -65,11 +65,9 @@ export interface SecurityState {
 export interface SealedVaultEnvelope {
   version: 1;
   kdf: {
-    algorithm: 'PBKDF2' | 'Argon2id';
-    hash: 'SHA-256' | 'BLAKE2b-512';
+    algorithm: 'PBKDF2';
+    hash: 'SHA-256';
     iterations: number;
-    memoryKiB?: number;
-    parallelism?: number;
     saltBase64: string;
   };
   cipher: {
@@ -78,4 +76,13 @@ export interface SealedVaultEnvelope {
     ciphertextBase64: string;
   };
   securityState: SecurityState;
+}
+
+export type ImportMode = 'merge' | 'replace';
+
+export interface ImportVaultResult {
+  mode: ImportMode;
+  addedCount: number;
+  skippedCount: number;
+  totalCount: number;
 }

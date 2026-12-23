@@ -3,16 +3,10 @@ import type {
   SecuritySettings,
   VaultSecret,
 } from '../types/vault';
-import {argon2idAsync} from '@noble/hashes/argon2.js';
 
 const PBKDF2_ITERATIONS = 310_000;
-const ARGON2_ITERATIONS = 2;
-const ARGON2_MEMORY_KIB = 19_456;
-const ARGON2_PARALLELISM = 1;
 const SALT_BYTES = 16;
 const IV_BYTES = 12;
-const MAX_PBKDF2_ITERATIONS = 2_000_000;
-const MAX_ARGON2_MEMORY_KIB = 65_536;
 
 export const PIN_MIN_LENGTH = 4;
 export const PIN_MAX_LENGTH = 16;
@@ -80,58 +74,6 @@ export async function deriveVaultKey(
   );
 }
 
-async function deriveArgon2VaultKey(
-  pin: string,
-  salt: Uint8Array<ArrayBuffer>,
-  iterations = ARGON2_ITERATIONS,
-  memoryKiB = ARGON2_MEMORY_KIB,
-  parallelism = ARGON2_PARALLELISM,
-): Promise<CryptoKey> {
-  const rawKey = await argon2idAsync(new TextEncoder().encode(pin), salt, {
-    t: iterations,
-    m: memoryKiB,
-    p: parallelism,
-    dkLen: 32,
-  });
-  try {
-    return await window.crypto.subtle.importKey(
-      'raw',
-      rawKey,
-      {name: 'AES-GCM'},
-      false,
-      ['encrypt', 'decrypt'],
-    );
-  } finally {
-    rawKey.fill(0);
-  }
-}
-
-function isValidArgon2Parameters(
-  envelope: SealedVaultEnvelope,
-): boolean {
-  const {iterations, memoryKiB, parallelism, hash} = envelope.kdf;
-  return (
-    hash === 'BLAKE2b-512' &&
-    Number.isInteger(iterations) &&
-    iterations >= ARGON2_ITERATIONS &&
-    iterations <= 4 &&
-    Number.isInteger(memoryKiB) &&
-    memoryKiB! >= ARGON2_MEMORY_KIB &&
-    memoryKiB! <= MAX_ARGON2_MEMORY_KIB &&
-    parallelism === ARGON2_PARALLELISM
-  );
-}
-
-function isValidPbkdf2Parameters(envelope: SealedVaultEnvelope): boolean {
-  const {iterations, hash} = envelope.kdf;
-  return (
-    hash === 'SHA-256' &&
-    Number.isInteger(iterations) &&
-    iterations >= PBKDF2_ITERATIONS &&
-    iterations <= MAX_PBKDF2_ITERATIONS
-  );
-}
-
 async function encryptSecrets(
   key: CryptoKey,
   secrets: VaultSecret[],
@@ -161,17 +103,15 @@ export async function createVaultEnvelope(
     throw new Error('Master PIN must contain 4 to 16 numeric digits only.');
   }
   const salt = randomBytes(SALT_BYTES);
-  const key = await deriveArgon2VaultKey(pin, salt);
+  const key = await deriveVaultKey(pin, salt, PBKDF2_ITERATIONS);
   const cipherPayload = await encryptSecrets(key, secrets);
 
   const envelope: SealedVaultEnvelope = {
     version: 1,
     kdf: {
-      algorithm: 'Argon2id',
-      hash: 'BLAKE2b-512',
-      iterations: ARGON2_ITERATIONS,
-      memoryKiB: ARGON2_MEMORY_KIB,
-      parallelism: ARGON2_PARALLELISM,
+      algorithm: 'PBKDF2',
+      hash: 'SHA-256',
+      iterations: PBKDF2_ITERATIONS,
       saltBase64: toBase64(salt),
     },
     cipher: {
@@ -195,31 +135,15 @@ export async function unlockVaultEnvelope(
   envelope: SealedVaultEnvelope,
 ): Promise<{secrets: VaultSecret[]; key: CryptoKey}> {
   const iterations = envelope.kdf.iterations;
+  if (!Number.isInteger(iterations) || iterations < 1 || iterations > 2_000_000) {
+    throw new Error('Invalid KDF iteration count.');
+  }
 
   const salt = fromBase64(envelope.kdf.saltBase64);
   const iv = fromBase64(envelope.cipher.ivBase64);
   const ciphertext = fromBase64(envelope.cipher.ciphertextBase64);
-  if (salt.length !== SALT_BYTES || iv.length !== IV_BYTES || ciphertext.length < 16) {
-    throw new Error('Invalid encrypted vault parameters.');
-  }
 
-  let key: CryptoKey;
-  if (envelope.kdf.algorithm === 'Argon2id') {
-    if (!isValidArgon2Parameters(envelope)) {
-      throw new Error('Invalid Argon2id parameters.');
-    }
-    key = await deriveArgon2VaultKey(
-      pin,
-      salt,
-      iterations,
-      envelope.kdf.memoryKiB!,
-      envelope.kdf.parallelism!,
-    );
-  } else if (envelope.kdf.algorithm === 'PBKDF2' && isValidPbkdf2Parameters(envelope)) {
-    key = await deriveVaultKey(pin, salt, iterations);
-  } else {
-    throw new Error('Invalid KDF parameters.');
-  }
+  const key = await deriveVaultKey(pin, salt, iterations);
 
   const decryptedBuffer = await window.crypto.subtle.decrypt(
     {name: 'AES-GCM', iv},

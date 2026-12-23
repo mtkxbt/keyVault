@@ -133,7 +133,7 @@ export const Tooltip: React.FC<TooltipProps> = ({
           role="tooltip"
           className={`pointer-events-none absolute z-50 ${POSITION_CLASSES[side]} ${ALIGN_CLASSES[align]} animate-tooltip-in`}
         >
-          <span className="relative inline-flex items-center rounded-[8px] border border-transparent bg-ink px-2.5 py-1.5 text-[12px] font-medium leading-none tracking-[-0.006em] text-white shadow-[0_6px_18px_rgba(4,17,29,0.18)] whitespace-nowrap dark:border-border-hairline dark:bg-surface-subtle dark:text-ink dark:shadow-[0_8px_22px_rgba(0,0,0,0.45)]">
+          <span className="relative inline-flex items-center rounded-[8px] border border-transparent bg-ink px-2 py-1 text-[13px] font-medium leading-none tracking-[-0.006em] text-white shadow-[0_6px_18px_rgba(4,17,29,0.18)] whitespace-nowrap dark:border-border-hairline dark:bg-surface-subtle dark:text-ink dark:shadow-[0_8px_22px_rgba(0,0,0,0.45)]">
             <span
               aria-hidden="true"
               className={`absolute h-[7px] w-[7px] rotate-45 border-transparent bg-ink dark:border-border-hairline dark:bg-surface-subtle ${ARROW_POS_CLASSES[side][align]}`}

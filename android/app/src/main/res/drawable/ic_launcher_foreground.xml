@@ -10,19 +10,18 @@
         android:translateX="81.92"
         android:translateY="81.92">
         <path
-            android:fillColor="#FFFFFF"
-            android:strokeColor="#0086FF"
-            android:strokeWidth="18"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="24"
             android:strokeLineJoin="round"
-            android:pathData="M256,92L388,144V248C388,334 331.4,409.4 256,432C180.6,409.4 124,334 124,248V144L256,92Z" />
+            android:pathData="M256,96L384,146V248C384,332 329,406 256,428C183,406 128,332 128,248V146L256,96Z" />
         <path
-            android:strokeColor="#04111D"
-            android:strokeWidth="18"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="24"
             android:pathData="M256,198A34,34 0 1,1 255.9,198Z" />
         <path
-            android:strokeColor="#0086FF"
-            android:strokeWidth="18"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="24"
             android:strokeLineCap="round"
-            android:pathData="M256,266V334M256,306H284" />
+            android:pathData="M256,266V334M256,306H286" />
     </group>
 </vector>

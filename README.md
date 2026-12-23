@@ -144,19 +144,41 @@ The `android/` folder contains the native **Kotlin + Jetpack Compose** Android a
    ```
    *(Set `ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD` to sign with your release keystore.)*
 
-### Automated GitHub Release APK
-The workflow at `.github/workflows/android-release.yml` automatically builds, signs, and publishes an installable `keyVault-<version>.apk` to **GitHub Releases**:
+### Automated GitHub Releases (Android APK & Ubuntu `.deb`)
+The unified workflow at `.github/workflows/release.yml` automatically builds both the signed Android APK (`keyVault-<version>.apk`) and the Ubuntu Linux desktop package (`keyVault-<version>-amd64.deb`) in parallel, then publishes them together under the same **GitHub Release** tag:
 
 - **Trigger by tag push:**
   ```bash
   git tag v1.0.0
   git push origin v1.0.0
   ```
-- **Trigger manually:** Go to **Actions → Android APK Release → Run workflow** and optionally enter a release tag (otherwise it auto-numbers as `v1.0.<run_number>`).
-- **Persistent signing secrets (recommended):** To allow seamless in-place APK updates on Android without uninstalling, add these four repository secrets under **Settings → Secrets and variables → Actions**:
+- **Trigger manually:** Go to **Actions → Release Android APK & Ubuntu .deb → Run workflow** and optionally enter a release tag (otherwise it auto-numbers as `v1.0.<run_number>`).
+- **Persistent Android signing secrets (recommended):** To allow seamless in-place APK updates on Android without uninstalling, add these four repository secrets under **Settings → Secrets and variables → Actions**:
   - `ANDROID_KEYSTORE_BASE64` — base64-encoded `.jks` / `.keystore` file
   - `ANDROID_KEYSTORE_PASSWORD` — keystore password
   - `ANDROID_KEY_ALIAS` — signing key alias
   - `ANDROID_KEY_PASSWORD` — signing key password
 
 If `ANDROID_KEYSTORE_BASE64` is not configured, the workflow generates a random ephemeral release keystore password in CI so the published APK is still signed and installable without storing any hardcoded passwords in the repository.
+
+---
+
+## Ubuntu Linux Desktop App (Tauri v2)
+
+The `src-tauri/` folder wraps the shared web app in a lightweight **Tauri v2** native desktop shell (`com.keyvault.desktop`) built with zero network or filesystem plugins:
+
+- **Strict offline security:** Enforces a locked-down Content Security Policy (`connect-src 'none'`, `script-src 'self'`, `object-src 'none'`, `frame-ancestors 'none'`) with all fonts bundled locally.
+- **Native system chrome:** Uses a single standard Ubuntu window title bar with centered default sizing (`1120 × 760`, minimum `360 × 560`).
+- **Ubuntu 22.04 & 24.04 compatibility:** Built on Ubuntu 22.04 LTS against WebKitGTK 4.1 so the resulting `.deb` runs on both Ubuntu 22.04 LTS and Ubuntu 24.04 LTS.
+
+### Install the `.deb` Package on Ubuntu
+```bash
+sudo apt install ./keyVault-<version>-amd64.deb
+```
+
+### Build Locally on Ubuntu
+Install the Tauri v2 system dependencies (`libwebkit2gtk-4.1-dev`, `build-essential`, `curl`, `wget`, `file`, `libxdo-dev`, `libssl-dev`, `libayatana-appindicator3-dev`, `librsvg2-dev`, `patchelf`), Rust stable, and Node.js 22, then run:
+```bash
+npm install
+npx @tauri-apps/cli@^2 build --bundles deb
+```

@@ -490,7 +490,7 @@ fun SecretInspectorModal(
     KeyVaultConfirmDialog(
         open = confirmDelete,
         title = "Delete Secret",
-        description = "Permanently delete \"${secret.title}\" from this vault?",
+        description = "Delete \"${secret.title}\"?",
         confirmLabel = "Delete",
         isBusy = isDeleting,
         onCancel = { confirmDelete = false },

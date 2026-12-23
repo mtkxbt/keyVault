@@ -2,7 +2,6 @@ import React, {useEffect, useRef, useState} from 'react';
 import {
   AlertTriangle,
   Loader2,
-  ShieldCheck,
   Upload,
 } from 'lucide-react';
 import {
@@ -153,8 +152,7 @@ export const LockSetupScreen: React.FC<LockSetupScreenProps> = ({
     <div className="min-h-screen bg-canvas text-ink flex flex-col justify-between">
       <header className="w-full border-b border-border-hairline bg-surface">
         <div className="max-w-[1440px] mx-auto h-16 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <ShieldCheck className="w-5 h-5 text-accent-ink shrink-0" />
+          <div className="flex items-center">
             <span className="font-logo text-[21px] font-semibold tracking-[-0.02em] text-ink whitespace-nowrap">
               keyVault
             </span>
@@ -191,9 +189,6 @@ export const LockSetupScreen: React.FC<LockSetupScreenProps> = ({
                     <h2 className="text-[17px] font-semibold leading-[1.375] tracking-[-0.022em] text-ink">
                       Restore Backup Vault
                     </h2>
-                    <p className="text-xs text-ink-muted mt-1">
-                      Enter the PIN protecting this .ksv backup.
-                    </p>
                   </div>
                   <button
                     type="button"
@@ -212,7 +207,7 @@ export const LockSetupScreen: React.FC<LockSetupScreenProps> = ({
                     id="restore-pin"
                     value={restorePin}
                     onChange={setRestorePin}
-                    placeholder="Backup Master PIN (Numbers Only)"
+                    placeholder="Master PIN (4 - 16)"
                     autoFocus
                     large
                   />
@@ -229,7 +224,7 @@ export const LockSetupScreen: React.FC<LockSetupScreenProps> = ({
                   {isProcessing ? (
                     <Loader2 className="w-[18px] h-[18px] animate-spin" />
                   ) : (
-                    <span>Decrypt and Restore Vault</span>
+                    <span>Restore</span>
                   )}
                 </button>
               </form>
@@ -404,7 +399,7 @@ export const LockSetupScreen: React.FC<LockSetupScreenProps> = ({
       <ConfirmDialog
         open={showWipeConfirm}
         title="Reset Vault"
-        description="Permanently delete all vault data unless you have a .ksv backup."
+        description="Permanently delete this vault unless you have a .ksv backup?"
         confirmLabel="Reset"
         isBusy={isProcessing}
         onCancel={() => setShowWipeConfirm(false)}

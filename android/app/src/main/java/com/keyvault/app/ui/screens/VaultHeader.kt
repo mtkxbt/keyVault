@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DarkMode
@@ -20,29 +22,38 @@ import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.keyvault.app.model.VaultTab
 import com.keyvault.app.ui.components.KeyVaultTooltip
 import com.keyvault.app.ui.components.VaultBrandLogo
 import com.keyvault.app.ui.components.pressScale
+import com.keyvault.app.ui.theme.JetBrainsMonoFontFamily
 import com.keyvault.app.ui.theme.LocalKeyVaultColors
 
 @Composable
 fun VaultHeader(
     activeTab: VaultTab,
+    seedCount: Int,
     isDark: Boolean,
     onSelectTab: (VaultTab) -> Unit,
     onToggleTheme: () -> Unit,
     onLock: () -> Unit,
 ) {
     val colors = LocalKeyVaultColors.current
+    val isSeedsActive = activeTab == VaultTab.VAULT
     val isSettingsActive = activeTab == VaultTab.SETTINGS
+    val seedsInteraction = remember { MutableInteractionSource() }
 
     Column(
         modifier = Modifier
@@ -58,13 +69,67 @@ fun VaultHeader(
                 .height(64.dp)
                 .padding(horizontal = 16.dp),
         ) {
-            Box(
-                contentAlignment = Alignment.CenterStart,
-                modifier = Modifier
-                    .height(40.dp)
-                    .clickable { onSelectTab(VaultTab.VAULT) },
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                VaultBrandLogo(fontSizeSp = 19, showIcon = false)
+                Box(
+                    contentAlignment = Alignment.CenterStart,
+                    modifier = Modifier
+                        .height(40.dp)
+                        .clickable { onSelectTab(VaultTab.VAULT) },
+                ) {
+                    VaultBrandLogo(fontSizeSp = 19)
+                }
+
+                KeyVaultTooltip(text = "View seeds") {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier
+                            .height(36.dp)
+                            .pressScale(seedsInteraction)
+                            .clip(CircleShape)
+                            .background(if (isSeedsActive) colors.accentSoft else Color.Transparent)
+                            .clickable(
+                                interactionSource = seedsInteraction,
+                                indication = null,
+                                onClick = { onSelectTab(VaultTab.VAULT) },
+                            )
+                            .padding(horizontal = 14.dp),
+                    ) {
+                        Text(
+                            text = "Seeds",
+                            color = if (isSeedsActive) colors.accent else colors.inkMuted,
+                            fontSize = 14.sp,
+                            fontWeight = if (isSeedsActive) FontWeight.SemiBold else FontWeight.Medium,
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .widthIn(min = 20.dp)
+                                .clip(CircleShape)
+                                .background(if (isSeedsActive) colors.surface else colors.surfaceSubtle)
+                                .padding(horizontal = 6.dp, vertical = 2.dp),
+                        ) {
+                            Text(
+                                text = seedCount.toString(),
+                                color = if (isSeedsActive) colors.accent else colors.inkMuted,
+                                maxLines = 1,
+                                softWrap = false,
+                                style = TextStyle(
+                                    fontFamily = JetBrainsMonoFontFamily,
+                                    fontSize = 11.sp,
+                                    lineHeight = 13.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    fontFeatureSettings = "tnum",
+                                ),
+                            )
+                        }
+                    }
+                }
             }
 
             Row(
