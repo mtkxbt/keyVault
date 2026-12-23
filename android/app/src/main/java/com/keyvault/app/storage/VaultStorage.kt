@@ -4,10 +4,13 @@ import android.content.Context
 import com.keyvault.app.model.SealedVaultEnvelope
 import com.keyvault.app.model.VaultJson
 import java.io.File
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 
 class VaultStorage(context: Context) {
     private val vaultFile = File(context.filesDir, "primary_envelope.ksv")
 
+    @Synchronized
     fun loadVaultEnvelope(): SealedVaultEnvelope? {
         return try {
             if (!vaultFile.exists()) return null
@@ -19,16 +22,32 @@ class VaultStorage(context: Context) {
         }
     }
 
+    @Synchronized
     fun saveVaultEnvelope(envelope: SealedVaultEnvelope) {
         val serialized = VaultJson.encodeToString(SealedVaultEnvelope.serializer(), envelope)
         val tmpFile = File(vaultFile.parentFile, "${vaultFile.name}.tmp")
         tmpFile.writeText(serialized, Charsets.UTF_8)
-        if (!tmpFile.renameTo(vaultFile)) {
-            vaultFile.writeText(serialized, Charsets.UTF_8)
-            tmpFile.delete()
+        try {
+            Files.move(
+                tmpFile.toPath(),
+                vaultFile.toPath(),
+                StandardCopyOption.REPLACE_EXISTING,
+                StandardCopyOption.ATOMIC_MOVE,
+            )
+        } catch (_: Exception) {
+            try {
+                Files.move(
+                    tmpFile.toPath(),
+                    vaultFile.toPath(),
+                    StandardCopyOption.REPLACE_EXISTING,
+                )
+            } finally {
+                tmpFile.delete()
+            }
         }
     }
 
+    @Synchronized
     fun wipeVaultEnvelope() {
         if (vaultFile.exists()) {
             vaultFile.delete()
@@ -37,7 +56,7 @@ class VaultStorage(context: Context) {
 
     companion object {
         const val MAX_ENVELOPE_BYTES = 5 * 1024 * 1024
-        private const val MIN_KDF_ITERATIONS = 1
+        private const val MIN_KDF_ITERATIONS = 310_000
         private const val MAX_KDF_ITERATIONS = 2_000_000
 
         fun isValidSealedEnvelope(envelope: SealedVaultEnvelope): Boolean {

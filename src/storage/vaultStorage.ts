@@ -4,6 +4,28 @@ const DB_NAME = 'keystone_vault_db';
 const STORE_NAME = 'vault_store';
 const RECORD_KEY = 'primary_envelope';
 const FALLBACK_KEY = 'keystone_vault_envelope_v1';
+const LOCAL_META_KEY = 'keystone_vault_envelope_v1_meta';
+
+interface StoredEnvelopeRecord {
+  envelope: SealedVaultEnvelope;
+  savedAt: number;
+}
+
+interface LocalStorageMeta {
+  savedAt: number;
+  wipedAt: number;
+}
+
+let mutationQueue: Promise<void> = Promise.resolve();
+
+function enqueueMutation<T>(task: () => Promise<T>): Promise<T> {
+  const result = mutationQueue.then(task, task);
+  mutationQueue = result.then(
+    () => undefined,
+    () => undefined,
+  );
+  return result;
+}
 
 function openVaultDatabase(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -24,8 +46,74 @@ function openVaultDatabase(): Promise<IDBDatabase> {
   });
 }
 
+function runTransaction<T>(
+  db: IDBDatabase,
+  mode: IDBTransactionMode,
+  work: (store: IDBObjectStore, setResult: (value: T) => void) => void,
+): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, mode);
+    let result: T | undefined;
+    tx.oncomplete = () => resolve(result as T);
+    tx.onerror = () => reject(tx.error ?? new Error('IndexedDB transaction failed'));
+    tx.onabort = () => reject(tx.error ?? new Error('IndexedDB transaction aborted'));
+    try {
+      work(tx.objectStore(STORE_NAME), (value) => {
+        result = value;
+      });
+    } catch (error) {
+      reject(error);
+    }
+  });
+}
+
+function readLocalMeta(): LocalStorageMeta {
+  try {
+    const raw = window.localStorage.getItem(LOCAL_META_KEY);
+    if (!raw) return {savedAt: 0, wipedAt: 0};
+    const parsed = JSON.parse(raw) as Partial<LocalStorageMeta>;
+    return {
+      savedAt:
+        typeof parsed.savedAt === 'number' && Number.isFinite(parsed.savedAt)
+          ? parsed.savedAt
+          : 0,
+      wipedAt:
+        typeof parsed.wipedAt === 'number' && Number.isFinite(parsed.wipedAt)
+          ? parsed.wipedAt
+          : 0,
+    };
+  } catch {
+    return {savedAt: 0, wipedAt: 0};
+  }
+}
+
+function writeLocalMeta(meta: LocalStorageMeta): void {
+  try {
+    window.localStorage.setItem(LOCAL_META_KEY, JSON.stringify(meta));
+  } catch {
+    // Ignore storage failures; the envelope itself may still have been written.
+  }
+}
+
+function parseStoredEnvelope(record: unknown): StoredEnvelopeRecord | null {
+  if (isValidSealedEnvelope(record)) {
+    // Legacy IndexedDB records stored the bare envelope without a timestamp.
+    return {envelope: record, savedAt: 0};
+  }
+  if (!record || typeof record !== 'object') return null;
+  const candidate = record as {envelope?: unknown; savedAt?: unknown};
+  if (
+    isValidSealedEnvelope(candidate.envelope) &&
+    typeof candidate.savedAt === 'number' &&
+    Number.isFinite(candidate.savedAt)
+  ) {
+    return {envelope: candidate.envelope, savedAt: candidate.savedAt};
+  }
+  return null;
+}
+
 export const MAX_BACKUP_FILE_BYTES = 5 * 1024 * 1024;
-const MIN_KDF_ITERATIONS = 1;
+const MIN_KDF_ITERATIONS = 310_000;
 const MAX_KDF_ITERATIONS = 2_000_000;
 
 export function isValidSealedEnvelope(data: unknown): data is SealedVaultEnvelope {
@@ -99,68 +187,123 @@ export async function parseVaultEnvelopeFile(
 }
 
 export async function loadVaultEnvelope(): Promise<SealedVaultEnvelope | null> {
+  let idbRecord: StoredEnvelopeRecord | null = null;
+  let db: IDBDatabase | null = null;
   try {
-    const db = await openVaultDatabase();
-    const record = await new Promise<unknown>((resolve, reject) => {
-      const tx = db.transaction(STORE_NAME, 'readonly');
-      const store = tx.objectStore(STORE_NAME);
+    db = await openVaultDatabase();
+    const record = await runTransaction<unknown>(db, 'readonly', (store, setResult) => {
       const req = store.get(RECORD_KEY);
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => reject(req.error);
+      req.onsuccess = () => setResult(req.result);
     });
-    db.close();
-    if (isValidSealedEnvelope(record)) {
-      return record;
-    }
+    idbRecord = parseStoredEnvelope(record);
   } catch {
     // Fall back to localStorage below
+  } finally {
+    db?.close();
   }
 
+  let localEnvelope: SealedVaultEnvelope | null = null;
   try {
     const raw = window.localStorage.getItem(FALLBACK_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    return isValidSealedEnvelope(parsed) ? parsed : null;
+    if (raw) {
+      const parsed: unknown = JSON.parse(raw);
+      if (isValidSealedEnvelope(parsed)) {
+        localEnvelope = parsed;
+      }
+    }
   } catch {
-    return null;
+    localEnvelope = null;
   }
+
+  const localMeta = readLocalMeta();
+  const localSavedAt = localEnvelope ? localMeta.savedAt : 0;
+  const idbSavedAt = idbRecord?.savedAt ?? 0;
+  const localAlive =
+    localEnvelope !== null &&
+    (localMeta.wipedAt === 0 || localSavedAt > localMeta.wipedAt);
+  const idbAlive =
+    idbRecord !== null &&
+    (localMeta.wipedAt === 0 || idbSavedAt > localMeta.wipedAt);
+
+  if (localAlive && idbAlive) {
+    return localSavedAt > idbSavedAt ? localEnvelope : idbRecord!.envelope;
+  }
+  if (idbAlive) return idbRecord!.envelope;
+  if (localAlive) return localEnvelope;
+  return null;
 }
 
-export async function saveVaultEnvelope(envelope: SealedVaultEnvelope): Promise<void> {
+export function saveVaultEnvelope(
+  envelope: SealedVaultEnvelope,
+): Promise<boolean> {
+  return enqueueMutation(() => saveVaultEnvelopeInternal(envelope));
+}
+
+async function saveVaultEnvelopeInternal(
+  envelope: SealedVaultEnvelope,
+): Promise<boolean> {
+  const previousMeta = readLocalMeta();
+  const savedAt = Math.max(
+    Date.now(),
+    previousMeta.savedAt + 1,
+    previousMeta.wipedAt + 1,
+  );
+
+  let idbSaved = false;
+  let db: IDBDatabase | null = null;
   try {
-    const db = await openVaultDatabase();
-    await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction(STORE_NAME, 'readwrite');
-      const store = tx.objectStore(STORE_NAME);
-      const req = store.put(envelope, RECORD_KEY);
-      req.onsuccess = () => resolve();
-      req.onerror = () => reject(req.error);
+    db = await openVaultDatabase();
+    const record: StoredEnvelopeRecord = {envelope, savedAt};
+    await runTransaction<void>(db, 'readwrite', (store) => {
+      store.put(record, RECORD_KEY);
     });
-    db.close();
+    idbSaved = true;
   } catch {
-    // Always mirror or fallback safely
+    // Fall back to localStorage below
+  } finally {
+    db?.close();
   }
 
+  let localSaved = false;
   try {
     window.localStorage.setItem(FALLBACK_KEY, JSON.stringify(envelope));
+    localSaved = true;
   } catch {
     // Ignore quota errors if IndexedDB succeeded
   }
+
+  if (localSaved) {
+    writeLocalMeta({
+      savedAt,
+      wipedAt: previousMeta.wipedAt,
+    });
+  }
+
+  return idbSaved || localSaved;
 }
 
-export async function wipeVaultEnvelope(): Promise<void> {
+export function wipeVaultEnvelope(): Promise<void> {
+  return enqueueMutation(() => wipeVaultEnvelopeInternal());
+}
+
+async function wipeVaultEnvelopeInternal(): Promise<void> {
+  const previousMeta = readLocalMeta();
+  const wipedAt = Math.max(
+    Date.now(),
+    previousMeta.savedAt + 1,
+    previousMeta.wipedAt + 1,
+  );
+
+  let db: IDBDatabase | null = null;
   try {
-    const db = await openVaultDatabase();
-    await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction(STORE_NAME, 'readwrite');
-      const store = tx.objectStore(STORE_NAME);
-      const req = store.delete(RECORD_KEY);
-      req.onsuccess = () => resolve();
-      req.onerror = () => reject(req.error);
+    db = await openVaultDatabase();
+    await runTransaction<void>(db, 'readwrite', (store) => {
+      store.delete(RECORD_KEY);
     });
-    db.close();
   } catch {
-    // Ignore IndexedDB error
+    // Ignore IndexedDB error; the local tombstone prevents stale resurrection.
+  } finally {
+    db?.close();
   }
 
   try {
@@ -168,4 +311,9 @@ export async function wipeVaultEnvelope(): Promise<void> {
   } catch {
     // Ignore storage error
   }
+
+  writeLocalMeta({
+    savedAt: 0,
+    wipedAt,
+  });
 }

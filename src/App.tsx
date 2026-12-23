@@ -1,4 +1,4 @@
-import React, {useEffect, useMemo, useState} from 'react';
+import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import {BackToTopButton} from './components/BackToTopButton';
 import {BackupSecurityView} from './components/BackupSecurityView';
 import {LockSetupScreen} from './components/LockSetupScreen';
@@ -31,6 +31,7 @@ export default function App() {
     authError,
     isProcessing,
     clipboardSeconds,
+    clipboardTag,
     copySensitive,
     clearClipboard,
     lockVault,
@@ -103,7 +104,7 @@ export default function App() {
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
-  const resetHistoryToVault = (preferBack: boolean) => {
+  const resetHistoryToVault = useCallback((preferBack: boolean) => {
     const state = window.history.state as {vaultTab?: VaultTab} | null;
     if (state?.vaultTab !== 'settings') return;
     if (preferBack) {
@@ -111,7 +112,17 @@ export default function App() {
     } else {
       window.history.replaceState({vaultTab: 'vault'}, '');
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    if (isUnlocked) return;
+    setInspectedId(null);
+    setEditingSecret(null);
+    setIsComposerOpen(false);
+    setActiveTab('vault');
+    setSearchQuery('');
+    resetHistoryToVault(false);
+  }, [isUnlocked, resetHistoryToVault]);
 
   const navigateToTab = (tab: VaultTab) => {
     if (tab === 'create') {
@@ -143,6 +154,7 @@ export default function App() {
     setEditingSecret(null);
     setIsComposerOpen(false);
     setActiveTab('vault');
+    setSearchQuery('');
     resetHistoryToVault(false);
   };
 
@@ -161,7 +173,9 @@ export default function App() {
     const result = await importEnvelope(env, pin, mode);
     if (result.mode === 'replace') {
       setInspectedId(null);
+      setEditingSecret(null);
       setIsComposerOpen(false);
+      setSearchQuery('');
       setActiveTab('vault');
       resetHistoryToVault(false);
     }
@@ -260,6 +274,7 @@ export default function App() {
                 <SecretInspector
                   secret={inspectedSecret}
                   clipboardSeconds={clipboardSeconds}
+                  clipboardTag={clipboardTag}
                   onCopySensitive={copySensitive}
                   onClearClipboard={clearClipboard}
                   onEdit={(target) => {

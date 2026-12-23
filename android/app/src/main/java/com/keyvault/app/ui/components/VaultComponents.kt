@@ -786,6 +786,7 @@ fun KeyVaultConfirmDialog(
         onDismissRequest = { if (!isBusy) onCancel() },
         maxWidth = 384.dp,
         scrollable = false,
+        useDialogWindow = false,
     ) {
         Surface(
             shape = RoundedCornerShape(18.dp),
@@ -917,18 +918,33 @@ fun WalletAddressesCard(
                         .pressScale(copyInteraction)
                         .clip(RoundedCornerShape(8.dp))
                         .clickable(
+                            enabled = !masked,
                             interactionSource = copyInteraction,
                             indication = null,
                             onClick = {
-                                onCopyAddress(address)
-                                copiedKey = key
+                                if (!masked) {
+                                    onCopyAddress(address)
+                                    copiedKey = key
+                                }
                             },
                         ),
                 ) {
                     Icon(
-                        imageVector = if (copiedKey == key) Icons.Outlined.Check else Icons.Outlined.ContentCopy,
-                        contentDescription = "Copy $network address",
-                        tint = if (copiedKey == key) colors.accent else colors.inkMuted,
+                        imageVector = if (!masked && copiedKey == key) {
+                            Icons.Outlined.Check
+                        } else {
+                            Icons.Outlined.ContentCopy
+                        },
+                        contentDescription = if (masked) {
+                            "Reveal to copy $network address"
+                        } else {
+                            "Copy $network address"
+                        },
+                        tint = when {
+                            masked -> colors.inkMuted.copy(alpha = 0.35f)
+                            copiedKey == key -> colors.accent
+                            else -> colors.inkMuted
+                        },
                         modifier = Modifier.size(14.dp),
                     )
                 }

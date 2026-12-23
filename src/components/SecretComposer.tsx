@@ -75,18 +75,18 @@ export const SecretComposer: React.FC<SecretComposerProps> = ({
   }, [isSaving, onCancel]);
 
   // Seed phrase state
+  const initialSeed =
+    editingSecret?.type === 'seedphrase' ? editingSecret : null;
   const [wordCount, setWordCount] = useState<SeedWordCount>(
-    editingSecret?.type === 'seedphrase' ? editingSecret.wordCount : 12,
+    initialSeed ? initialSeed.wordCount : 12,
   );
   const [mnemonicInput, setMnemonicInput] = useState(
-    editingSecret?.type === 'seedphrase' ? editingSecret.words.join(' ') : '',
+    initialSeed ? initialSeed.words.join(' ') : '',
   );
-  const passphrase =
-    editingSecret?.type === 'seedphrase' ? editingSecret.passphrase : '';
-  const derivationHint =
-    editingSecret?.type === 'seedphrase'
-      ? editingSecret.derivationHint
-      : "m/84'/0'/0'";
+  const [passphrase, setPassphrase] = useState(initialSeed?.passphrase ?? '');
+  const [derivationHint, setDerivationHint] = useState(
+    initialSeed?.derivationHint ?? "m/84'/0'/0'",
+  );
 
   // Password state
   const [username, setUsername] = useState(
@@ -161,6 +161,8 @@ export const SecretComposer: React.FC<SecretComposerProps> = ({
   const handleGenerateSeed = () => {
     const generated = generateBip39Mnemonic(wordCount);
     setMnemonicInput(generated);
+    setPassphrase('');
+    setDerivationHint("m/84'/0'/0'");
     setFormError(null);
   };
 
@@ -183,6 +185,16 @@ export const SecretComposer: React.FC<SecretComposerProps> = ({
     });
     setPasswordValue(next);
     setFormError(null);
+  };
+
+  const persistSecret = async (secret: VaultSecret) => {
+    try {
+      await onSave(secret);
+    } catch (error) {
+      setFormError(
+        error instanceof Error ? error.message : 'Failed to save vault entry.',
+      );
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -222,7 +234,7 @@ export const SecretComposer: React.FC<SecretComposerProps> = ({
         setFormError('BIP39 checksum failed. Verify word order before saving.');
         return;
       }
-      await onSave({
+      await persistSecret({
         ...base,
         type: 'seedphrase',
         words,
@@ -239,7 +251,7 @@ export const SecretComposer: React.FC<SecretComposerProps> = ({
         setFormError('Password value cannot be empty.');
         return;
       }
-      await onSave({
+      await persistSecret({
         ...base,
         type: 'password',
         username: username.trim(),
@@ -255,7 +267,7 @@ export const SecretComposer: React.FC<SecretComposerProps> = ({
         setFormError(descriptorCheck.error ?? 'Enter a valid wallet descriptor.');
         return;
       }
-      await onSave({
+      await persistSecret({
         ...base,
         type: 'descriptor',
         descriptor: descriptorValue.trim(),
@@ -270,7 +282,7 @@ export const SecretComposer: React.FC<SecretComposerProps> = ({
       setFormError('Secret note body cannot be empty.');
       return;
     }
-    await onSave({
+    await persistSecret({
       ...base,
       type: 'note',
       body: noteBody.trim(),
@@ -407,7 +419,7 @@ export const SecretComposer: React.FC<SecretComposerProps> = ({
               addresses={derivedAddresses}
               onCopy={
                 onCopySensitive
-                  ? (value) => void onCopySensitive(value)
+                  ? (value) => onCopySensitive(value)
                   : undefined
               }
             />

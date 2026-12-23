@@ -46,8 +46,8 @@ export const LockSetupScreen: React.FC<LockSetupScreenProps> = ({
 }) => {
   const [pin, setPin] = useState('');
   const [confirmPin, setConfirmPin] = useState('');
-  const [maxAttempts, setMaxAttempts] = useState<number | null>(null);
-  const [autoLockMinutes, setAutoLockMinutes] = useState<number | null>(null);
+  const [maxAttempts, setMaxAttempts] = useState<number | null>(5);
+  const [autoLockMinutes, setAutoLockMinutes] = useState<number | null>(5);
   const [localError, setLocalError] = useState<string | null>(null);
   const [showWipeConfirm, setShowWipeConfirm] = useState(false);
 
@@ -140,7 +140,18 @@ export const LockSetupScreen: React.FC<LockSetupScreenProps> = ({
       );
       return;
     }
-    await onImportEnvelope(pendingRestore, restorePin);
+    try {
+      await onImportEnvelope(pendingRestore, restorePin);
+      setPendingRestore(null);
+      setRestorePin('');
+    } catch (error) {
+      setRestorePin('');
+      setLocalError(
+        error instanceof Error
+          ? error.message
+          : 'Unable to restore backup vault.',
+      );
+    }
   };
 
   const failedAttempts = envelope?.securityState.failedAttempts ?? 0;

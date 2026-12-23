@@ -5,7 +5,7 @@ import type {DerivedWalletAddresses} from '../crypto/bip39Engine';
 interface WalletAddressesCardProps {
   addresses: DerivedWalletAddresses;
   masked?: boolean;
-  onCopy?: (value: string, label: string) => void;
+  onCopy?: (value: string, label: string) => void | Promise<void>;
 }
 
 export const WalletAddressesCard: React.FC<WalletAddressesCardProps> = ({
@@ -20,19 +20,21 @@ export const WalletAddressesCard: React.FC<WalletAddressesCardProps> = ({
     value: string,
     label: string,
   ) => {
+    if (masked) return;
     if (onCopy) {
-      onCopy(value, label);
-      return;
+      await onCopy(value, label);
+    } else {
+      try {
+        await navigator.clipboard.writeText(value);
+      } catch {
+        // Ignore clipboard permission failure
+        return;
+      }
     }
-    try {
-      await navigator.clipboard.writeText(value);
-      setCopiedKey(key);
-      window.setTimeout(() => {
-        setCopiedKey((prev) => (prev === key ? null : prev));
-      }, 2000);
-    } catch {
-      // Ignore clipboard permission failure
-    }
+    setCopiedKey(key);
+    window.setTimeout(() => {
+      setCopiedKey((prev) => (prev === key ? null : prev));
+    }, 2000);
   };
 
   const rows: Array<{
@@ -67,12 +69,17 @@ export const WalletAddressesCard: React.FC<WalletAddressesCardProps> = ({
           </span>
           <button
             type="button"
+            disabled={masked}
             onClick={() =>
               void handleCopyAddress(row.key, row.address, row.copyLabel)
             }
-            aria-label={`Copy ${row.network} address`}
-            title={`Copy ${row.network} address`}
-            className="h-8 w-8 inline-flex items-center justify-center rounded-[8px] text-ink-muted hover:text-ink hover:bg-surface-subtle transition-colors shrink-0 active:scale-95"
+            aria-label={
+              masked ? `Reveal to copy ${row.network} address` : `Copy ${row.network} address`
+            }
+            title={
+              masked ? `Reveal to copy ${row.network} address` : `Copy ${row.network} address`
+            }
+            className="h-8 w-8 inline-flex items-center justify-center rounded-[8px] text-ink-muted hover:text-ink hover:bg-surface-subtle transition-colors shrink-0 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:text-ink-muted disabled:hover:bg-transparent disabled:active:scale-100"
           >
             {copiedKey === row.key ? (
               <Check className="w-3.5 h-3.5 text-accent-ink" />

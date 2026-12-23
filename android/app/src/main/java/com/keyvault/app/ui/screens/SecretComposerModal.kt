@@ -72,8 +72,16 @@ fun SecretComposerModal(
     bip39: Bip39Engine,
     isSaving: Boolean,
     onCopySensitive: (String) -> Unit,
-    onSaveSeed: (existing: VaultSecret?, title: String, words: List<String>, checksumValid: Boolean) -> Unit,
+    onSaveSeed: (
+        existing: VaultSecret?,
+        title: String,
+        words: List<String>,
+        checksumValid: Boolean,
+        passphrase: String,
+        derivationHint: String,
+    ) -> Unit,
     onCancel: () -> Unit,
+    onUserInteraction: () -> Unit = {},
 ) {
     val colors = LocalKeyVaultColors.current
     val initialSeed = editingSecret as? SeedPhraseSecret
@@ -94,6 +102,12 @@ fun SecretComposerModal(
                 selection = TextRange(initialPhrase.length),
             ),
         )
+    }
+    var passphrase by remember(editingSecret?.id) {
+        mutableStateOf(initialSeed?.passphrase.orEmpty())
+    }
+    var derivationHint by remember(editingSecret?.id) {
+        mutableStateOf(initialSeed?.derivationHint ?: "m/84'/0'/0'")
     }
     var formError by remember(editingSecret?.id) { mutableStateOf<String?>(null) }
 
@@ -117,11 +131,11 @@ fun SecretComposerModal(
         }
     }
 
-    val derivedAddresses = remember(mnemonicInput, initialSeed?.passphrase, initialSeed?.derivationHint) {
+    val derivedAddresses = remember(mnemonicInput, passphrase, derivationHint) {
         bip39.deriveWalletAddresses(
             phrase = mnemonicInput,
-            passphrase = initialSeed?.passphrase.orEmpty(),
-            derivationHint = initialSeed?.derivationHint ?: "m/84'/0'/0'",
+            passphrase = passphrase,
+            derivationHint = derivationHint,
         )
     }
 
@@ -165,7 +179,7 @@ fun SecretComposerModal(
             formError = "BIP39 checksum failed. Verify word order before saving."
             return
         }
-        onSaveSeed(editingSecret, cleanTitle, words, isValid)
+        onSaveSeed(editingSecret, cleanTitle, words, isValid, passphrase, derivationHint.trim())
     }
 
     AnimatedModalDialog(
@@ -233,7 +247,10 @@ fun SecretComposerModal(
                         ) {
                             SeedNameInput(
                                 value = title,
-                                onValueChange = { title = it },
+                                onValueChange = {
+                                    title = it
+                                    onUserInteraction()
+                                },
                                 modifier = Modifier.weight(1f),
                             )
                             WordCountAndGenerateControls(
@@ -241,6 +258,8 @@ fun SecretComposerModal(
                                 onSelectWordCount = { wordCount = it },
                                 onGenerate = {
                                     setMnemonicText(bip39.generateBip39Mnemonic(wordCount))
+                                    passphrase = ""
+                                    derivationHint = "m/84'/0'/0'"
                                     formError = null
                                 },
                             )
@@ -252,7 +271,10 @@ fun SecretComposerModal(
                         ) {
                             SeedNameInput(
                                 value = title,
-                                onValueChange = { title = it },
+                                onValueChange = {
+                                    title = it
+                                    onUserInteraction()
+                                },
                                 modifier = Modifier.fillMaxWidth(),
                             )
                             Row(
@@ -267,6 +289,8 @@ fun SecretComposerModal(
                                 GenerateSeedPillButton(
                                     onClick = {
                                         setMnemonicText(bip39.generateBip39Mnemonic(wordCount))
+                                        passphrase = ""
+                                        derivationHint = "m/84'/0'/0'"
                                         formError = null
                                     },
                                 )
@@ -302,7 +326,10 @@ fun SecretComposerModal(
                         }
                         BasicTextField(
                             value = mnemonicField,
-                            onValueChange = { mnemonicField = it },
+                            onValueChange = {
+                                mnemonicField = it
+                                onUserInteraction()
+                            },
                             keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
                             cursorBrush = SolidColor(colors.focusRing),
                             textStyle = TextStyle(

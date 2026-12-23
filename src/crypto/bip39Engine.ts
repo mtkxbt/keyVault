@@ -196,6 +196,65 @@ const DESCRIPTOR_PREFIXES = [
   {prefix: 'combo(', label: 'Combo Script'},
 ];
 
+const DESCRIPTOR_INPUT_CHARSET =
+  "0123456789()[],'/*abcdefgh@:$%{}IJKLMNOPQRSTUVWXYZ&+-.;<=>?!^_|~ijklmnopqrstuvwxyzABCDEFGH`#\"\\ ";
+const DESCRIPTOR_CHECKSUM_CHARSET =
+  'qpzry9x8gf2tvdw0s3jn54khce6mua7l';
+const DESCRIPTOR_CHECKSUM_GENERATOR = [
+  0xf5dee51989n,
+  0xa9fdca3312n,
+  0x1bab10e32dn,
+  0x3706b1677an,
+  0x644d626ffdn,
+];
+
+function descriptorPolymod(symbols: number[]): bigint {
+  let chk = 1n;
+  for (const value of symbols) {
+    const top = chk >> 35n;
+    chk = ((chk & 0x7ffffffffn) << 5n) ^ BigInt(value);
+    for (let i = 0; i < 5; i++) {
+      if ((top >> BigInt(i)) & 1n) {
+        chk ^= DESCRIPTOR_CHECKSUM_GENERATOR[i];
+      }
+    }
+  }
+  return chk;
+}
+
+function descriptorChecksumSymbols(input: string): number[] | null {
+  const groups: number[] = [];
+  const symbols: number[] = [];
+  for (const ch of input) {
+    const value = DESCRIPTOR_INPUT_CHARSET.indexOf(ch);
+    if (value === -1) return null;
+    symbols.push(value & 31);
+    groups.push(value >> 5);
+    if (groups.length === 3) {
+      symbols.push(groups[0] * 9 + groups[1] * 3 + groups[2]);
+      groups.length = 0;
+    }
+  }
+  if (groups.length === 1) {
+    symbols.push(groups[0]);
+  } else if (groups.length === 2) {
+    symbols.push(groups[0] * 3 + groups[1]);
+  }
+  return symbols;
+}
+
+function isValidDescriptorChecksum(body: string, checksum: string): boolean {
+  const bodySymbols = descriptorChecksumSymbols(body);
+  if (!bodySymbols) return false;
+  const checksumSymbols: number[] = [];
+  for (const ch of checksum) {
+    const symbol = DESCRIPTOR_CHECKSUM_CHARSET.indexOf(ch);
+    if (symbol === -1) return false;
+    checksumSymbols.push(symbol);
+  }
+  return descriptorPolymod([...bodySymbols, ...checksumSymbols]) === 1n;
+}
+
 export function validateWalletDescriptor(raw: string): DescriptorValidation {
   const trimmed = raw.trim();
   if (!trimmed) {
@@ -214,13 +273,43 @@ export function validateWalletDescriptor(raw: string): DescriptorValidation {
     };
   }
 
-  const [body, checksum] = trimmed.split('#');
-  if (checksum !== undefined && !/^[qpzry9x8gf2tvdw0s3jn54khce6mua7l]{8}$/.test(checksum)) {
+  const hashIndex = trimmed.lastIndexOf('#');
+  const body = hashIndex === -1 ? trimmed : trimmed.slice(0, hashIndex);
+  const checksum = hashIndex === -1 ? undefined : trimmed.slice(hashIndex + 1);
+  if (body.includes('#')) {
     return {
       valid: false,
       kind: matched.label,
-      error: 'Optional descriptor checksum after # must be 8 bech32 characters.',
+      error: 'Descriptor can contain at most one # checksum separator.',
     };
+  }
+  for (const ch of body) {
+    if (!DESCRIPTOR_INPUT_CHARSET.includes(ch)) {
+      return {
+        valid: false,
+        kind: matched.label,
+        error: `Descriptor contains unsupported character "${ch}".`,
+      };
+    }
+  }
+  if (checksum !== undefined) {
+    if (
+      checksum.includes('#') ||
+      !/^[qpzry9x8gf2tvdw0s3jn54khce6mua7l]{8}$/.test(checksum)
+    ) {
+      return {
+        valid: false,
+        kind: matched.label,
+        error: 'Optional descriptor checksum after # must be 8 bech32 characters.',
+      };
+    }
+    if (!isValidDescriptorChecksum(body, checksum)) {
+      return {
+        valid: false,
+        kind: matched.label,
+        error: 'Descriptor checksum does not match the descriptor body.',
+      };
+    }
   }
 
   let depth = 0;
@@ -242,6 +331,14 @@ export function validateWalletDescriptor(raw: string): DescriptorValidation {
       valid: false,
       kind: matched.label,
       error: 'Descriptor parentheses are not balanced.',
+    };
+  }
+
+  if (!body.slice(matched.prefix.length, -1).trim()) {
+    return {
+      valid: false,
+      kind: matched.label,
+      error: 'Descriptor function arguments cannot be empty.',
     };
   }
 

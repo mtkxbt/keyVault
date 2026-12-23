@@ -1,4 +1,4 @@
-import React, {useEffect, useRef, useState} from 'react';
+import React, {useEffect, useMemo, useRef, useState} from 'react';
 import {Loader2} from 'lucide-react';
 import {
   PIN_MAX_LENGTH,
@@ -91,6 +91,42 @@ export const BackupSecurityView: React.FC<BackupSecurityViewProps> = ({
   );
   const [confirmWipe, setConfirmWipe] = useState(false);
 
+  const autoLockOptions = useMemo(
+    () =>
+      AUTO_LOCK_OPTIONS.some((option) => option.value === autoLockMinutes)
+        ? AUTO_LOCK_OPTIONS
+        : [
+            ...AUTO_LOCK_OPTIONS,
+            {
+              value: autoLockMinutes,
+              label: `${autoLockMinutes} ${autoLockMinutes === 1 ? 'minute' : 'minutes'}`,
+            },
+          ].sort((a, b) => a.value - b.value),
+    [autoLockMinutes],
+  );
+
+  const maxAttemptsOptions = useMemo(
+    () =>
+      MAX_ATTEMPTS_OPTIONS.some((option) => option.value === maxAttempts)
+        ? MAX_ATTEMPTS_OPTIONS
+        : [
+            ...MAX_ATTEMPTS_OPTIONS,
+            {
+              value: maxAttempts,
+              label: `${maxAttempts} ${maxAttempts === 1 ? 'try' : 'tries'}`,
+            },
+          ].sort((a, b) => a.value - b.value),
+    [maxAttempts],
+  );
+
+  useEffect(() => {
+    setAutoLockMinutes(envelope.securityState.autoLockMinutes);
+  }, [envelope.securityState.autoLockMinutes]);
+
+  useEffect(() => {
+    setMaxAttempts(envelope.securityState.maxAttempts);
+  }, [envelope.securityState.maxAttempts]);
+
   const handleExportBackup = () => {
     setErrorMessage(null);
     const blob = new Blob([JSON.stringify(envelope, null, 2)], {
@@ -111,6 +147,7 @@ export const BackupSecurityView: React.FC<BackupSecurityViewProps> = ({
   const handleSelectBackupFile = async (
     e: React.ChangeEvent<HTMLInputElement>,
   ) => {
+    if (isProcessing) return;
     setErrorMessage(null);
     setStatusMessage(null);
     const file = e.target.files?.[0];
@@ -131,7 +168,7 @@ export const BackupSecurityView: React.FC<BackupSecurityViewProps> = ({
   };
 
   const executeImport = async (mode: ImportMode) => {
-    if (!pendingBackup) return;
+    if (!pendingBackup || isProcessing) return;
     setErrorMessage(null);
     try {
       const result = await onImportEnvelope(pendingBackup, backupPin, mode);
@@ -161,7 +198,7 @@ export const BackupSecurityView: React.FC<BackupSecurityViewProps> = ({
 
   const handleConfirmImport = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!pendingBackup) return;
+    if (!pendingBackup || isProcessing) return;
     setErrorMessage(null);
     if (!isValidNumericPin(backupPin)) {
       setErrorMessage(
@@ -210,10 +247,17 @@ export const BackupSecurityView: React.FC<BackupSecurityViewProps> = ({
   };
 
   const handleSavePolicy = async () => {
+    if (isProcessing) return;
     setErrorMessage(null);
     setStatusMessage(null);
-    await onUpdateSettings({autoLockMinutes, maxAttempts});
-    setStatusMessage('Policy updated.');
+    try {
+      await onUpdateSettings({autoLockMinutes, maxAttempts});
+      setStatusMessage('Policy updated.');
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error ? err.message : 'Failed to update security policy.',
+      );
+    }
   };
 
   return (
@@ -429,7 +473,7 @@ export const BackupSecurityView: React.FC<BackupSecurityViewProps> = ({
                 <CustomSelect
                   id="policy-autolock"
                   value={autoLockMinutes}
-                  options={AUTO_LOCK_OPTIONS}
+                  options={autoLockOptions}
                   onChange={setAutoLockMinutes}
                   valuePrefix="Auto Lock"
                   placeholder="Auto Lock"
@@ -441,7 +485,7 @@ export const BackupSecurityView: React.FC<BackupSecurityViewProps> = ({
                 <CustomSelect
                   id="policy-attempts"
                   value={maxAttempts}
-                  options={MAX_ATTEMPTS_OPTIONS}
+                  options={maxAttemptsOptions}
                   onChange={setMaxAttempts}
                   valuePrefix="Reset On Failure"
                   placeholder="Reset On Failure"

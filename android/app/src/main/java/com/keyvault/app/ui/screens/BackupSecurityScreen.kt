@@ -68,6 +68,7 @@ import com.keyvault.app.ui.components.MAX_ATTEMPTS_OPTIONS
 import com.keyvault.app.ui.components.NumericPinField
 import com.keyvault.app.ui.components.PrimaryPillButton
 import com.keyvault.app.ui.components.SecondaryPillButton
+import com.keyvault.app.ui.components.SelectOption
 import com.keyvault.app.ui.components.VaultSelectDropdown
 import com.keyvault.app.ui.components.pressScale
 import com.keyvault.app.ui.theme.LocalKeyVaultColors
@@ -84,8 +85,9 @@ fun BackupSecurityScreen(
     onReadEnvelopeUri: suspend (Uri) -> Result<SealedVaultEnvelope>,
     onImportEnvelope: suspend (SealedVaultEnvelope, String, ImportMode) -> Result<ImportVaultResult>,
     onRotatePin: suspend (String, String) -> Result<Unit>,
-    onUpdateSettings: (SecuritySettings) -> Unit,
+    onUpdateSettings: suspend (SecuritySettings) -> Result<Unit>,
     onWipeVault: () -> Unit,
+    onUserInteraction: () -> Unit = {},
 ) {
     val colors = LocalKeyVaultColors.current
     val scope = rememberCoroutineScope()
@@ -109,6 +111,26 @@ fun BackupSecurityScreen(
         mutableIntStateOf(envelope.securityState.maxAttempts)
     }
     var confirmWipe by remember { mutableStateOf(false) }
+    val autoLockOptions = remember(autoLockMinutes) {
+        if (AUTO_LOCK_OPTIONS.any { it.value == autoLockMinutes }) {
+            AUTO_LOCK_OPTIONS
+        } else {
+            (AUTO_LOCK_OPTIONS + SelectOption(
+                autoLockMinutes,
+                if (autoLockMinutes == 1) "1 minute" else "$autoLockMinutes minutes",
+            )).sortedBy { it.value }
+        }
+    }
+    val maxAttemptsOptions = remember(maxAttempts) {
+        if (MAX_ATTEMPTS_OPTIONS.any { it.value == maxAttempts }) {
+            MAX_ATTEMPTS_OPTIONS
+        } else {
+            (MAX_ATTEMPTS_OPTIONS + SelectOption(
+                maxAttempts,
+                if (maxAttempts == 1) "1 try" else "$maxAttempts tries",
+            )).sortedBy { it.value }
+        }
+    }
 
     LaunchedEffect(statusMessage) {
         if (statusMessage != null) {
@@ -141,7 +163,7 @@ fun BackupSecurityScreen(
     val importLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument(),
     ) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
+        if (uri == null || isProcessing) return@rememberLauncherForActivityResult
         errorMessage = null
         statusMessage = null
         scope.launch {
@@ -158,7 +180,7 @@ fun BackupSecurityScreen(
 
     val executeImport: (ImportMode) -> Unit = { mode ->
         val backup = pendingBackup
-        if (backup != null) {
+        if (backup != null && !isProcessing) {
             errorMessage = null
             scope.launch {
                 onImportEnvelope(backup, backupPin, mode).onSuccess { result ->
@@ -237,6 +259,7 @@ fun BackupSecurityScreen(
                                 SecondaryPillButton(
                                     label = "Select .ksv",
                                     onClick = { importLauncher.launch(arrayOf("*/*")) },
+                                    enabled = !isProcessing,
                                     modifier = Modifier.fillMaxWidth(),
                                 )
                             } else {
@@ -259,7 +282,7 @@ fun BackupSecurityScreen(
                                                 .background(
                                                     if (isMerge) colors.surface else colors.surfaceSubtle,
                                                 )
-                                                .clickable { importMode = ImportMode.MERGE },
+                                                .clickable(enabled = !isProcessing) { importMode = ImportMode.MERGE },
                                         ) {
                                             Text(
                                                 text = "Merge",
@@ -278,7 +301,7 @@ fun BackupSecurityScreen(
                                                 .background(
                                                     if (isReplace) colors.dangerSoft else colors.surfaceSubtle,
                                                 )
-                                                .clickable { importMode = ImportMode.REPLACE },
+                                                .clickable(enabled = !isProcessing) { importMode = ImportMode.REPLACE },
                                         ) {
                                             Text(
                                                 text = "Replace",
@@ -303,7 +326,11 @@ fun BackupSecurityScreen(
 
                                     NumericPinField(
                                         value = backupPin,
-                                        onValueChange = { backupPin = it },
+                                        onValueChange = {
+                                            backupPin = it
+                                            onUserInteraction()
+                                        },
+                                        enabled = !isProcessing,
                                         placeholder = "Enter backup numeric PIN",
                                     )
                                     Row(
@@ -318,6 +345,7 @@ fun BackupSecurityScreen(
                                                 importMode = ImportMode.MERGE
                                                 confirmReplace = false
                                             },
+                                            enabled = !isProcessing,
                                             height = 40.dp,
                                             modifier = Modifier.weight(1f),
                                         )
@@ -383,18 +411,30 @@ fun BackupSecurityScreen(
                     ) {
                         NumericPinField(
                             value = currentPin,
-                            onValueChange = { currentPin = it },
+                            onValueChange = {
+                                currentPin = it
+                                onUserInteraction()
+                            },
+                            enabled = !isProcessing,
                             placeholder = "Current Master PIN",
                         )
                         NumericPinField(
                             value = newPin,
-                            onValueChange = { newPin = it },
+                            onValueChange = {
+                                newPin = it
+                                onUserInteraction()
+                            },
+                            enabled = !isProcessing,
                             placeholder = "New Master PIN (4-16)",
                             showVisibilityToggle = true,
                         )
                         NumericPinField(
                             value = confirmNewPin,
-                            onValueChange = { confirmNewPin = it },
+                            onValueChange = {
+                                confirmNewPin = it
+                                onUserInteraction()
+                            },
+                            enabled = !isProcessing,
                             placeholder = "Confirm Master PIN",
                         )
                         PrimaryPillButton(
@@ -444,30 +484,42 @@ fun BackupSecurityScreen(
                     ) {
                         VaultSelectDropdown(
                             selectedValue = autoLockMinutes,
-                            options = AUTO_LOCK_OPTIONS,
+                            options = autoLockOptions,
                             valuePrefix = "Auto Lock",
                             placeholder = "Auto Lock",
-                            onSelect = { autoLockMinutes = it },
+                            onSelect = {
+                                autoLockMinutes = it
+                                onUserInteraction()
+                            },
                         )
                         VaultSelectDropdown(
                             selectedValue = maxAttempts,
-                            options = MAX_ATTEMPTS_OPTIONS,
+                            options = maxAttemptsOptions,
                             valuePrefix = "Reset On Failure",
                             placeholder = "Reset On Failure",
-                            onSelect = { maxAttempts = it },
+                            onSelect = {
+                                maxAttempts = it
+                                onUserInteraction()
+                            },
                         )
                         SecondaryPillButton(
                             label = "Save",
                             onClick = {
                                 errorMessage = null
                                 statusMessage = null
-                                onUpdateSettings(
-                                    SecuritySettings(
-                                        maxAttempts = maxAttempts,
-                                        autoLockMinutes = autoLockMinutes,
-                                    ),
-                                )
-                                statusMessage = "Policy updated."
+                                scope.launch {
+                                    onUpdateSettings(
+                                        SecuritySettings(
+                                            maxAttempts = maxAttempts,
+                                            autoLockMinutes = autoLockMinutes,
+                                        ),
+                                    ).onSuccess {
+                                        statusMessage = "Policy updated."
+                                    }.onFailure { err ->
+                                        errorMessage =
+                                            err.message ?: "Failed to update security policy."
+                                    }
+                                }
                             },
                             enabled = !isProcessing,
                             modifier = Modifier.fillMaxWidth(),

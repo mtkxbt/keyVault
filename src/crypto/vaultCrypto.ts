@@ -11,6 +11,13 @@ const IV_BYTES = 12;
 export const PIN_MIN_LENGTH = 4;
 export const PIN_MAX_LENGTH = 16;
 
+export class VaultCorruptionError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'VaultCorruptionError';
+  }
+}
+
 export function sanitizeNumericPin(value: string): string {
   return value.replace(/\D/g, '').slice(0, PIN_MAX_LENGTH);
 }
@@ -135,13 +142,28 @@ export async function unlockVaultEnvelope(
   envelope: SealedVaultEnvelope,
 ): Promise<{secrets: VaultSecret[]; key: CryptoKey}> {
   const iterations = envelope.kdf.iterations;
-  if (!Number.isInteger(iterations) || iterations < 1 || iterations > 2_000_000) {
-    throw new Error('Invalid KDF iteration count.');
+  if (
+    !Number.isInteger(iterations) ||
+    iterations < PBKDF2_ITERATIONS ||
+    iterations > 2_000_000
+  ) {
+    throw new VaultCorruptionError('Invalid KDF iteration count.');
   }
 
-  const salt = fromBase64(envelope.kdf.saltBase64);
-  const iv = fromBase64(envelope.cipher.ivBase64);
-  const ciphertext = fromBase64(envelope.cipher.ciphertextBase64);
+  let salt: Uint8Array<ArrayBuffer>;
+  let iv: Uint8Array<ArrayBuffer>;
+  let ciphertext: Uint8Array<ArrayBuffer>;
+  try {
+    salt = fromBase64(envelope.kdf.saltBase64);
+    iv = fromBase64(envelope.cipher.ivBase64);
+    ciphertext = fromBase64(envelope.cipher.ciphertextBase64);
+  } catch {
+    throw new VaultCorruptionError('Corrupted vault encryption data.');
+  }
+
+  if (salt.length === 0 || iv.length !== IV_BYTES || ciphertext.length === 0) {
+    throw new VaultCorruptionError('Corrupted vault encryption data.');
+  }
 
   const key = await deriveVaultKey(pin, salt, iterations);
 
@@ -151,11 +173,16 @@ export async function unlockVaultEnvelope(
     ciphertext,
   );
 
-  const decoder = new TextDecoder();
-  const parsed = JSON.parse(decoder.decode(decryptedBuffer));
+  let parsed: unknown;
+  try {
+    const decoder = new TextDecoder();
+    parsed = JSON.parse(decoder.decode(decryptedBuffer));
+  } catch {
+    throw new VaultCorruptionError('Corrupted vault payload.');
+  }
 
   if (!Array.isArray(parsed)) {
-    throw new Error('Corrupted vault payload');
+    throw new VaultCorruptionError('Corrupted vault payload.');
   }
 
   return {secrets: parsed as VaultSecret[], key};

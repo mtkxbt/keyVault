@@ -75,8 +75,9 @@ fun SecretInspectorModal(
     secret: VaultSecret,
     isDeleting: Boolean,
     clipboardExpiresAtMs: Long?,
+    clipboardTag: String?,
     deriveAddresses: (SeedPhraseSecret) -> DerivedWalletAddresses?,
-    onCopySensitive: (String) -> Unit,
+    onCopySensitive: (String, String?) -> Unit,
     onClearClipboard: () -> Unit,
     onEdit: (VaultSecret) -> Unit,
     onDelete: (String) -> Unit,
@@ -110,6 +111,7 @@ fun SecretInspectorModal(
     }
 
     val isRevealed = revealSeconds > 0
+    val primaryClipboardTag = "${secret.id}:primary"
     val copyPayload = when (secret) {
         is SeedPhraseSecret -> secret.words.joinToString(" ")
         is PasswordSecret -> secret.password
@@ -123,8 +125,8 @@ fun SecretInspectorModal(
         formatShortDateTime(secret.updatedAt)
     }
 
-    fun triggerCopy(value: String) {
-        onCopySensitive(value)
+    fun triggerCopy(value: String, tag: String? = null) {
+        onCopySensitive(value, tag)
     }
 
     AnimatedModalDialog(
@@ -231,14 +233,17 @@ fun SecretInspectorModal(
                     }
 
                     val copyInteraction = remember { MutableInteractionSource() }
-                    val isCounting = clipboardSeconds > 0
+                    val isCounting =
+                        clipboardTag == primaryClipboardTag &&
+                            clipboardExpiresAtMs != null &&
+                            clipboardSeconds > 0
                     Button(
                         onClick = {
                             if (isCounting) {
                                 onClearClipboard()
                                 clipboardSeconds = 0
                             } else {
-                                triggerCopy(copyPayload)
+                                triggerCopy(copyPayload, primaryClipboardTag)
                             }
                         },
                         interactionSource = copyInteraction,
@@ -371,7 +376,7 @@ fun SecretInspectorModal(
                                 value = secret.username.ifBlank { "Not specified" },
                                 monospace = true,
                                 trailingCopy = if (secret.username.isNotBlank()) {
-                                    { triggerCopy(secret.username) }
+                                    { triggerCopy(secret.username, "${secret.id}:username") }
                                 } else {
                                     null
                                 },

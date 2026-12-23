@@ -14,7 +14,8 @@ import {WalletAddressesCard} from './WalletAddressesCard';
 interface SecretInspectorProps {
   secret: VaultSecret;
   clipboardSeconds: number;
-  onCopySensitive: (text: string) => Promise<void>;
+  clipboardTag: string | null;
+  onCopySensitive: (text: string, tag?: string) => Promise<void>;
   onClearClipboard: () => Promise<void>;
   onEdit: (secret: VaultSecret) => void;
   onDelete: (id: string) => Promise<void>;
@@ -26,6 +27,7 @@ const REVEAL_DURATION_SEC = 30;
 export const SecretInspector: React.FC<SecretInspectorProps> = ({
   secret,
   clipboardSeconds,
+  clipboardTag,
   onCopySensitive,
   onClearClipboard,
   onEdit,
@@ -63,10 +65,12 @@ export const SecretInspector: React.FC<SecretInspectorProps> = ({
   }, [revealSeconds]);
 
   const isRevealed = revealSeconds > 0;
+  const primaryClipboardTag = `${secret.id}:primary`;
+  const isClipboardCounting =
+    clipboardSeconds > 0 && clipboardTag === primaryClipboardTag;
 
-  const handleCopy = (text: string) => {
-    void onCopySensitive(text);
-  };
+  const handleCopy = (text: string, tag?: string) =>
+    onCopySensitive(text, tag);
 
   const handleClearClipboardNow = () => {
     void onClearClipboard();
@@ -169,29 +173,29 @@ export const SecretInspector: React.FC<SecretInspectorProps> = ({
         <button
           type="button"
           onClick={() => {
-            if (clipboardSeconds > 0) {
+            if (isClipboardCounting) {
               void handleClearClipboardNow();
             } else {
-              void handleCopy(copyPayload);
+              void handleCopy(copyPayload, primaryClipboardTag);
             }
           }}
           aria-label={
-            clipboardSeconds > 0
+            isClipboardCounting
               ? `Clear clipboard (${clipboardSeconds}s)`
               : 'Copy value'
           }
           title={
-            clipboardSeconds > 0
+            isClipboardCounting
               ? 'Click to clear clipboard'
               : 'Copy value'
           }
           className={`w-full min-h-[44px] px-5 inline-flex items-center justify-center gap-2 rounded-full text-[14px] font-semibold transition-colors active:scale-95 ${
-            clipboardSeconds > 0
+            isClipboardCounting
               ? 'border border-[var(--color-accent-ink)]/35 bg-primary-soft text-accent-ink font-mono tabular-nums'
               : 'border border-border-hairline bg-surface text-ink-secondary hover:bg-surface-subtle'
           }`}
         >
-          {clipboardSeconds > 0 ? (
+          {isClipboardCounting ? (
             <>
               <CheckCircle2 className="w-4 h-4 shrink-0" />
               <span>{clipboardSeconds}s</span>
@@ -229,7 +233,7 @@ export const SecretInspector: React.FC<SecretInspectorProps> = ({
               <WalletAddressesCard
                 addresses={derivedAddresses}
                 masked={!isRevealed}
-                onCopy={(value) => void handleCopy(value)}
+                onCopy={(value) => handleCopy(value)}
               />
             )}
           </div>

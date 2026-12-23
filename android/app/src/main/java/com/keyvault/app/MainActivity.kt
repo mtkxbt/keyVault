@@ -168,23 +168,26 @@ private fun KeyVaultRoot(
         viewModel.selectTab(VaultTab.VAULT)
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .pointerInput(uiState.isUnlocked) {
+                awaitPointerEventScope {
+                    while (true) {
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        if (event.changes.any { it.pressed && !it.previousPressed }) {
+                            viewModel.registerUserInteraction()
+                        }
+                    }
+                }
+            },
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .background(colors.canvas)
                 .navigationBarsPadding()
-                .imePadding()
-                .pointerInput(uiState.isUnlocked) {
-                    awaitPointerEventScope {
-                        while (true) {
-                            val event = awaitPointerEvent(PointerEventPass.Initial)
-                            if (event.changes.any { it.pressed && !it.previousPressed }) {
-                                viewModel.registerUserInteraction()
-                            }
-                        }
-                    }
-                },
+                .imePadding(),
         ) {
             VaultHeader(
                 activeTab = uiState.activeTab,
@@ -237,6 +240,7 @@ private fun KeyVaultRoot(
                                 onRotatePin = viewModel::rotatePin,
                                 onUpdateSettings = viewModel::updateSettings,
                                 onWipeVault = viewModel::wipeVault,
+                                onUserInteraction = viewModel::registerUserInteraction,
                             )
                         }
                     }
@@ -249,8 +253,11 @@ private fun KeyVaultRoot(
                 secret = inspectedSecret,
                 isDeleting = uiState.isProcessing,
                 clipboardExpiresAtMs = uiState.clipboardExpiresAtMs,
+                clipboardTag = uiState.clipboardTag,
                 deriveAddresses = viewModel::deriveAddressesFor,
-                onCopySensitive = viewModel::copySensitiveToClipboard,
+                onCopySensitive = { text, tag ->
+                    viewModel.copySensitiveToClipboard(text, tag)
+                },
                 onClearClipboard = viewModel::clearClipboard,
                 onEdit = viewModel::openEditComposer,
                 onDelete = viewModel::deleteSecret,
@@ -263,9 +270,10 @@ private fun KeyVaultRoot(
                 editingSecret = uiState.editingSecret,
                 bip39 = viewModel.bip39,
                 isSaving = uiState.isProcessing,
-                onCopySensitive = viewModel::copySensitiveToClipboard,
+                onCopySensitive = { text -> viewModel.copySensitiveToClipboard(text) },
                 onSaveSeed = viewModel::saveSeedSecret,
                 onCancel = viewModel::closeComposer,
+                onUserInteraction = viewModel::registerUserInteraction,
             )
         }
     }

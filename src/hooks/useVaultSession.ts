@@ -1,6 +1,7 @@
 import {useCallback, useEffect, useRef, useState} from 'react';
 import {clearDerivedAddressCache} from '../crypto/bip39Engine';
 import {
+  VaultCorruptionError,
   createVaultEnvelope,
   encryptVaultWithKey,
   rotateVaultPin,
@@ -73,7 +74,9 @@ export function useVaultSession() {
     null,
   );
   const [clipboardSeconds, setClipboardSeconds] = useState(0);
+  const [clipboardTag, setClipboardTag] = useState<string | null>(null);
   const clipboardTimerRef = useRef<number | null>(null);
+  const sessionVersionRef = useRef(0);
 
   useEffect(() => {
     let mounted = true;
@@ -94,6 +97,7 @@ export function useVaultSession() {
     }
     setClipboardExpiresAt(null);
     setClipboardSeconds(0);
+    setClipboardTag(null);
     try {
       await navigator.clipboard?.writeText('');
     } catch {
@@ -101,7 +105,7 @@ export function useVaultSession() {
     }
   }, []);
 
-  const copySensitive = useCallback(async (text: string) => {
+  const copySensitive = useCallback(async (text: string, tag?: string) => {
     try {
       await navigator.clipboard.writeText(text);
     } catch {
@@ -110,6 +114,7 @@ export function useVaultSession() {
     const expiresAt = Date.now() + CLIPBOARD_DURATION_SEC * 1000;
     setClipboardExpiresAt(expiresAt);
     setClipboardSeconds(CLIPBOARD_DURATION_SEC);
+    setClipboardTag(tag ?? null);
     if (clipboardTimerRef.current !== null) {
       window.clearTimeout(clipboardTimerRef.current);
     }
@@ -117,6 +122,7 @@ export function useVaultSession() {
       clipboardTimerRef.current = null;
       setClipboardExpiresAt(null);
       setClipboardSeconds(0);
+      setClipboardTag(null);
       void navigator.clipboard?.writeText('').catch(() => {});
     }, CLIPBOARD_DURATION_SEC * 1000);
   }, []);
@@ -147,11 +153,13 @@ export function useVaultSession() {
   }, []);
 
   const lockVault = useCallback(() => {
+    sessionVersionRef.current += 1;
     clearDerivedAddressCache();
     setDerivedKey(null);
     setSecrets([]);
     setAuthError(null);
-  }, []);
+    void clearClipboard();
+  }, [clearClipboard]);
 
   // Auto-lock on inactivity
   useEffect(() => {
@@ -189,7 +197,10 @@ export function useVaultSession() {
           [],
           settings,
         );
-        await saveVaultEnvelope(nextEnv);
+        const saved = await saveVaultEnvelope(nextEnv);
+        if (!saved) {
+          throw new Error('Unable to persist encrypted vault.');
+        }
         setEnvelope(nextEnv);
         setDerivedKey(key);
         setSecrets([]);
@@ -209,11 +220,15 @@ export function useVaultSession() {
       if (lockedUntil && lockedUntil > Date.now()) {
         return null;
       }
+      const sessionVersion = sessionVersionRef.current;
       setIsProcessing(true);
       setAuthError(null);
 
       try {
         const {secrets: decrypted, key} = await unlockVaultEnvelope(pin, envelope);
+        if (sessionVersionRef.current !== sessionVersion) {
+          return null;
+        }
         const resetEnvelope: SealedVaultEnvelope = {
           ...envelope,
           securityState: {
@@ -222,16 +237,37 @@ export function useVaultSession() {
             lockedUntilTimestamp: null,
           },
         };
-        await saveVaultEnvelope(resetEnvelope);
+        const saved = await saveVaultEnvelope(resetEnvelope);
+        if (!saved) {
+          setAuthError(
+            'Unable to save vault state. Check browser storage and try again.',
+          );
+          return null;
+        }
+        if (sessionVersionRef.current !== sessionVersion) {
+          return null;
+        }
+        sessionVersionRef.current += 1;
         setEnvelope(resetEnvelope);
         setDerivedKey(key);
         setSecrets(decrypted);
         return decrypted;
-      } catch {
+      } catch (error) {
+        if (sessionVersionRef.current !== sessionVersion) {
+          return null;
+        }
+        if (error instanceof VaultCorruptionError) {
+          setAuthError(
+            'Vault data appears corrupted and could not be decrypted. Restore a backup if available.',
+          );
+          return null;
+        }
         const nextFailed = envelope.securityState.failedAttempts + 1;
         const maxAllowed = envelope.securityState.maxAttempts;
 
         if (nextFailed >= maxAllowed) {
+          sessionVersionRef.current += 1;
+          await clearClipboard();
           await wipeVaultEnvelope();
           setEnvelope(null);
           setDerivedKey(null);
@@ -252,8 +288,13 @@ export function useVaultSession() {
               lockedUntilTimestamp: lockedUntil,
             },
           };
-          await saveVaultEnvelope(updatedEnvelope);
-          setEnvelope(updatedEnvelope);
+          const saved = await saveVaultEnvelope(updatedEnvelope);
+          if (sessionVersionRef.current !== sessionVersion) {
+            return null;
+          }
+          if (saved) {
+            setEnvelope(updatedEnvelope);
+          }
           const remaining = maxAllowed - nextFailed;
           setAuthError(
             `Incorrect PIN. ${remaining} ${remaining === 1 ? 'try' : 'tries'} left.`,
@@ -264,7 +305,7 @@ export function useVaultSession() {
         setIsProcessing(false);
       }
     },
-    [envelope],
+    [clearClipboard, envelope],
   );
 
   const importEnvelope = useCallback(
@@ -273,6 +314,10 @@ export function useVaultSession() {
       pin: string,
       mode: ImportMode = 'replace',
     ): Promise<ImportVaultResult> => {
+      if (mode === 'merge' && (!derivedKey || !envelope)) {
+        throw new Error('Unlock the vault before merging backups.');
+      }
+      const sessionVersion = sessionVersionRef.current;
       setIsProcessing(true);
       setAuthError(null);
       try {
@@ -280,6 +325,9 @@ export function useVaultSession() {
           pin,
           importedEnvelope,
         );
+        if (sessionVersionRef.current !== sessionVersion) {
+          throw new Error('Vault was locked. Please try again.');
+        }
         if (mode === 'merge' && derivedKey && envelope) {
           const {merged, addedCount, skippedCount} = mergeVaultSecrets(
             secrets,
@@ -291,9 +339,17 @@ export function useVaultSession() {
               merged,
               envelope,
             );
-            await saveVaultEnvelope(updatedEnv);
+            if (sessionVersionRef.current !== sessionVersion) {
+              throw new Error('Vault was locked. Please try again.');
+            }
+            const saved = await saveVaultEnvelope(updatedEnv);
+            if (!saved) {
+              throw new Error('Failed to save merged vault.');
+            }
             setEnvelope(updatedEnv);
-            setSecrets(merged);
+            if (sessionVersionRef.current === sessionVersion) {
+              setSecrets(merged);
+            }
           }
           return {
             mode: 'merge',
@@ -301,6 +357,9 @@ export function useVaultSession() {
             skippedCount,
             totalCount: merged.length,
           };
+        }
+        if (sessionVersionRef.current !== sessionVersion) {
+          throw new Error('Vault was locked. Please try again.');
         }
         const cleanEnvelope: SealedVaultEnvelope = {
           ...importedEnvelope,
@@ -310,18 +369,35 @@ export function useVaultSession() {
             lockedUntilTimestamp: null,
           },
         };
-        await saveVaultEnvelope(cleanEnvelope);
+        const saved = await saveVaultEnvelope(cleanEnvelope);
+        if (!saved) {
+          throw new Error('Failed to save imported vault.');
+        }
         clearDerivedAddressCache();
         setEnvelope(cleanEnvelope);
-        setDerivedKey(key);
-        setSecrets(decrypted);
+        if (sessionVersionRef.current === sessionVersion) {
+          sessionVersionRef.current += 1;
+          setDerivedKey(key);
+          setSecrets(decrypted);
+        } else {
+          setDerivedKey(null);
+          setSecrets([]);
+        }
         return {
           mode: 'replace',
           addedCount: decrypted.length,
           skippedCount: 0,
           totalCount: decrypted.length,
         };
-      } catch {
+      } catch (error) {
+        if (
+          error instanceof Error &&
+          (error.message === 'Vault was locked. Please try again.' ||
+            error.message === 'Failed to save merged vault.' ||
+            error.message === 'Failed to save imported vault.')
+        ) {
+          throw error;
+        }
         if (!derivedKey) {
           setAuthError(
             'Backup decryption failed. Verify the backup PIN and try again.',
@@ -337,17 +413,26 @@ export function useVaultSession() {
 
   const persistSecrets = useCallback(
     async (nextSecrets: VaultSecret[]) => {
-      if (!derivedKey || !envelope) return;
+      const key = derivedKey;
+      const currentEnvelope = envelope;
+      if (!key || !currentEnvelope) return;
+      const sessionVersion = sessionVersionRef.current;
       setIsProcessing(true);
       try {
         const updatedEnv = await encryptVaultWithKey(
-          derivedKey,
+          key,
           nextSecrets,
-          envelope,
+          currentEnvelope,
         );
-        await saveVaultEnvelope(updatedEnv);
+        if (sessionVersionRef.current !== sessionVersion) return;
+        const saved = await saveVaultEnvelope(updatedEnv);
+        if (!saved) {
+          throw new Error('Failed to save encrypted vault.');
+        }
         setEnvelope(updatedEnv);
-        setSecrets(nextSecrets);
+        if (sessionVersionRef.current === sessionVersion) {
+          setSecrets(nextSecrets);
+        }
       } finally {
         setIsProcessing(false);
       }
@@ -381,16 +466,34 @@ export function useVaultSession() {
   const rotatePin = useCallback(
     async (currentPin: string, newPin: string) => {
       if (!envelope) return;
+      const sessionVersion = sessionVersionRef.current;
       setIsProcessing(true);
       try {
-        await unlockVaultEnvelope(currentPin, envelope);
+        try {
+          await unlockVaultEnvelope(currentPin, envelope);
+        } catch (error) {
+          if (error instanceof VaultCorruptionError) throw error;
+          throw new Error('Current PIN is incorrect.');
+        }
+        if (sessionVersionRef.current !== sessionVersion) {
+          throw new Error('Vault was locked. Please try again.');
+        }
         const {envelope: nextEnv, key} = await rotateVaultPin(newPin, secrets, {
           maxAttempts: envelope.securityState.maxAttempts,
           autoLockMinutes: envelope.securityState.autoLockMinutes,
         });
-        await saveVaultEnvelope(nextEnv);
+        if (sessionVersionRef.current !== sessionVersion) {
+          throw new Error('Vault was locked. Please try again.');
+        }
+        const saved = await saveVaultEnvelope(nextEnv);
+        if (!saved) {
+          throw new Error('Failed to save updated PIN.');
+        }
         setEnvelope(nextEnv);
-        setDerivedKey(key);
+        if (sessionVersionRef.current === sessionVersion) {
+          sessionVersionRef.current += 1;
+          setDerivedKey(key);
+        }
       } finally {
         setIsProcessing(false);
       }
@@ -401,6 +504,7 @@ export function useVaultSession() {
   const updateSettings = useCallback(
     async (settings: SecuritySettings) => {
       if (!envelope) return;
+      const sessionVersion = sessionVersionRef.current;
       const updatedEnv: SealedVaultEnvelope = {
         ...envelope,
         securityState: {
@@ -409,13 +513,20 @@ export function useVaultSession() {
           autoLockMinutes: settings.autoLockMinutes,
         },
       };
-      await saveVaultEnvelope(updatedEnv);
-      setEnvelope(updatedEnv);
+      if (sessionVersionRef.current !== sessionVersion) {
+        throw new Error('Vault was locked. Please try again.');
+      }
+      const saved = await saveVaultEnvelope(updatedEnv);
+      if (!saved) {
+        throw new Error('Failed to save security policy.');
+      }
+      setEnvelope((current) => (current === null ? current : updatedEnv));
     },
     [envelope],
   );
 
   const wipeVault = useCallback(async () => {
+    sessionVersionRef.current += 1;
     await clearClipboard();
     await wipeVaultEnvelope();
     setEnvelope(null);
@@ -430,6 +541,7 @@ export function useVaultSession() {
     authError,
     isProcessing,
     clipboardSeconds,
+    clipboardTag,
     copySensitive,
     clearClipboard,
     lockVault,

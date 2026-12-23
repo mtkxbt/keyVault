@@ -17,6 +17,8 @@ import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.PBEKeySpec
 import javax.crypto.spec.SecretKeySpec
 
+class VaultCorruptionException(message: String) : Exception(message)
+
 object VaultCrypto {
     private const val PBKDF2_ITERATIONS = 310_000
     private const val SALT_BYTES = 16
@@ -29,11 +31,11 @@ object VaultCrypto {
     private val secureRandom = SecureRandom()
 
     fun sanitizeNumericPin(value: String): String {
-        return value.filter { it.isDigit() }.take(PIN_MAX_LENGTH)
+        return value.filter { it in '0'..'9' }.take(PIN_MAX_LENGTH)
     }
 
     fun isValidNumericPin(pin: String): Boolean {
-        return pin.length in PIN_MIN_LENGTH..PIN_MAX_LENGTH && pin.all { it.isDigit() }
+        return pin.length in PIN_MIN_LENGTH..PIN_MAX_LENGTH && pin.all { it in '0'..'9' }
     }
 
     private fun randomBytes(length: Int): ByteArray {
@@ -117,17 +119,33 @@ object VaultCrypto {
         envelope: SealedVaultEnvelope,
     ): Pair<List<VaultSecret>, SecretKey> {
         val iterations = envelope.kdf.iterations
-        require(iterations in 1..2_000_000) { "Invalid KDF iteration count." }
-        val salt = fromBase64(envelope.kdf.saltBase64)
-        val iv = fromBase64(envelope.cipher.ivBase64)
-        val ciphertext = fromBase64(envelope.cipher.ciphertextBase64)
+        if (iterations !in PBKDF2_ITERATIONS..2_000_000) {
+            throw VaultCorruptionException("Invalid KDF iteration count.")
+        }
+        val salt: ByteArray
+        val iv: ByteArray
+        val ciphertext: ByteArray
+        try {
+            salt = fromBase64(envelope.kdf.saltBase64)
+            iv = fromBase64(envelope.cipher.ivBase64)
+            ciphertext = fromBase64(envelope.cipher.ciphertextBase64)
+        } catch (_: IllegalArgumentException) {
+            throw VaultCorruptionException("Corrupted vault encryption data.")
+        }
+        if (salt.isEmpty() || iv.size != IV_BYTES || ciphertext.isEmpty()) {
+            throw VaultCorruptionException("Corrupted vault encryption data.")
+        }
 
         val key = deriveVaultKey(pin, salt, iterations)
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(GCM_TAG_BITS, iv))
         val decryptedBytes = cipher.doFinal(ciphertext)
         val decryptedJson = String(decryptedBytes, Charsets.UTF_8)
-        val secrets = VaultJson.decodeFromString(ListSerializer(VaultSecret.serializer()), decryptedJson)
+        val secrets = try {
+            VaultJson.decodeFromString(ListSerializer(VaultSecret.serializer()), decryptedJson)
+        } catch (_: Exception) {
+            throw VaultCorruptionException("Corrupted vault payload.")
+        }
         return secrets to key
     }
 
