@@ -66,7 +66,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     private val storage = VaultStorage(application)
     val bip39 = Bip39Engine(application)
     private val themePrefs =
-        application.getSharedPreferences("keystone_prefs", Context.MODE_PRIVATE)
+        application.getSharedPreferences("keyvault_prefs", Context.MODE_PRIVATE)
 
     private var derivedKey: SecretKey? = null
     private var autoLockJob: Job? = null
@@ -89,7 +89,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     private val _uiState = MutableStateFlow(
         VaultUiState(
             themePreference = ThemePreference.fromStorage(
-                themePrefs.getString("keystone_theme", null),
+                themePrefs.getString("keyvault_theme", null),
             ),
         ),
     )
@@ -138,7 +138,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun setThemePreference(next: ThemePreference) {
-        themePrefs.edit().putString("keystone_theme", next.storageValue).apply()
+        themePrefs.edit().putString("keyvault_theme", next.storageValue).apply()
         _uiState.update { it.copy(themePreference = next) }
     }
 

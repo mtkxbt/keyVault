@@ -89,7 +89,7 @@ The **Seeds** vault interface focuses on **BIP39 Seed Phrases**:
 ## Local Browser Operation
 
 - **100% client-side crypto:** Key derivation, AES-GCM encryption/decryption, BIP39 generation/validation, and HD address derivation run strictly in your browser using the **Web Crypto API** and local JavaScript libraries—no backend API calls.
-- **Local persistence:** The encrypted envelope is stored in **IndexedDB** (`keystone_vault_db`) with an automatic `localStorage` fallback.
+- **Local persistence:** The encrypted envelope is stored in **IndexedDB** (`keyvault_vault_db`) with an automatic `localStorage` fallback.
 - **Web workflow unchanged:** The web app continues to export and import `.ksv` backup files directly in **Settings** and on the lock/setup screen. USB sync controls are desktop-only and the `.ksv` UI is not moved or hidden on web.
 - **Offline indicator:** When your browser loses internet connectivity, an **`Offline Mode — Local Encrypted Vault Active`** banner appears in the corner confirming the vault continues working offline.
 - **Smooth light & dark mode:** Toggle between light and dark themes from the header (or the **`...` menu** once unlocked) with smooth color transitions and modal entry animations.

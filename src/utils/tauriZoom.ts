@@ -1,4 +1,4 @@
-const ZOOM_STORAGE_KEY = 'keystone_zoom';
+const ZOOM_STORAGE_KEY = 'keyvault_zoom';
 const DEFAULT_ZOOM = 1;
 const MIN_ZOOM = 0.2;
 const MAX_ZOOM = 10;

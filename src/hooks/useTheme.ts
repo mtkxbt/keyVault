@@ -3,7 +3,7 @@ import {useCallback, useEffect, useRef, useState} from 'react';
 export type ThemePreference = 'system' | 'light' | 'dark';
 export type ResolvedTheme = 'light' | 'dark';
 
-const STORAGE_KEY = 'keystone_theme';
+const STORAGE_KEY = 'keyvault_theme';
 const LIGHT_THEME_COLOR = '#ffffff';
 const DARK_THEME_COLOR = '#18191c';
 const THEME_TRANSITION_MS = 280;

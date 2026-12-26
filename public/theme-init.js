@@ -1,6 +1,6 @@
 (function () {
   try {
-    var pref = localStorage.getItem('keystone_theme') || 'system';
+    var pref = localStorage.getItem('keyvault_theme') || 'system';
     var prefersDark =
       window.matchMedia &&
       window.matchMedia('(prefers-color-scheme: dark)').matches;

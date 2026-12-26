@@ -1,10 +1,10 @@
 import type {SealedVaultEnvelope} from '../types/vault';
 
-const DB_NAME = 'keystone_vault_db';
+const DB_NAME = 'keyvault_vault_db';
 const STORE_NAME = 'vault_store';
 const RECORD_KEY = 'primary_envelope';
-const FALLBACK_KEY = 'keystone_vault_envelope_v1';
-const LOCAL_META_KEY = 'keystone_vault_envelope_v1_meta';
+const FALLBACK_KEY = 'keyvault_vault_envelope_v1';
+const LOCAL_META_KEY = 'keyvault_vault_envelope_v1_meta';
 
 interface StoredEnvelopeRecord {
   envelope: SealedVaultEnvelope;
