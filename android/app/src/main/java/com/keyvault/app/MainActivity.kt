@@ -1,5 +1,6 @@
 package com.keyvault.app
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -43,6 +44,7 @@ import com.keyvault.app.ui.screens.BackupSecurityScreen
 import com.keyvault.app.ui.screens.LockSetupScreen
 import com.keyvault.app.ui.screens.SecretComposerModal
 import com.keyvault.app.ui.screens.SecretInspectorModal
+import com.keyvault.app.ui.screens.UsbSyncDialog
 import com.keyvault.app.ui.screens.VaultGridScreen
 import com.keyvault.app.ui.screens.VaultHeader
 import com.keyvault.app.ui.theme.KeyVaultTheme
@@ -55,6 +57,7 @@ class MainActivity : ComponentActivity() {
     private val processObserver = object : DefaultLifecycleObserver {
         override fun onStop(owner: LifecycleOwner) {
             backgroundTimestampMs = System.currentTimeMillis()
+            viewModel.onAppBackgrounded()
         }
 
         override fun onStart(owner: LifecycleOwner) {
@@ -81,6 +84,13 @@ class MainActivity : ComponentActivity() {
         )
         ProcessLifecycleOwner.get().lifecycle.addObserver(processObserver)
 
+        // Forward any USB accessory intent (e.g. app launched via USB_ACCESSORY_ATTACHED)
+        // to the USB sync manager.
+        val intent = intent
+        if (intent.action == "android.hardware.usb.action.USB_ACCESSORY_ATTACHED") {
+            viewModel.onUsbIntent(intent)
+        }
+
         setContent {
             val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
@@ -99,6 +109,13 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.action == "android.hardware.usb.action.USB_ACCESSORY_ATTACHED") {
+            viewModel.onUsbIntent(intent)
+        }
+    }
+
     override fun onDestroy() {
         ProcessLifecycleOwner.get().lifecycle.removeObserver(processObserver)
         super.onDestroy()
@@ -111,6 +128,7 @@ private fun KeyVaultRoot(
     viewModel: VaultViewModel,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val usbSyncState by viewModel.usbSyncState.collectAsStateWithLifecycle()
     val colors = LocalKeyVaultColors.current
 
     if (uiState.isLoadingStorage) {
@@ -143,6 +161,11 @@ private fun KeyVaultRoot(
             onReadEnvelopeUri = viewModel::readEnvelopeFromUri,
             onImportEnvelope = { imported, pin -> viewModel.importEnvelope(imported, pin) },
             onWipeVault = viewModel::wipeVault,
+            usbSyncState = usbSyncState,
+            onStartUsbSync = viewModel::startUsbSync,
+            onVerifyUsbPin = viewModel::verifyUsbRemotePin,
+            onApplyUsbSync = viewModel::applyUsbSync,
+            onDismissUsbSync = viewModel::dismissUsbSync,
         )
         return
     }
@@ -240,6 +263,11 @@ private fun KeyVaultRoot(
                                 onRotatePin = viewModel::rotatePin,
                                 onUpdateSettings = viewModel::updateSettings,
                                 onWipeVault = viewModel::wipeVault,
+                                usbSyncState = usbSyncState,
+                                onStartUsbSync = viewModel::startUsbSync,
+                                onVerifyUsbPin = viewModel::verifyUsbRemotePin,
+                                onApplyUsbSync = viewModel::applyUsbSync,
+                                onDismissUsbSync = viewModel::dismissUsbSync,
                                 onUserInteraction = viewModel::registerUserInteraction,
                             )
                         }
@@ -274,6 +302,16 @@ private fun KeyVaultRoot(
                 onSaveSeed = viewModel::saveSeedSecret,
                 onCancel = viewModel::closeComposer,
                 onUserInteraction = viewModel::registerUserInteraction,
+            )
+        }
+
+        if (uiState.activeTab == VaultTab.VAULT) {
+            UsbSyncDialog(
+                state = usbSyncState,
+                onClose = viewModel::dismissUsbSync,
+                onStartExchange = viewModel::startUsbSync,
+                onVerifyPin = viewModel::verifyUsbRemotePin,
+                onApply = viewModel::applyUsbSync,
             )
         }
     }

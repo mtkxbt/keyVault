@@ -35,6 +35,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -68,6 +70,7 @@ import com.keyvault.app.ui.components.MAX_ATTEMPTS_OPTIONS
 import com.keyvault.app.ui.components.NumericPinField
 import com.keyvault.app.ui.components.PrimaryPillButton
 import com.keyvault.app.ui.components.SecondaryPillButton
+import com.keyvault.app.ui.UsbSyncUiState
 import com.keyvault.app.ui.components.SelectOption
 import com.keyvault.app.ui.components.VaultSelectDropdown
 import com.keyvault.app.ui.components.pressScale
@@ -87,6 +90,11 @@ fun BackupSecurityScreen(
     onRotatePin: suspend (String, String) -> Result<Unit>,
     onUpdateSettings: suspend (SecuritySettings) -> Result<Unit>,
     onWipeVault: () -> Unit,
+    usbSyncState: UsbSyncUiState,
+    onStartUsbSync: () -> Unit,
+    onVerifyUsbPin: (String) -> Unit,
+    onApplyUsbSync: (ImportMode) -> Unit,
+    onDismissUsbSync: () -> Unit,
     onUserInteraction: () -> Unit = {},
 ) {
     val colors = LocalKeyVaultColors.current
@@ -111,6 +119,9 @@ fun BackupSecurityScreen(
         mutableIntStateOf(envelope.securityState.maxAttempts)
     }
     var confirmWipe by remember { mutableStateOf(false) }
+
+    var showAdvancedBackup by remember { mutableStateOf(false) }
+
     val autoLockOptions = remember(autoLockMinutes) {
         if (AUTO_LOCK_OPTIONS.any { it.value == autoLockMinutes }) {
             AUTO_LOCK_OPTIONS
@@ -399,6 +410,104 @@ fun BackupSecurityScreen(
                     }
                 }
 
+                val usbCard: @Composable (Modifier) -> Unit = { mod ->
+                    SettingsSectionCard(
+                        title = "USB Sync",
+                        description = "Sync directly with your Linux desktop over a USB cable using sealed encrypted envelopes.",
+                        modifier = mod,
+                    ) {
+                        PrimaryPillButton(
+                            label = "Sync over USB",
+                            onClick = {
+                                onUserInteraction()
+                                onStartUsbSync()
+                            },
+                            enabled = !isProcessing,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Text(
+                            text = "Only sealed encrypted vault envelopes are exchanged over the cable. Add missing merges entries, or you can explicitly replace. Existing edits and deletions are not propagated in v1.",
+                            color = colors.inkMuted,
+                            fontSize = 11.sp,
+                            lineHeight = 16.sp,
+                        )
+                    }
+                }
+
+                val advancedBackupSection: @Composable (Modifier) -> Unit = { mod ->
+                    Surface(
+                        shape = RoundedCornerShape(18.dp),
+                        color = colors.surface,
+                        border = BorderStroke(1.dp, colors.borderHairline),
+                        modifier = mod,
+                    ) {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable(enabled = !isProcessing) {
+                                        showAdvancedBackup = !showAdvancedBackup
+                                    }
+                                    .padding(24.dp),
+                            ) {
+                                Column(
+                                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                                    modifier = Modifier.weight(1f),
+                                ) {
+                                    Text(
+                                        text = "Advanced · Encrypted backup (.ksv)",
+                                        color = colors.ink,
+                                        fontSize = 17.sp,
+                                        lineHeight = 23.5.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        letterSpacing = (-0.37).sp,
+                                    )
+                                    Text(
+                                        text = "Download or restore an encrypted .ksv backup file for offline disaster recovery. The file remains compatible with the web app and the Android app.",
+                                        color = colors.inkMuted,
+                                        fontSize = 12.sp,
+                                        lineHeight = 19.5.sp,
+                                    )
+                                }
+                                Spacer(Modifier.width(12.dp))
+                                Icon(
+                                    imageVector = if (showAdvancedBackup) {
+                                        Icons.Outlined.ExpandLess
+                                    } else {
+                                        Icons.Outlined.ExpandMore
+                                    },
+                                    contentDescription = if (showAdvancedBackup) "Collapse backup section" else "Expand backup section",
+                                    tint = colors.inkMuted,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+                            AnimatedVisibility(visible = showAdvancedBackup) {
+                                Column(
+                                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
+                                ) {
+                                    if (twoCol) {
+                                        Row(
+                                            horizontalArrangement = Arrangement.spacedBy(20.dp),
+                                            modifier = Modifier.fillMaxWidth(),
+                                        ) {
+                                            exportCard(Modifier.weight(1f))
+                                            importCard(Modifier.weight(1f))
+                                        }
+                                    } else {
+                                        exportCard(Modifier.fillMaxWidth())
+                                        importCard(Modifier.fillMaxWidth())
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
                 val pinCard: @Composable (Modifier) -> Unit = { mod ->
                     val canUpdate = !isProcessing &&
                         VaultCrypto.isValidNumericPin(currentPin) &&
@@ -533,22 +642,21 @@ fun BackupSecurityScreen(
                             horizontalArrangement = Arrangement.spacedBy(20.dp),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
-                            exportCard(Modifier.weight(1f))
-                            importCard(Modifier.weight(1f))
+                            usbCard(Modifier.weight(1f))
+                            pinCard(Modifier.weight(1f))
                         }
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(20.dp),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
-                            pinCard(Modifier.weight(1f))
                             policyCard(Modifier.weight(1f))
                         }
                     } else {
-                        exportCard(Modifier.fillMaxWidth())
-                        importCard(Modifier.fillMaxWidth())
+                        usbCard(Modifier.fillMaxWidth())
                         pinCard(Modifier.fillMaxWidth())
                         policyCard(Modifier.fillMaxWidth())
                     }
+                    advancedBackupSection(Modifier.fillMaxWidth())
                 }
             }
 
@@ -650,6 +758,17 @@ fun BackupSecurityScreen(
             )
         }
     }
+
+    UsbSyncDialog(
+        state = usbSyncState,
+        onClose = onDismissUsbSync,
+        onStartExchange = {
+            onUserInteraction()
+            onStartUsbSync()
+        },
+        onVerifyPin = onVerifyUsbPin,
+        onApply = onApplyUsbSync,
+    )
 
     KeyVaultConfirmDialog(
         open = confirmReplace,

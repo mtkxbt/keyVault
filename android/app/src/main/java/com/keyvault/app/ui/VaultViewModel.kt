@@ -23,6 +23,9 @@ import com.keyvault.app.model.VaultJson
 import com.keyvault.app.model.VaultSecret
 import com.keyvault.app.model.VaultTab
 import com.keyvault.app.storage.VaultStorage
+import com.keyvault.app.usb.SessionState
+import com.keyvault.app.usb.USB_ACCESSORY_ACTION
+import com.keyvault.app.usb.UsbSyncManager
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -30,6 +33,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -72,6 +76,16 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     private val storageMutex = Mutex()
     private val derivedAddressCache = HashMap<String, DerivedWalletAddresses>()
 
+    private val usbManager = UsbSyncManager(application)
+    private val _usbSyncState = MutableStateFlow(UsbSyncUiState())
+    val usbSyncState: StateFlow<UsbSyncUiState> = _usbSyncState.asStateFlow()
+    private var usbSyncJob: Job? = null
+    private var usbRemoteEnvelope: SealedVaultEnvelope? = null
+    private var usbVerifiedPin: String? = null
+    private var usbFailureCount: Int = 0
+    private var usbThrottleUntilMs: Long = 0L
+    private var pendingUsbAttachStart: Boolean = false
+
     private val _uiState = MutableStateFlow(
         VaultUiState(
             themePreference = ThemePreference.fromStorage(
@@ -90,7 +104,37 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
                     envelope = loaded,
                 )
             }
+            if (pendingUsbAttachStart || usbManager.hasAttachedAccessory()) {
+                pendingUsbAttachStart = false
+                maybeAutoStartUsbSync()
+            }
         }
+        viewModelScope.launch {
+            usbManager.sessionState.collect { sessionState ->
+                if (sessionState is SessionState.Error &&
+                    sessionState.message.contains("disconnected", ignoreCase = true)
+                ) {
+                    val phase = _usbSyncState.value.phase
+                    if (phase is UsbSyncPhase.Connecting ||
+                        phase is UsbSyncPhase.EnterPin ||
+                        phase is UsbSyncPhase.Preview ||
+                        phase is UsbSyncPhase.Verifying
+                    ) {
+                        usbSyncJob?.cancel()
+                        usbSyncJob = null
+                        usbManager.cancel()
+                        usbRemoteEnvelope = null
+                        usbVerifiedPin = null
+                        _usbSyncState.value = UsbSyncUiState(
+                            phase = UsbSyncPhase.Error(
+                                "USB accessory was disconnected. Reconnect the phone and try again.",
+                            ),
+                        )
+                    }
+                }
+            }
+        }
+        usbManager.start()
     }
 
     fun setThemePreference(next: ThemePreference) {
@@ -115,6 +159,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
 
     fun lockVault() {
         sessionGeneration += 1
+        clearUsbSyncSession()
         autoLockJob?.cancel()
         autoLockJob = null
         derivedKey = null
@@ -538,6 +583,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
                 ),
             )
         } catch (e: CancellationException) {
+            _uiState.update { it.copy(isProcessing = false) }
             throw e
         } catch (_: IOException) {
             val msg = "Failed to save imported vault."
@@ -805,6 +851,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
 
     fun wipeVault() {
         sessionGeneration += 1
+        clearUsbSyncSession()
         viewModelScope.launch {
             clearClipboard()
             try {
@@ -947,5 +994,275 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         } else {
             cm.setPrimaryClip(ClipData.newPlainText("", ""))
         }
+    }
+
+    private fun throttledUsbUntil(): Long? {
+        val now = System.currentTimeMillis()
+        return usbThrottleUntilMs.takeIf { it > now }
+    }
+
+    /**
+     * Starts an AOA USB sync exchange with the connected Linux desktop. Only
+     * sealed encrypted envelopes are exchanged; any remote envelope is kept in
+     * memory until the user verifies its PIN locally.
+     */
+    fun startUsbSync() {
+        if (_uiState.value.isProcessing) return
+        if (_usbSyncState.value.phase !is UsbSyncPhase.Idle &&
+            _usbSyncState.value.phase !is UsbSyncPhase.Error &&
+            _usbSyncState.value.phase !is UsbSyncPhase.Done
+        ) {
+            return
+        }
+        if (usbSyncJob?.isActive == true) {
+            usbManager.cancel()
+            usbSyncJob?.cancel()
+        }
+        usbRemoteEnvelope = null
+        usbVerifiedPin = null
+        val generation = sessionGeneration
+        val throttleUntil = throttledUsbUntil()
+        _usbSyncState.value = UsbSyncUiState(
+            phase = UsbSyncPhase.Connecting,
+            throttleUntilMs = throttleUntil,
+        )
+
+        usbSyncJob = viewModelScope.launch {
+            try {
+                val currentState = _uiState.value
+                val localEnvelope = currentState.envelope
+                val hasLocalVault = localEnvelope != null && currentState.isUnlocked
+                val result = usbManager.exchange(
+                    hasLocalVault = hasLocalVault,
+                    localEnvelope = if (hasLocalVault) localEnvelope else null,
+                )
+                if (sessionGeneration != generation) {
+                    usbManager.cancel()
+                    return@launch
+                }
+                val remoteJson = result.remoteEnvelopeJson
+                if (!result.remoteHasVault || remoteJson == null) {
+                    if (hasLocalVault) {
+                        _usbSyncState.value = UsbSyncUiState(
+                            phase = UsbSyncPhase.Done(
+                                "Sent this vault to the computer. Enter this vault’s PIN on the computer to finish restoring it.",
+                            ),
+                        )
+                    } else {
+                        _usbSyncState.value = UsbSyncUiState(
+                            phase = UsbSyncPhase.Error(
+                                "The computer does not have a vault to sync yet. Create or restore a vault on one device first.",
+                            ),
+                        )
+                    }
+                    return@launch
+                }
+                val parsed = VaultStorage.parseEnvelopeJson(remoteJson)
+                    ?: throw IOException("Incoming vault envelope failed validation.")
+                usbRemoteEnvelope = parsed
+                _usbSyncState.value = UsbSyncUiState(
+                    phase = UsbSyncPhase.EnterPin,
+                    pinError = null,
+                    throttleUntilMs = throttledUsbUntil(),
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (sessionGeneration != generation) return@launch
+                if (_usbSyncState.value.phase !is UsbSyncPhase.Connecting) {
+                    return@launch
+                }
+                _usbSyncState.value = UsbSyncUiState(
+                    phase = UsbSyncPhase.Error(
+                        e.message ?: "USB sync failed. Check the cable and try again.",
+                    ),
+                )
+            }
+        }
+    }
+
+    fun verifyUsbRemotePin(pin: String) {
+        val remoteEnvelope = usbRemoteEnvelope ?: return
+        if (_usbSyncState.value.phase !is UsbSyncPhase.EnterPin) return
+        val now = System.currentTimeMillis()
+        if (now < usbThrottleUntilMs) return
+        if (!VaultCrypto.isValidNumericPin(pin)) {
+            _usbSyncState.update {
+                it.copy(
+                    pinError = "Incoming PIN must contain only numbers (${VaultCrypto.PIN_MIN_LENGTH}-${VaultCrypto.PIN_MAX_LENGTH} digits).",
+                )
+            }
+            return
+        }
+        val generation = sessionGeneration
+        _usbSyncState.update {
+            it.copy(phase = UsbSyncPhase.Verifying, pinError = null, actionError = null)
+        }
+        usbSyncJob = viewModelScope.launch {
+            try {
+                val incoming = withContext(Dispatchers.Default) {
+                    VaultCrypto.unlockVaultEnvelope(pin, remoteEnvelope).first
+                }
+                if (sessionGeneration != generation) return@launch
+                val currentState = _uiState.value
+                val canMerge = currentState.isUnlocked && currentState.envelope != null
+                val merged = if (canMerge) {
+                    mergeVaultSecrets(currentState.secrets, incoming)
+                } else {
+                    null
+                }
+                usbVerifiedPin = pin
+                usbFailureCount = 0
+                usbThrottleUntilMs = 0L
+                _usbSyncState.value = UsbSyncUiState(
+                    phase = UsbSyncPhase.Preview(
+                        remoteCount = incoming.size,
+                        localCount = currentState.secrets.size,
+                        addedCount = merged?.second ?: incoming.size,
+                        skippedCount = merged?.third ?: 0,
+                        totalCount = merged?.first?.size ?: incoming.size,
+                        canMerge = canMerge,
+                    ),
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: VaultCorruptionException) {
+                if (sessionGeneration != generation) return@launch
+                if (_usbSyncState.value.phase !is UsbSyncPhase.Verifying) return@launch
+                _usbSyncState.update {
+                    it.copy(
+                        phase = UsbSyncPhase.EnterPin,
+                        pinError = "Incoming vault data is corrupted and could not be decrypted.",
+                        throttleUntilMs = throttledUsbUntil(),
+                    )
+                }
+            } catch (_: Exception) {
+                if (sessionGeneration != generation) return@launch
+                if (_usbSyncState.value.phase !is UsbSyncPhase.Verifying) return@launch
+                usbFailureCount += 1
+                if (usbFailureCount >= 3) {
+                    val delaySeconds = minOf(
+                        300.0,
+                        15.0 * Math.pow(2.0, (usbFailureCount - 3).toDouble()),
+                    )
+                    usbThrottleUntilMs = System.currentTimeMillis() + (delaySeconds * 1000).toLong()
+                }
+                _usbSyncState.update {
+                    it.copy(
+                        phase = UsbSyncPhase.EnterPin,
+                        pinError = "Incorrect incoming vault PIN.",
+                        throttleUntilMs = throttledUsbUntil(),
+                    )
+                }
+            }
+        }
+    }
+
+    fun applyUsbSync(mode: ImportMode) {
+        val remoteEnvelope = usbRemoteEnvelope ?: return
+        val pin = usbVerifiedPin ?: return
+        val state = _usbSyncState.value
+        val preview = state.phase as? UsbSyncPhase.Preview ?: return
+        if (mode == ImportMode.MERGE && !preview.canMerge) return
+        if (_uiState.value.isProcessing) return
+        _usbSyncState.value = UsbSyncUiState(phase = UsbSyncPhase.Applying)
+        usbSyncJob = viewModelScope.launch {
+            try {
+                val result = importEnvelope(remoteEnvelope, pin, mode)
+                result.onSuccess { importResult ->
+                    usbVerifiedPin = null
+                    usbRemoteEnvelope = null
+                    if (!preview.canMerge) {
+                        // Fresh-device restore unlocks the vault and replaces the lock
+                        // screen, so there is no dialog left to show a completion state.
+                        _usbSyncState.value = UsbSyncUiState()
+                        return@onSuccess
+                    }
+                    val message = if (importResult.mode == ImportMode.MERGE) {
+                        if (importResult.addedCount == 0) {
+                            "No new entries found. Your vault is already up to date."
+                        } else {
+                            val addedLabel =
+                                if (importResult.addedCount == 1) "1 entry" else "${importResult.addedCount} entries"
+                            val skippedSuffix =
+                                if (importResult.skippedCount > 0) " (${importResult.skippedCount} skipped)" else ""
+                            "Added $addedLabel$skippedSuffix. Total: ${importResult.totalCount} entries."
+                        }
+                    } else {
+                        "Vault replaced from the connected computer."
+                    }
+                    _usbSyncState.value = UsbSyncUiState(phase = UsbSyncPhase.Done(message))
+                }.onFailure { error ->
+                    if (_usbSyncState.value.phase is UsbSyncPhase.Applying) {
+                        _usbSyncState.value = UsbSyncUiState(
+                            phase = preview,
+                            actionError = error.message ?: "Unable to apply the incoming vault.",
+                        )
+                    }
+                }
+            } catch (e: CancellationException) {
+                _uiState.update { it.copy(isProcessing = false) }
+                throw e
+            }
+        }
+    }
+
+    private fun clearUsbSyncSession() {
+        usbSyncJob?.cancel()
+        usbSyncJob = null
+        usbManager.cancel()
+        usbRemoteEnvelope = null
+        usbVerifiedPin = null
+        _usbSyncState.value = UsbSyncUiState()
+    }
+
+    fun dismissUsbSync() {
+        clearUsbSyncSession()
+    }
+
+    fun cancelUsbSync() {
+        clearUsbSyncSession()
+    }
+
+    private fun maybeAutoStartUsbSync() {
+        val state = _uiState.value
+        if (state.isLoadingStorage) {
+            pendingUsbAttachStart = true
+            return
+        }
+        // Never restore or expose a vault that is currently locked on this device.
+        if (state.envelope != null && !state.isUnlocked) return
+        val phase = _usbSyncState.value.phase
+        if (phase !is UsbSyncPhase.Idle &&
+            phase !is UsbSyncPhase.Error &&
+            phase !is UsbSyncPhase.Done
+        ) {
+            return
+        }
+        startUsbSync()
+    }
+
+    fun onUsbIntent(intent: android.content.Intent) {
+        usbManager.onUsbIntent(intent)
+        if (intent.action == USB_ACCESSORY_ACTION) {
+            maybeAutoStartUsbSync()
+        }
+    }
+
+    fun onAppBackgrounded() {
+        val phase = _usbSyncState.value.phase
+        if (phase is UsbSyncPhase.Idle ||
+            phase is UsbSyncPhase.Done ||
+            phase is UsbSyncPhase.Error
+        ) {
+            return
+        }
+        clearUsbSyncSession()
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        usbSyncJob?.cancel()
+        usbManager.stop()
     }
 }

@@ -29,7 +29,9 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["deb"],
+    "targets": [
+      "deb"
+    ],
     "category": "Utility",
     "shortDescription": "Offline-first encrypted seed phrase vault",
     "longDescription": "keyVault is a local-only, encrypted BIP39 seed phrase vault that keeps all secrets encrypted on your device with zero internet access.",
@@ -42,7 +44,10 @@
     "linux": {
       "deb": {
         "section": "utils",
-        "priority": "optional"
+        "priority": "optional",
+        "files": {
+          "/lib/udev/rules.d/70-keyvault-usb.rules": "udev/70-keyvault-usb.rules"
+        }
       }
     }
   }

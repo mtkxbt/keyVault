@@ -59,6 +59,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.keyvault.app.crypto.VaultCrypto
+import com.keyvault.app.model.ImportMode
 import com.keyvault.app.model.SealedVaultEnvelope
 import com.keyvault.app.model.SecuritySettings
 import com.keyvault.app.ui.components.AUTO_LOCK_OPTIONS
@@ -71,6 +72,7 @@ import com.keyvault.app.ui.components.SecondaryPillButton
 import com.keyvault.app.ui.components.ThemeToggleIconButton
 import com.keyvault.app.ui.components.VaultBrandLogo
 import com.keyvault.app.ui.components.VaultSelectDropdown
+import com.keyvault.app.ui.UsbSyncUiState
 import com.keyvault.app.ui.components.pressScale
 import com.keyvault.app.ui.theme.JetBrainsMonoFontFamily
 import com.keyvault.app.ui.theme.LocalKeyVaultColors
@@ -90,6 +92,11 @@ fun LockSetupScreen(
     onReadEnvelopeUri: suspend (android.net.Uri) -> Result<SealedVaultEnvelope>,
     onImportEnvelope: suspend (SealedVaultEnvelope, String) -> Result<Unit>,
     onWipeVault: () -> Unit,
+    usbSyncState: UsbSyncUiState,
+    onStartUsbSync: () -> Unit,
+    onVerifyUsbPin: (String) -> Unit,
+    onApplyUsbSync: (ImportMode) -> Unit,
+    onDismissUsbSync: () -> Unit,
 ) {
     val colors = LocalKeyVaultColors.current
     val scope = rememberCoroutineScope()
@@ -104,6 +111,7 @@ fun LockSetupScreen(
     var pendingRestore by remember { mutableStateOf<SealedVaultEnvelope?>(null) }
     var restorePin by remember { mutableStateOf("") }
     var cooldownRemaining by remember { mutableStateOf(0L) }
+    var showAdvancedBackup by remember { mutableStateOf(false) }
 
     val filePicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument(),
@@ -421,38 +429,42 @@ fun LockSetupScreen(
                                 }
 
                                 else -> {
-                                    Row(
-                                        horizontalArrangement = Arrangement.End,
+                                    Column(
+                                        verticalArrangement = Arrangement.spacedBy(8.dp),
                                         modifier = Modifier.fillMaxWidth(),
                                     ) {
-                                        val restoreInteraction = remember { MutableInteractionSource() }
                                         Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                            modifier = Modifier
-                                                .height(40.dp)
-                                                .pressScale(restoreInteraction)
-                                                .clip(CircleShape)
-                                                .background(colors.surface)
-                                                .border(1.dp, colors.borderHairline, CircleShape)
-                                                .clickable(
-                                                    interactionSource = restoreInteraction,
-                                                    indication = null,
-                                                    onClick = { filePicker.launch(arrayOf("*/*")) },
-                                                )
-                                                .padding(horizontal = 16.dp),
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                            modifier = Modifier.fillMaxWidth(),
                                         ) {
-                                            Icon(
-                                                imageVector = Icons.Outlined.Upload,
-                                                contentDescription = null,
-                                                tint = colors.inkSecondary,
-                                                modifier = Modifier.size(14.dp),
-                                            )
-                                            Text(
-                                                text = "Restore .ksv",
-                                                color = colors.inkSecondary,
+                                            PrimaryPillButton(
+                                                label = "Restore over USB",
+                                                onClick = {
+                                                    localError = null
+                                                    onStartUsbSync()
+                                                },
+                                                enabled = !isProcessing,
+                                                height = 40.dp,
                                                 fontSize = 12.sp,
-                                                fontWeight = FontWeight.SemiBold,
+                                                modifier = Modifier.weight(1f),
+                                            )
+                                            SecondaryPillButton(
+                                                label = if (showAdvancedBackup) "Hide .ksv" else "Advanced",
+                                                onClick = { showAdvancedBackup = !showAdvancedBackup },
+                                                enabled = !isProcessing,
+                                                height = 40.dp,
+                                                fontSize = 12.sp,
+                                                modifier = Modifier.weight(1f),
+                                            )
+                                        }
+                                        if (showAdvancedBackup) {
+                                            SecondaryPillButton(
+                                                label = "Restore .ksv backup",
+                                                onClick = { filePicker.launch(arrayOf("*/*")) },
+                                                enabled = !isProcessing,
+                                                height = 40.dp,
+                                                fontSize = 12.sp,
+                                                modifier = Modifier.fillMaxWidth(),
                                             )
                                         }
                                     }
@@ -537,6 +549,14 @@ fun LockSetupScreen(
             }
         }
     }
+
+    UsbSyncDialog(
+        state = usbSyncState,
+        onClose = onDismissUsbSync,
+        onStartExchange = onStartUsbSync,
+        onVerifyPin = onVerifyUsbPin,
+        onApply = onApplyUsbSync,
+    )
 
     KeyVaultConfirmDialog(
         open = showWipeConfirm,

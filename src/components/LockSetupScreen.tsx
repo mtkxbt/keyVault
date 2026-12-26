@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   Loader2,
   Upload,
+  Usb,
 } from 'lucide-react';
 import {
   PIN_MAX_LENGTH,
@@ -11,13 +12,20 @@ import {
 } from '../crypto/vaultCrypto';
 import type {ResolvedTheme} from '../hooks/useTheme';
 import {parseVaultEnvelopeFile} from '../storage/vaultStorage';
-import type {SealedVaultEnvelope, SecuritySettings} from '../types/vault';
+import type {
+  ImportMode,
+  ImportVaultResult,
+  SealedVaultEnvelope,
+  SecuritySettings,
+} from '../types/vault';
 import {AUTO_LOCK_OPTIONS, MAX_ATTEMPTS_OPTIONS} from '../constants/vaultOptions';
 import {InlineErrorAlert} from './AlertBanner';
 import {ConfirmDialog} from './ConfirmDialog';
 import {CustomSelect} from './CustomSelect';
 import {NumericPinInput} from './NumericPinInput';
 import {ThemeToggleButton} from './ThemeToggleButton';
+import {UsbSyncDialog} from './UsbSyncDialog';
+import {isTauriRuntime} from '../utils/usbSync';
 
 interface LockSetupScreenProps {
   hasExistingVault: boolean;
@@ -28,7 +36,11 @@ interface LockSetupScreenProps {
   onToggleTheme: () => void;
   onCreateVault: (pin: string, settings: SecuritySettings) => Promise<void>;
   onUnlockVault: (pin: string) => Promise<void>;
-  onImportEnvelope: (envelope: SealedVaultEnvelope, pin: string) => Promise<void>;
+  onImportEnvelope: (
+    envelope: SealedVaultEnvelope,
+    pin: string,
+    mode: ImportMode,
+  ) => Promise<ImportVaultResult>;
   onWipeVault: () => Promise<void>;
 }
 
@@ -50,6 +62,9 @@ export const LockSetupScreen: React.FC<LockSetupScreenProps> = ({
   const [autoLockMinutes, setAutoLockMinutes] = useState<number | null>(5);
   const [localError, setLocalError] = useState<string | null>(null);
   const [showWipeConfirm, setShowWipeConfirm] = useState(false);
+  const [usbSyncOpen, setUsbSyncOpen] = useState(false);
+  const [showAdvancedBackup, setShowAdvancedBackup] = useState(false);
+  const isDesktop = isTauriRuntime();
 
   const [pendingRestore, setPendingRestore] =
     useState<SealedVaultEnvelope | null>(null);
@@ -141,7 +156,7 @@ export const LockSetupScreen: React.FC<LockSetupScreenProps> = ({
       return;
     }
     try {
-      await onImportEnvelope(pendingRestore, restorePin);
+      await onImportEnvelope(pendingRestore, restorePin, 'replace');
       setPendingRestore(null);
       setRestorePin('');
     } catch (error) {
@@ -327,14 +342,50 @@ export const LockSetupScreen: React.FC<LockSetupScreenProps> = ({
                     onChange={handleBackupFileChange}
                     className="hidden"
                   />
-                  <button
-                    type="button"
-                    onClick={() => fileInputRef.current?.click()}
-                    className="h-10 inline-flex items-center gap-1.5 rounded-full border border-border-hairline bg-surface px-4 text-xs font-semibold text-ink-secondary hover:bg-surface-subtle hover:text-accent-ink transition-colors whitespace-nowrap active:scale-95"
-                  >
-                    <Upload className="w-3.5 h-3.5" />
-                    <span>Restore .ksv</span>
-                  </button>
+                  {isDesktop ? (
+                    <div className="w-full space-y-2">
+                      <div className="flex items-center justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setUsbSyncOpen(true)}
+                          disabled={isProcessing}
+                          className="h-10 inline-flex items-center gap-1.5 rounded-full border border-primary-border bg-primary px-4 text-xs font-semibold text-on-primary hover:bg-primary-hover disabled:opacity-60 transition-colors whitespace-nowrap active:scale-95"
+                        >
+                          <Usb className="w-3.5 h-3.5" />
+                          <span>Restore over USB</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setShowAdvancedBackup((value) => !value)}
+                          aria-expanded={showAdvancedBackup}
+                          className="h-10 inline-flex items-center gap-1.5 rounded-full border border-border-hairline bg-surface px-4 text-xs font-semibold text-ink-secondary hover:bg-surface-subtle hover:text-accent-ink transition-colors whitespace-nowrap active:scale-95"
+                        >
+                          Advanced
+                        </button>
+                      </div>
+                      {showAdvancedBackup && (
+                        <div className="flex justify-end">
+                          <button
+                            type="button"
+                            onClick={() => fileInputRef.current?.click()}
+                            className="h-10 inline-flex items-center gap-1.5 rounded-full border border-border-hairline bg-surface px-4 text-xs font-semibold text-ink-secondary hover:bg-surface-subtle hover:text-accent-ink transition-colors whitespace-nowrap active:scale-95"
+                          >
+                            <Upload className="w-3.5 h-3.5" />
+                            <span>Restore .ksv backup</span>
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      className="h-10 inline-flex items-center gap-1.5 rounded-full border border-border-hairline bg-surface px-4 text-xs font-semibold text-ink-secondary hover:bg-surface-subtle hover:text-accent-ink transition-colors whitespace-nowrap active:scale-95"
+                    >
+                      <Upload className="w-3.5 h-3.5" />
+                      <span>Restore .ksv</span>
+                    </button>
+                  )}
                 </div>
 
                 <div>
@@ -419,6 +470,17 @@ export const LockSetupScreen: React.FC<LockSetupScreenProps> = ({
           setShowWipeConfirm(false);
         }}
       />
+
+      {isDesktop && (
+        <UsbSyncDialog
+          open={usbSyncOpen}
+          localEnvelope={null}
+          localSecrets={[]}
+          isUnlocked={false}
+          onClose={() => setUsbSyncOpen(false)}
+          onImportEnvelope={onImportEnvelope}
+        />
+      )}
     </div>
   );
 };

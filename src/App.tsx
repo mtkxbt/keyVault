@@ -213,9 +213,7 @@ export default function App() {
           onToggleTheme={toggleTheme}
           onCreateVault={createVault}
           onUnlockVault={handleUnlock}
-          onImportEnvelope={async (env, pin) => {
-            await handleImport(env, pin, 'replace');
-          }}
+          onImportEnvelope={handleImport}
           onWipeVault={wipeVault}
         />
         <OfflineIndicator />
@@ -326,6 +324,7 @@ export default function App() {
             <BackupSecurityView
               envelope={envelope}
               seedCount={seedSecrets.length}
+              secrets={secrets}
               isProcessing={isProcessing}
               onRotatePin={rotatePin}
               onUpdateSettings={updateSettings}
