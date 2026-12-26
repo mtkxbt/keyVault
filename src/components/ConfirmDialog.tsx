@@ -46,22 +46,19 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
       }}
     >
       <div
-        className="w-full max-w-sm rounded-[18px] border border-border-hairline bg-surface p-4 shadow-md space-y-3.5 animate-modal-panel"
+        className="w-full max-w-sm rounded-[18px] border border-border-hairline bg-surface p-6 space-y-4 animate-modal-panel"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="space-y-1.5">
-          <h3
-            id="confirm-dialog-title"
-            className="text-[18px] font-semibold leading-[1.33] tracking-[-0.022em] text-ink"
-          >
+        <div className="space-y-2">
+          <h3 id="confirm-dialog-title" className="kv-section-title">
             {title}
           </h3>
-          <p className="text-[15px] text-ink-muted leading-snug">
+          <p className="kv-body text-ink-muted">
             {description}
           </p>
         </div>
 
-        <div className="grid grid-cols-2 gap-2.5">
+        <div className="grid grid-cols-2 gap-3">
           <button
             type="button"
             disabled={isBusy}

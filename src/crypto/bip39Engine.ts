@@ -258,7 +258,7 @@ function isValidDescriptorChecksum(body: string, checksum: string): boolean {
 export function validateWalletDescriptor(raw: string): DescriptorValidation {
   const trimmed = raw.trim();
   if (!trimmed) {
-    return {valid: false, kind: 'Empty', error: 'Descriptor cannot be empty.'};
+    return {valid: false, kind: 'Empty', error: 'Enter a descriptor.'};
   }
 
   const matched = DESCRIPTOR_PREFIXES.find((item) =>
@@ -269,7 +269,7 @@ export function validateWalletDescriptor(raw: string): DescriptorValidation {
       valid: false,
       kind: 'Unknown',
       error:
-        'Must start with a valid Bitcoin descriptor function (wpkh, wsh, sh, tr, pkh, sortedmulti).',
+        'Use a valid descriptor function.',
     };
   }
 
@@ -280,7 +280,7 @@ export function validateWalletDescriptor(raw: string): DescriptorValidation {
     return {
       valid: false,
       kind: matched.label,
-      error: 'Descriptor can contain at most one # checksum separator.',
+      error: 'Use only one # checksum.',
     };
   }
   for (const ch of body) {
@@ -288,7 +288,7 @@ export function validateWalletDescriptor(raw: string): DescriptorValidation {
       return {
         valid: false,
         kind: matched.label,
-        error: `Descriptor contains unsupported character "${ch}".`,
+        error: `Unsupported character "${ch}".`,
       };
     }
   }
@@ -300,14 +300,14 @@ export function validateWalletDescriptor(raw: string): DescriptorValidation {
       return {
         valid: false,
         kind: matched.label,
-        error: 'Optional descriptor checksum after # must be 8 bech32 characters.',
+        error: 'Checksum must be 8 characters.',
       };
     }
     if (!isValidDescriptorChecksum(body, checksum)) {
       return {
         valid: false,
         kind: matched.label,
-        error: 'Descriptor checksum does not match the descriptor body.',
+        error: 'Checksum does not match.',
       };
     }
   }
@@ -321,7 +321,7 @@ export function validateWalletDescriptor(raw: string): DescriptorValidation {
       return {
         valid: false,
         kind: matched.label,
-        error: 'Unbalanced closing parenthesis in descriptor.',
+        error: 'Unbalanced parenthesis.',
       };
     }
   }
@@ -330,7 +330,7 @@ export function validateWalletDescriptor(raw: string): DescriptorValidation {
     return {
       valid: false,
       kind: matched.label,
-      error: 'Descriptor parentheses are not balanced.',
+      error: 'Unbalanced parentheses.',
     };
   }
 
@@ -338,7 +338,7 @@ export function validateWalletDescriptor(raw: string): DescriptorValidation {
     return {
       valid: false,
       kind: matched.label,
-      error: 'Descriptor function arguments cannot be empty.',
+      error: 'Descriptor arguments are empty.',
     };
   }
 

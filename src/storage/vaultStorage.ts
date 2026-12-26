@@ -166,7 +166,7 @@ export async function parseVaultEnvelopeFile(
   if (file.size > MAX_BACKUP_FILE_BYTES) {
     return {
       envelope: null,
-      error: 'Backup file exceeds the 5 MB limit.',
+      error: 'Backup exceeds 5 MB.',
     };
   }
   try {
@@ -174,14 +174,14 @@ export async function parseVaultEnvelopeFile(
     if (!isValidSealedEnvelope(parsed)) {
       return {
         envelope: null,
-        error: 'Selected file is not a valid keyVault (.ksv) backup.',
+        error: 'Invalid .ksv backup.',
       };
     }
     return {envelope: parsed, error: null};
   } catch {
     return {
       envelope: null,
-      error: 'Unable to read backup file. Ensure it is valid JSON.',
+      error: 'Could not read backup file.',
     };
   }
 }

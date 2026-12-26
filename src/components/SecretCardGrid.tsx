@@ -8,13 +8,13 @@ import type {VaultSecret} from '../types/vault';
 export function secretSummaryLine(secret: VaultSecret): string {
   switch (secret.type) {
     case 'seedphrase':
-      return `BIP39 · ${secret.wordCount} words`;
+      return `${secret.wordCount} words`;
     case 'password':
       return secret.username
-        ? `Password · ${secret.username}`
-        : 'Password Credential';
+        ? `Password ${secret.username}`
+        : 'Password';
     case 'descriptor':
-      return `Descriptor · ${secret.network}`;
+      return secret.network;
     case 'note':
       return 'Encrypted Note';
   }
@@ -42,11 +42,11 @@ const SecretCard: React.FC<SecretCardProps> = React.memo(({item, onSelect}) => {
       onClick={() => onSelect(item)}
       className="w-full flex flex-col justify-between rounded-[18px] border border-border-hairline bg-surface p-6 text-left hover:bg-surface-subtle/40 transition-colors active:scale-95"
     >
-      <h3 className="text-[17px] font-semibold leading-[1.375] tracking-[-0.022em] text-ink break-words">
+      <h3 className="kv-card-title break-words">
         {item.title}
       </h3>
       {addresses ? (
-        <div className="mt-2.5 w-full space-y-0.5 font-mono text-xs text-ink-muted">
+        <div className="mt-3 w-full space-y-1 font-mono text-[12px] leading-relaxed text-ink-muted">
           <div className="truncate">{shortenAddress(addresses.ethAddress)}</div>
           <div className="flex items-baseline justify-between gap-2">
             <div className="min-w-0 truncate">
@@ -86,7 +86,7 @@ export const SecretCardGrid: React.FC<SecretCardGridProps> = ({
   }
 
   return (
-    <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
+    <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
       {secrets.map((item) => (
         <SecretCard key={item.id} item={item} onSelect={onSelect} />
       ))}

@@ -63,6 +63,7 @@ import com.keyvault.app.ui.components.pressScale
 import com.keyvault.app.ui.theme.InterFontFamily
 import com.keyvault.app.ui.theme.JetBrainsMonoFontFamily
 import com.keyvault.app.ui.theme.KeyVaultRadius
+import com.keyvault.app.ui.theme.KeyVaultSpacing
 import com.keyvault.app.ui.theme.LocalKeyVaultColors
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -160,23 +161,23 @@ fun SecretComposerModal(
         formError = null
         val cleanTitle = title.trim()
         if (cleanTitle.isEmpty()) {
-            formError = "Provide a descriptive label for this vault entry."
+            formError = "Enter a name."
             return
         }
         val words = bip39.splitMnemonicWords(mnemonicInput)
         if (words.size != 12 && words.size != 24) {
-            formError = "Seed phrase must contain exactly 12 or 24 BIP39 words."
+            formError = "Use 12 or 24 words."
             return
         }
         val invalidWords = words.filter { !bip39.isValidBip39Word(it) }
         if (invalidWords.isNotEmpty()) {
             formError =
-                "Unknown BIP39 word(s): ${invalidWords.take(3).joinToString(", ")}. Check spelling."
+                "Unknown words: ${invalidWords.take(3).joinToString(", ")}."
             return
         }
         val isValid = bip39.validateBip39Mnemonic(words.joinToString(" "))
         if (!isValid) {
-            formError = "BIP39 checksum failed. Verify word order before saving."
+            formError = "Checksum failed. Check word order."
             return
         }
         onSaveSeed(editingSecret, cleanTitle, words, isValid, passphrase, derivationHint.trim())
@@ -198,7 +199,7 @@ fun SecretComposerModal(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(24.dp),
+                    .padding(KeyVaultSpacing.card),
             ) {
                 // Header
                 Row(
@@ -318,7 +319,7 @@ fun SecretComposerModal(
                     ) {
                         if (mnemonicInput.isEmpty()) {
                             Text(
-                                text = "Mnemonic Words (space separated)",
+                                text = "Words, separated by spaces",
                                 color = colors.inkMuted.copy(alpha = 0.75f),
                                 fontFamily = JetBrainsMonoFontFamily,
                                 fontSize = 14.sp,
@@ -356,7 +357,7 @@ fun SecretComposerModal(
                                 modifier = Modifier.height(36.dp),
                             ) {
                                 Text(
-                                    text = "BIP39 matches:",
+                                    text = "Matches:",
                                     color = colors.inkMuted,
                                     fontSize = 12.sp,
                                 )
@@ -368,7 +369,6 @@ fun SecretComposerModal(
                                         .height(36.dp)
                                         .clip(RoundedCornerShape(8.dp))
                                         .background(colors.surfaceSubtle)
-                                        .border(1.dp, colors.borderHairline, RoundedCornerShape(8.dp))
                                         .clickable { applySuggestion(suggestion) }
                                         .padding(horizontal = 10.dp),
                                 ) {
@@ -408,12 +408,13 @@ fun SecretComposerModal(
                                 )
                                 Text(
                                     text = if (checksumValid) {
-                                        "Valid BIP39 & SHA-256"
+                                        "Valid checksum"
                                     } else {
-                                        "Checksum incomplete or invalid"
+                                        "Invalid checksum"
                                     },
                                     color = if (checksumValid) colors.accent else colors.warning,
                                     fontSize = 12.sp,
+                                    lineHeight = 16.sp,
                                     fontWeight = if (checksumValid) FontWeight.Medium else FontWeight.Normal,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
@@ -550,8 +551,7 @@ private fun WordCountSegmentedToggle(
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         modifier = Modifier
             .clip(CircleShape)
-            .background(colors.surface)
-            .border(1.dp, colors.borderHairline, CircleShape)
+            .background(colors.surfaceSubtle)
             .padding(4.dp),
     ) {
         listOf(12, 24).forEach { count ->

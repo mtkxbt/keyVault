@@ -233,7 +233,7 @@ export default function App() {
       />
 
       {/* Main Container (max-w-[1440px]) */}
-      <main className="flex-1 flex flex-col w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-10">
+      <main className="flex-1 flex flex-col w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-10">
         {activeTab === 'vault' && (
           <div className="flex-1 flex flex-col">
             <div className="flex justify-end">
@@ -248,7 +248,7 @@ export default function App() {
 
             {seedSecrets.length === 0 ? (
               <p className="flex-1 flex items-center justify-center text-center text-[14px] text-ink-muted">
-                Vault empty yet
+                Vault is empty
               </p>
             ) : (
               <SecretCardGrid
@@ -264,9 +264,9 @@ export default function App() {
             className="fixed inset-0 z-40 overflow-y-auto bg-backdrop animate-modal-backdrop"
             onClick={() => setInspectedId(null)}
           >
-            <div className="min-h-full flex items-center justify-center p-4">
+            <div className="min-h-full flex items-center justify-center p-4 sm:p-6">
               <div
-                className="w-full max-w-2xl rounded-[18px] shadow-md animate-modal-panel"
+                className="w-full max-w-2xl rounded-[18px] animate-modal-panel"
                 onClick={(e) => e.stopPropagation()}
               >
                 <SecretInspector
@@ -297,9 +297,9 @@ export default function App() {
               setIsComposerOpen(false);
             }}
           >
-            <div className="min-h-full flex items-center justify-center p-4">
+            <div className="min-h-full flex items-center justify-center p-4 sm:p-6">
               <div
-                className="w-full max-w-2xl rounded-[18px] shadow-md animate-modal-panel"
+                className="w-full max-w-2xl rounded-[18px] animate-modal-panel"
                 onClick={(e) => e.stopPropagation()}
               >
                 <SecretComposer

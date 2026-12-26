@@ -46,6 +46,7 @@ import com.keyvault.app.ui.components.KeyVaultConfirmDialog
 import com.keyvault.app.ui.components.NumericPinField
 import com.keyvault.app.ui.components.PrimaryPillButton
 import com.keyvault.app.ui.components.SecondaryPillButton
+import com.keyvault.app.ui.theme.KeyVaultSpacing
 import com.keyvault.app.ui.theme.LocalKeyVaultColors
 import kotlinx.coroutines.delay
 
@@ -117,7 +118,7 @@ fun UsbSyncDialog(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(20.dp),
+                    .padding(KeyVaultSpacing.card),
             ) {
                 Column(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -146,7 +147,7 @@ fun UsbSyncDialog(
                         letterSpacing = (-0.4).sp,
                     )
                     Text(
-                        text = "Only sealed encrypted vault envelopes are exchanged over the cable. No plaintext secrets or PINs are transmitted.",
+                        text = "Only encrypted envelopes cross the cable.",
                         color = colors.inkMuted,
                         fontSize = 12.sp,
                         lineHeight = 18.sp,
@@ -176,13 +177,14 @@ fun UsbSyncDialog(
                                     modifier = Modifier.size(18.dp),
                                 )
                                 Text(
-                                    text = "Connecting to your computer over USB...",
+                                    text = "Connecting over USB...",
                                     color = colors.inkSecondary,
                                     fontSize = 13.sp,
+                                    lineHeight = 16.sp,
                                 )
                             }
                             Text(
-                                text = "Keep your phone unlocked and the USB data cable connected. On the computer, open keyVault and start USB sync.",
+                                text = "Connect with a data cable. Keep the phone unlocked.",
                                 color = colors.inkMuted,
                                 fontSize = 12.sp,
                                 lineHeight = 18.sp,
@@ -201,7 +203,7 @@ fun UsbSyncDialog(
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Text(
-                                text = "Enter the PIN for the vault on your computer to preview and import its entries.",
+                                text = "Enter the computer vault PIN.",
                                 color = colors.inkMuted,
                                 fontSize = 13.sp,
                                 lineHeight = 19.sp,
@@ -234,9 +236,10 @@ fun UsbSyncDialog(
                                         modifier = Modifier.size(16.dp),
                                     )
                                     Text(
-                                        text = "Too many incorrect incoming PIN attempts. Try again in ${throttleRemaining}s.",
+                                        text = "Try again in ${throttleRemaining}s.",
                                         color = colors.warning,
                                         fontSize = 12.sp,
+                                        lineHeight = 16.sp,
                                         fontWeight = FontWeight.Medium,
                                     )
                                 }
@@ -245,10 +248,10 @@ fun UsbSyncDialog(
                             }
 
                             Text(
-                                text = "This checks the PIN only against the incoming encrypted vault. Incorrect attempts never change this device's failed-attempt counter or wipe its local vault.",
+                                text = "Incoming PIN tries do not affect this vault.",
                                 color = colors.inkMuted,
-                                fontSize = 11.sp,
-                                lineHeight = 16.sp,
+                                fontSize = 12.sp,
+                                lineHeight = 19.5.sp,
                             )
 
                             Row(
@@ -291,9 +294,10 @@ fun UsbSyncDialog(
                                 modifier = Modifier.size(18.dp),
                             )
                             Text(
-                                text = "Verifying incoming vault PIN...",
+                                text = "Verifying PIN...",
                                 color = colors.inkSecondary,
                                 fontSize = 13.sp,
+                                lineHeight = 16.sp,
                             )
                         }
                     }
@@ -357,13 +361,14 @@ fun UsbSyncDialog(
                                     modifier = Modifier.size(18.dp),
                                 )
                                 Text(
-                                    text = "Saving encrypted vault...",
+                                    text = "Saving vault...",
                                     color = colors.inkSecondary,
                                     fontSize = 13.sp,
+                                    lineHeight = 16.sp,
                                 )
                             }
                             Text(
-                                text = "Keep the cable connected until this finishes.",
+                                text = "Keep the cable connected.",
                                 color = colors.inkMuted,
                                 fontSize = 12.sp,
                             )
@@ -377,7 +382,7 @@ fun UsbSyncDialog(
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Row(
-                                verticalAlignment = Alignment.Top,
+                                verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -396,7 +401,7 @@ fun UsbSyncDialog(
                                     color = colors.verified,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold,
-                                    lineHeight = 18.sp,
+                                    lineHeight = 16.sp,
                                 )
                             }
                             PrimaryPillButton(
@@ -454,9 +459,9 @@ fun UsbSyncDialog(
         open = confirmReplace,
         title = "Replace Vault",
         description = if (phase is UsbSyncPhase.Preview) {
-            "Overwrite ${countLabel(phase.localCount)}, PIN, and policy with the connected computer's vault?"
+            "Replace ${countLabel(phase.localCount)}, PIN, and policy?"
         } else {
-            "Overwrite current vault, PIN, and policy with the connected computer's vault?"
+            "Replace vault, PIN, and policy?"
         },
         confirmLabel = "Replace",
         onCancel = { confirmReplace = false },
@@ -550,13 +555,13 @@ private fun PreviewSection(
             }
             Text(
                 text = if (mode == ImportMode.MERGE) {
-                    "Adds missing entries and keeps your current entries, PIN, and policy. Existing edits and deletions are not propagated in v1."
+                    "Adds missing seeds. Keeps PIN and policy."
                 } else {
-                    "Overwrites your current entries, PIN, and policy with the incoming vault."
+                    "Replaces seeds, PIN, and policy."
                 },
                 color = colors.inkMuted,
-                fontSize = 11.sp,
-                lineHeight = 16.sp,
+                fontSize = 12.sp,
+                lineHeight = 19.5.sp,
             )
         }
     } else {
@@ -569,12 +574,12 @@ private fun PreviewSection(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
-                text = "Incoming vault contains ${countLabel(preview.remoteCount)}.",
+                text = "Incoming vault has ${countLabel(preview.remoteCount)}.",
                 color = colors.inkMuted,
                 fontSize = 13.sp,
             )
             Text(
-                text = "Restoring will replace the empty local vault and use the incoming vault's PIN and policy.",
+                text = "Restore uses its PIN and policy.",
                 color = colors.inkMuted,
                 fontSize = 12.sp,
                 lineHeight = 18.sp,

@@ -258,7 +258,7 @@ impl UsbFd {
             {
                 "USB permission denied. Install/reinstall the keyVault .deb so its udev rules apply, then reconnect the phone."
             } else {
-                "Unable to open the USB device. Reconnect the phone and try again."
+                "Could not open USB. Reconnect and try again."
             };
             return Err(message.to_string());
         }
@@ -357,19 +357,19 @@ impl UsbFd {
         if let Err(err) = try_claim() {
             if err.raw_os_error() != Some(libc::EBUSY) {
                 return Err(format!(
-                    "Unable to claim the USB accessory interface ({}). Reconnect the phone and try again.",
+                    "Could not claim USB ({}). Reconnect and try again.",
                     err
                 ));
             }
             self.disconnect_interface(interface).map_err(|disconnect_err| {
                 format!(
-                    "Unable to detach the USB accessory driver ({}). Reconnect the phone and try again.",
+                    "Could not detach USB driver ({}). Reconnect and try again.",
                     disconnect_err
                 )
             })?;
             try_claim().map_err(|retry_err| {
                 format!(
-                    "Unable to claim the USB accessory interface ({}). Reconnect the phone and try again.",
+                    "Could not claim USB ({}). Reconnect and try again.",
                     retry_err
                 )
             })?;
@@ -415,19 +415,19 @@ fn aoa_start(fd: &UsbFd) -> Result<(), io::Error> {
 fn switch_to_accessory_mode(device: &UsbDeviceInfo) -> Result<(), String> {
     let fd = UsbFd::open(&device.devnode)?;
     let protocol = aoa_get_protocol(&fd).map_err(|_| {
-        "This USB device does not support Android accessory mode. Use a data-capable USB cable and an Android phone running keyVault.".to_string()
+        "Use a data cable and an Android phone running keyVault.".to_string()
     })?;
     if protocol < 1 {
-        return Err("This Android device does not support USB accessory mode.".to_string());
+        return Err("This phone does not support USB accessory mode.".to_string());
     }
-    aoa_send_string(&fd, 0, "keyVault").map_err(|_| "Failed to configure USB accessory mode.".to_string())?;
+    aoa_send_string(&fd, 0, "keyVault").map_err(|_| "Could not start USB accessory mode.".to_string())?;
     aoa_send_string(&fd, 1, "keyVault USB Sync")
-        .map_err(|_| "Failed to configure USB accessory mode.".to_string())?;
+        .map_err(|_| "Could not start USB accessory mode.".to_string())?;
     aoa_send_string(&fd, 2, "Encrypted vault sync")
-        .map_err(|_| "Failed to configure USB accessory mode.".to_string())?;
-    aoa_send_string(&fd, 3, "1.0").map_err(|_| "Failed to configure USB accessory mode.".to_string())?;
+        .map_err(|_| "Could not start USB accessory mode.".to_string())?;
+    aoa_send_string(&fd, 3, "1.0").map_err(|_| "Could not start USB accessory mode.".to_string())?;
     aoa_start(&fd).map_err(|_| {
-        "The phone did not enter USB accessory mode. Unlock the phone, keep the cable connected, and try again."
+        "Unlock the phone, keep the cable connected, and try again."
             .to_string()
     })?;
     Ok(())
@@ -443,9 +443,9 @@ fn find_accessory_endpoints(fd: &UsbFd) -> Result<AccessoryEndpoints, String> {
     let mut descriptor = vec![0u8; 512];
     let received = fd
         .control_transfer(0x80, 6, 0x0200, 0, &mut descriptor, 2000)
-        .map_err(|_| "Unable to read USB accessory configuration.".to_string())?;
+        .map_err(|_| "Could not read USB configuration.".to_string())?;
     if received < 9 || descriptor[0] < 9 || descriptor[1] != 2 {
-        return Err("Invalid USB accessory configuration descriptor.".to_string());
+        return Err("Invalid USB configuration.".to_string());
     }
     let total_length = u16::from_le_bytes([descriptor[2], descriptor[3]]) as usize;
     let limit = total_length.min(received).min(descriptor.len());
@@ -525,7 +525,7 @@ fn find_accessory_endpoints(fd: &UsbFd) -> Result<AccessoryEndpoints, String> {
             out_endpoint,
         });
     }
-    Err("The Android accessory did not expose USB bulk endpoints.".to_string())
+    Err("USB accessory endpoints missing.".to_string())
 }
 
 fn wait_for_accessory(timeout: Duration) -> Result<UsbDeviceInfo, String> {
@@ -536,7 +536,7 @@ fn wait_for_accessory(timeout: Duration) -> Result<UsbDeviceInfo, String> {
             return Ok(found);
         }
         if Instant::now() >= deadline {
-            return Err("Timed out waiting for the phone to switch to USB accessory mode.".to_string());
+            return Err("Phone did not switch to USB accessory mode.".to_string());
         }
         std::thread::sleep(Duration::from_millis(150));
     }
@@ -560,7 +560,7 @@ fn open_accessory() -> Result<(UsbFd, AccessoryEndpoints), String> {
         }
         if candidates.is_empty() {
             return Err(
-                "No USB Android device found. Connect your phone with a data-capable USB cable and try again."
+                "No Android phone found. Connect with a data cable."
                     .to_string(),
             );
         }
@@ -581,7 +581,7 @@ fn open_accessory() -> Result<(UsbFd, AccessoryEndpoints), String> {
         }
         if !switched {
             return Err(first_error.unwrap_or_else(|| {
-                "The connected Android device could not enter USB accessory mode.".to_string()
+                "Phone could not enter USB accessory mode.".to_string()
             }));
         }
         wait_for_accessory(Duration::from_secs(8))?
@@ -609,7 +609,7 @@ fn open_accessory() -> Result<(UsbFd, AccessoryEndpoints), String> {
 
 fn encode_frame(frame_type: u8, payload: &[u8], max_payload: usize) -> Result<Vec<u8>, String> {
     if payload.len() > max_payload || payload.len() > MAX_ENVELOPE_BYTES {
-        return Err("USB sync payload exceeds the allowed size.".to_string());
+        return Err("USB sync data is too large.".to_string());
     }
     let length = payload.len() as u32;
     let mut frame = Vec::with_capacity(FRAME_HEADER_LEN + payload.len());
@@ -629,7 +629,7 @@ fn payload_limit_for(frame_type: u8) -> Result<usize, String> {
         FRAME_ENVELOPE => Ok(MAX_ENVELOPE_BYTES),
         FRAME_ACK | FRAME_DONE => Ok(0),
         FRAME_ERROR => Ok(MAX_ERROR_BYTES),
-        _ => Err("Unsupported USB sync frame type.".to_string()),
+        _ => Err("Unsupported USB sync data.".to_string()),
     }
 }
 
@@ -651,7 +651,7 @@ fn write_exact(
         let remaining = deadline.saturating_duration_since(Instant::now());
         let chunk_timeout = remaining.as_millis().clamp(1, 2000) as u32;
         match fd.bulk_transfer(endpoint, &mut chunk, chunk_timeout) {
-            Ok(0) => return Err("USB connection closed during transfer.".to_string()),
+            Ok(0) => return Err("USB connection closed.".to_string()),
             Ok(written) => offset += written,
             Err(err)
                 if err.raw_os_error() == Some(libc::EINTR)
@@ -660,7 +660,7 @@ fn write_exact(
             {
                 continue;
             }
-            Err(_) => return Err("USB transfer failed. Keep the phone connected and try again.".to_string()),
+            Err(_) => return Err("USB transfer failed. Keep the phone connected.".to_string()),
         }
     }
     Ok(())
@@ -691,7 +691,7 @@ impl<'a> FrameReader<'a> {
                 check_cancelled()?;
                 if Instant::now() >= deadline {
                     return Err(
-                        "Timed out waiting for the phone. Open keyVault on the phone and confirm USB sync."
+                        "Open keyVault on the phone and confirm USB sync."
                             .to_string(),
                     );
                 }
@@ -720,7 +720,7 @@ impl<'a> FrameReader<'a> {
                     }
                     Err(_) => {
                         return Err(
-                            "USB connection lost. Keep the phone connected and try again."
+                            "USB connection lost. Keep the phone connected."
                                 .to_string(),
                         )
                     }
@@ -756,19 +756,19 @@ fn read_frame(
     let mut header = [0u8; FRAME_HEADER_LEN];
     reader.read_exact(&mut header, timeout)?;
     if header[0..4] != FRAME_MAGIC {
-        return Err("Unexpected USB sync data. Make sure the phone is running keyVault.".to_string());
+        return Err("Unexpected USB data. Open keyVault on the phone.".to_string());
     }
     if header[4] != PROTOCOL_VERSION {
-        return Err("Unsupported USB sync protocol version. Update both devices.".to_string());
+        return Err("Update keyVault on both devices.".to_string());
     }
     if header[6] != 0 || header[7] != 0 {
-        return Err("Invalid USB sync frame header.".to_string());
+        return Err("Invalid USB sync data.".to_string());
     }
     let frame_type = header[5];
     let max_payload = payload_limit_for(frame_type)?;
     let length = u32::from_be_bytes([header[8], header[9], header[10], header[11]]) as usize;
     if length > max_payload {
-        return Err("USB sync frame exceeds the allowed size.".to_string());
+        return Err("USB sync data is too large.".to_string());
     }
     let mut payload = vec![0u8; length];
     if length > 0 {
@@ -785,7 +785,7 @@ fn parse_error_payload(payload: &[u8]) -> String {
             }
         }
     }
-    "The phone rejected the USB sync request.".to_string()
+    "Phone rejected USB sync.".to_string()
 }
 
 fn read_expected(
@@ -798,33 +798,33 @@ fn read_expected(
         return Err(parse_error_payload(&payload));
     }
     if frame_type != expected_type {
-        return Err("Unexpected USB sync message from the phone.".to_string());
+        return Err("Unexpected USB sync message.".to_string());
     }
     Ok(payload)
 }
 
 fn parse_hello(payload: &[u8]) -> Result<bool, String> {
     if payload.len() > MAX_HELLO_BYTES {
-        return Err("USB sync hello message is too large.".to_string());
+        return Err("USB sync hello is too large.".to_string());
     }
     let value: Value = serde_json::from_slice(payload)
-        .map_err(|_| "Invalid USB sync hello message.".to_string())?;
+        .map_err(|_| "Invalid USB sync hello.".to_string())?;
     let object = value
         .as_object()
-        .ok_or_else(|| "Invalid USB sync hello message.".to_string())?;
+        .ok_or_else(|| "Invalid USB sync hello.".to_string())?;
     if object.len() != 3 {
-        return Err("Invalid USB sync hello fields.".to_string());
+        return Err("Invalid USB sync hello.".to_string());
     }
     if object.get("app").and_then(|item| item.as_str()) != Some("keyVault") {
-        return Err("The connected device is not running keyVault.".to_string());
+        return Err("Open keyVault on the other device.".to_string());
     }
     if object.get("protocol").and_then(|item| item.as_u64()) != Some(PROTOCOL_VERSION as u64) {
-        return Err("Unsupported USB sync protocol version. Update both devices.".to_string());
+        return Err("Update keyVault on both devices.".to_string());
     }
     object
         .get("hasVault")
         .and_then(|item| item.as_bool())
-        .ok_or_else(|| "Invalid USB sync hello message.".to_string())
+        .ok_or_else(|| "Invalid USB sync hello.".to_string())
 }
 
 fn decode_base64_strict(value: &str) -> Option<Vec<u8>> {
@@ -890,92 +890,92 @@ fn is_non_negative_integer(value: &Value) -> Option<u64> {
 
 fn validate_envelope_json(payload: &[u8]) -> Result<String, String> {
     if payload.is_empty() || payload.len() > MAX_ENVELOPE_BYTES {
-        return Err("Incoming vault envelope exceeds the 5 MB limit.".to_string());
+        return Err("Incoming vault exceeds 5 MB.".to_string());
     }
     let text = std::str::from_utf8(payload)
-        .map_err(|_| "Incoming vault envelope is not valid UTF-8.".to_string())?;
+        .map_err(|_| "Incoming vault is not valid text.".to_string())?;
     let value: Value = serde_json::from_str(text)
-        .map_err(|_| "Incoming vault envelope is not valid JSON.".to_string())?;
+        .map_err(|_| "Incoming vault is not valid JSON.".to_string())?;
     let object = value
         .as_object()
-        .ok_or_else(|| "Incoming vault envelope is not a JSON object.".to_string())?;
+        .ok_or_else(|| "Incoming vault is invalid.".to_string())?;
     if is_non_negative_integer(object.get("version").unwrap_or(&Value::Null)) != Some(1) {
-        return Err("Unsupported vault envelope version.".to_string());
+        return Err("Unsupported vault version.".to_string());
     }
     let kdf = object
         .get("kdf")
         .and_then(|item| item.as_object())
-        .ok_or_else(|| "Incoming vault envelope is missing KDF parameters.".to_string())?;
+        .ok_or_else(|| "Incoming vault is missing KDF data.".to_string())?;
     if kdf.get("algorithm").and_then(|item| item.as_str()) != Some("PBKDF2")
         || kdf.get("hash").and_then(|item| item.as_str()) != Some("SHA-256")
     {
-        return Err("Unsupported vault envelope KDF.".to_string());
+        return Err("Unsupported vault KDF.".to_string());
     }
     let iterations = kdf
         .get("iterations")
         .and_then(is_non_negative_integer)
-        .ok_or_else(|| "Invalid vault envelope KDF iteration count.".to_string())?;
+        .ok_or_else(|| "Invalid vault KDF iterations.".to_string())?;
     if !(MIN_KDF_ITERATIONS..=MAX_KDF_ITERATIONS).contains(&iterations) {
-        return Err("Vault envelope KDF iteration count is out of bounds.".to_string());
+        return Err("Vault KDF iterations out of range.".to_string());
     }
     let salt = kdf
         .get("saltBase64")
         .and_then(|item| item.as_str())
-        .ok_or_else(|| "Invalid vault envelope salt.".to_string())?;
+        .ok_or_else(|| "Invalid vault salt.".to_string())?;
     let salt_bytes = decode_base64_strict(salt)
-        .ok_or_else(|| "Invalid vault envelope salt encoding.".to_string())?;
+        .ok_or_else(|| "Invalid vault salt encoding.".to_string())?;
     if salt_bytes.is_empty() || salt_bytes.len() > 64 {
-        return Err("Invalid vault envelope salt length.".to_string());
+        return Err("Invalid vault salt length.".to_string());
     }
     let cipher = object
         .get("cipher")
         .and_then(|item| item.as_object())
-        .ok_or_else(|| "Incoming vault envelope is missing cipher parameters.".to_string())?;
+        .ok_or_else(|| "Incoming vault is missing cipher data.".to_string())?;
     if cipher.get("algorithm").and_then(|item| item.as_str()) != Some("AES-GCM") {
-        return Err("Unsupported vault envelope cipher.".to_string());
+        return Err("Unsupported vault cipher.".to_string());
     }
     let iv = cipher
         .get("ivBase64")
         .and_then(|item| item.as_str())
-        .ok_or_else(|| "Invalid vault envelope IV.".to_string())?;
+        .ok_or_else(|| "Invalid vault IV.".to_string())?;
     let iv_bytes = decode_base64_strict(iv)
-        .ok_or_else(|| "Invalid vault envelope IV encoding.".to_string())?;
+        .ok_or_else(|| "Invalid vault IV encoding.".to_string())?;
     if iv_bytes.len() != 12 {
-        return Err("Invalid vault envelope IV length.".to_string());
+        return Err("Invalid vault IV length.".to_string());
     }
     let ciphertext = cipher
         .get("ciphertextBase64")
         .and_then(|item| item.as_str())
-        .ok_or_else(|| "Invalid vault envelope ciphertext.".to_string())?;
+        .ok_or_else(|| "Invalid vault ciphertext.".to_string())?;
     let ciphertext_bytes = decode_base64_strict(ciphertext)
-        .ok_or_else(|| "Invalid vault envelope ciphertext encoding.".to_string())?;
+        .ok_or_else(|| "Invalid vault ciphertext encoding.".to_string())?;
     if ciphertext_bytes.is_empty() {
-        return Err("Invalid vault envelope ciphertext.".to_string());
+        return Err("Invalid vault ciphertext.".to_string());
     }
     let security = object
         .get("securityState")
         .and_then(|item| item.as_object())
-        .ok_or_else(|| "Incoming vault envelope is missing security state.".to_string())?;
+        .ok_or_else(|| "Incoming vault is missing security state.".to_string())?;
     let failed_attempts = security
         .get("failedAttempts")
         .and_then(is_non_negative_integer)
-        .ok_or_else(|| "Invalid vault envelope security state.".to_string())?;
+        .ok_or_else(|| "Invalid vault security state.".to_string())?;
     if failed_attempts > 1_000_000 {
-        return Err("Invalid vault envelope security state.".to_string());
+        return Err("Invalid vault security state.".to_string());
     }
     let max_attempts = security
         .get("maxAttempts")
         .and_then(is_non_negative_integer)
-        .ok_or_else(|| "Invalid vault envelope security policy.".to_string())?;
+        .ok_or_else(|| "Invalid vault security policy.".to_string())?;
     if !(1..=100).contains(&max_attempts) {
-        return Err("Invalid vault envelope security policy.".to_string());
+        return Err("Invalid vault security policy.".to_string());
     }
     let auto_lock_minutes = security
         .get("autoLockMinutes")
         .and_then(is_non_negative_integer)
-        .ok_or_else(|| "Invalid vault envelope security policy.".to_string())?;
+        .ok_or_else(|| "Invalid vault security policy.".to_string())?;
     if !(1..=120).contains(&auto_lock_minutes) {
-        return Err("Invalid vault envelope security policy.".to_string());
+        return Err("Invalid vault security policy.".to_string());
     }
     let locked_until = security.get("lockedUntilTimestamp");
     match locked_until {
@@ -987,10 +987,10 @@ fn validate_envelope_json(payload: &[u8]) -> Result<String, String> {
                     .map(|value| value.is_finite() && value >= 0.0)
                     .unwrap_or(false);
             if !valid {
-                return Err("Invalid vault envelope lock timestamp.".to_string());
+                return Err("Invalid vault lock timestamp.".to_string());
             }
         }
-        _ => return Err("Invalid vault envelope lock timestamp.".to_string()),
+        _ => return Err("Invalid vault lock timestamp.".to_string()),
     }
     Ok(text.to_string())
 }
@@ -1046,7 +1046,7 @@ fn run_protocol(
     )?;
 
     if has_vault {
-        let payload = envelope_payload.ok_or_else(|| "Local vault envelope is missing.".to_string())?;
+        let payload = envelope_payload.ok_or_else(|| "Local vault is missing.".to_string())?;
         send_frame(
             fd,
             endpoints,
@@ -1086,7 +1086,7 @@ fn run_protocol(
 
 fn exchange_blocking(has_vault: bool, envelope_json: Option<String>) -> Result<Value, String> {
     let envelope_payload = if has_vault {
-        let raw = envelope_json.ok_or_else(|| "Local vault envelope is missing.".to_string())?;
+        let raw = envelope_json.ok_or_else(|| "Local vault is missing.".to_string())?;
         let validated = validate_envelope_json(raw.as_bytes())?;
         Some(validated.into_bytes())
     } else {
@@ -1117,7 +1117,7 @@ pub async fn usb_sync_exchange(
         exchange_blocking(has_vault, envelope_json)
     });
     task.await
-        .map_err(|_| "USB sync task failed to start.".to_string())?
+        .map_err(|_| "USB sync failed to start.".to_string())?
 }
 
 #[tauri::command]

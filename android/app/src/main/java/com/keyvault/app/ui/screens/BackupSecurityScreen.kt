@@ -35,12 +35,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.ExpandLess
-import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
@@ -74,6 +71,7 @@ import com.keyvault.app.ui.UsbSyncUiState
 import com.keyvault.app.ui.components.SelectOption
 import com.keyvault.app.ui.components.VaultSelectDropdown
 import com.keyvault.app.ui.components.pressScale
+import com.keyvault.app.ui.theme.KeyVaultSpacing
 import com.keyvault.app.ui.theme.LocalKeyVaultColors
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -120,8 +118,6 @@ fun BackupSecurityScreen(
     }
     var confirmWipe by remember { mutableStateOf(false) }
 
-    var showAdvancedBackup by remember { mutableStateOf(false) }
-
     val autoLockOptions = remember(autoLockMinutes) {
         if (AUTO_LOCK_OPTIONS.any { it.value == autoLockMinutes }) {
             AUTO_LOCK_OPTIONS
@@ -166,7 +162,7 @@ fun BackupSecurityScreen(
             onExportToUri(uri).onSuccess {
                 statusMessage = "Backup downloaded."
             }.onFailure { err ->
-                errorMessage = err.message ?: "Failed to save .ksv backup."
+                errorMessage = err.message ?: "Could not save backup."
             }
         }
     }
@@ -184,7 +180,7 @@ fun BackupSecurityScreen(
                 importMode = ImportMode.MERGE
                 confirmReplace = false
             }.onFailure { err ->
-                errorMessage = err.message ?: "Could not parse backup file."
+                errorMessage = err.message ?: "Could not read backup file."
             }
         }
     }
@@ -214,34 +210,45 @@ fun BackupSecurityScreen(
                     }
                 }.onFailure { err ->
                     confirmReplace = false
-                    errorMessage = err.message ?: "Backup PIN verification failed."
+                    errorMessage = err.message ?: "Backup PIN failed."
                 }
             }
         }
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        Box(
+        BoxWithConstraints(
             contentAlignment = Alignment.TopCenter,
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 24.dp),
+                .verticalScroll(rememberScrollState()),
         ) {
+            val horizontalPadding = when {
+                maxWidth >= 1024.dp -> KeyVaultSpacing.gutterDesktop
+                maxWidth >= 640.dp -> KeyVaultSpacing.gutterTablet
+                else -> KeyVaultSpacing.gutterMobile
+            }
             Column(
-                verticalArrangement = Arrangement.spacedBy(20.dp),
+                verticalArrangement = Arrangement.spacedBy(KeyVaultSpacing.section),
                 modifier = Modifier
                     .widthIn(max = 896.dp)
-                    .fillMaxWidth(),
+                    .fillMaxWidth()
+                    .padding(
+                        start = horizontalPadding,
+                        end = horizontalPadding,
+                        top = KeyVaultSpacing.pageYTop,
+                        bottom = KeyVaultSpacing.pageYBottom,
+                    ),
             ) {
                 BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                 val twoCol = maxWidth >= 600.dp
 
-                val exportCard: @Composable (Modifier) -> Unit = { mod ->
+                val exportCard: @Composable (Modifier, Boolean) -> Unit = { mod, nested ->
                     SettingsSectionCard(
                         title = "Export",
-                        description = "Save an encrypted .ksv copy of your vault to this device.",
+                        description = "Save an encrypted .ksv file.",
                         modifier = mod,
+                        nested = nested,
                     ) {
                         PrimaryPillButton(
                             label = "Download .ksv",
@@ -255,11 +262,12 @@ fun BackupSecurityScreen(
                     }
                 }
 
-                val importCard: @Composable (Modifier) -> Unit = { mod ->
+                val importCard: @Composable (Modifier, Boolean) -> Unit = { mod, nested ->
                     SettingsSectionCard(
                         title = "Import",
-                        description = "Merge missing entries or replace your vault from an encrypted .ksv backup.",
+                        description = "Merge or replace from a .ksv file.",
                         modifier = mod,
+                        nested = nested,
                     ) {
                         AnimatedContent(
                             targetState = pendingBackup != null,
@@ -325,14 +333,13 @@ fun BackupSecurityScreen(
 
                                     Text(
                                         text = if (importMode == ImportMode.MERGE) {
-                                            "Adds missing entries and keeps your current seeds, PIN, and policy."
+                                            "Adds missing seeds."
                                         } else {
-                                            "Overwrites your current seeds, PIN, and policy with this backup."
+                                            "Replaces vault, PIN, and policy."
                                         },
                                         color = colors.inkMuted,
-                                        fontSize = 11.sp,
-                                        lineHeight = 16.sp,
-                                        modifier = Modifier.padding(horizontal = 4.dp),
+                                        fontSize = 12.sp,
+                                        lineHeight = 19.5.sp,
                                     )
 
                                     NumericPinField(
@@ -342,7 +349,7 @@ fun BackupSecurityScreen(
                                             onUserInteraction()
                                         },
                                         enabled = !isProcessing,
-                                        placeholder = "Enter backup numeric PIN",
+                                        placeholder = "Backup PIN",
                                     )
                                     Row(
                                         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -364,7 +371,7 @@ fun BackupSecurityScreen(
                                             errorMessage = null
                                             if (!VaultCrypto.isValidNumericPin(backupPin)) {
                                                 errorMessage =
-                                                    "Backup PIN must contain only numbers (${VaultCrypto.PIN_MIN_LENGTH}–${VaultCrypto.PIN_MAX_LENGTH} digits)."
+                                                    "Backup PIN must be ${VaultCrypto.PIN_MIN_LENGTH}-${VaultCrypto.PIN_MAX_LENGTH} digits."
                                             } else if (importMode == ImportMode.REPLACE) {
                                                 confirmReplace = true
                                             } else {
@@ -413,7 +420,7 @@ fun BackupSecurityScreen(
                 val usbCard: @Composable (Modifier) -> Unit = { mod ->
                     SettingsSectionCard(
                         title = "USB Sync",
-                        description = "Sync directly with your Linux desktop over a USB cable using sealed encrypted envelopes.",
+                        description = "Sync encrypted vaults over USB.",
                         modifier = mod,
                     ) {
                         PrimaryPillButton(
@@ -425,12 +432,6 @@ fun BackupSecurityScreen(
                             enabled = !isProcessing,
                             modifier = Modifier.fillMaxWidth(),
                         )
-                        Text(
-                            text = "Only sealed encrypted vault envelopes are exchanged over the cable. Add missing merges entries, or you can explicitly replace. Existing edits and deletions are not propagated in v1.",
-                            color = colors.inkMuted,
-                            fontSize = 11.sp,
-                            lineHeight = 16.sp,
-                        )
                     }
                 }
 
@@ -441,68 +442,39 @@ fun BackupSecurityScreen(
                         border = BorderStroke(1.dp, colors.borderHairline),
                         modifier = mod,
                     ) {
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable(enabled = !isProcessing) {
-                                        showAdvancedBackup = !showAdvancedBackup
-                                    }
-                                    .padding(24.dp),
-                            ) {
-                                Column(
-                                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                                    modifier = Modifier.weight(1f),
-                                ) {
-                                    Text(
-                                        text = "Advanced · Encrypted backup (.ksv)",
-                                        color = colors.ink,
-                                        fontSize = 17.sp,
-                                        lineHeight = 23.5.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        letterSpacing = (-0.37).sp,
-                                    )
-                                    Text(
-                                        text = "Download or restore an encrypted .ksv backup file for offline disaster recovery. The file remains compatible with the web app and the Android app.",
-                                        color = colors.inkMuted,
-                                        fontSize = 12.sp,
-                                        lineHeight = 19.5.sp,
-                                    )
-                                }
-                                Spacer(Modifier.width(12.dp))
-                                Icon(
-                                    imageVector = if (showAdvancedBackup) {
-                                        Icons.Outlined.ExpandLess
-                                    } else {
-                                        Icons.Outlined.ExpandMore
-                                    },
-                                    contentDescription = if (showAdvancedBackup) "Collapse backup section" else "Expand backup section",
-                                    tint = colors.inkMuted,
-                                    modifier = Modifier.size(20.dp),
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(KeyVaultSpacing.card),
+                            verticalArrangement = Arrangement.spacedBy(KeyVaultSpacing.section),
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text(
+                                    text = "Advanced backup (.ksv)",
+                                    color = colors.ink,
+                                    fontSize = 17.sp,
+                                    lineHeight = 23.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    letterSpacing = (-0.37).sp,
+                                )
+                                Text(
+                                    text = "Works on web, desktop, and Android.",
+                                    color = colors.inkMuted,
+                                    fontSize = 12.sp,
+                                    lineHeight = 19.5.sp,
                                 )
                             }
-                            AnimatedVisibility(visible = showAdvancedBackup) {
-                                Column(
-                                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
+                            if (twoCol) {
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(KeyVaultSpacing.gridGap),
+                                    modifier = Modifier.fillMaxWidth(),
                                 ) {
-                                    if (twoCol) {
-                                        Row(
-                                            horizontalArrangement = Arrangement.spacedBy(20.dp),
-                                            modifier = Modifier.fillMaxWidth(),
-                                        ) {
-                                            exportCard(Modifier.weight(1f))
-                                            importCard(Modifier.weight(1f))
-                                        }
-                                    } else {
-                                        exportCard(Modifier.fillMaxWidth())
-                                        importCard(Modifier.fillMaxWidth())
-                                    }
+                                    exportCard(Modifier.weight(1f), true)
+                                    importCard(Modifier.weight(1f), true)
                                 }
+                            } else {
+                                exportCard(Modifier.fillMaxWidth(), true)
+                                importCard(Modifier.fillMaxWidth(), true)
                             }
                         }
                     }
@@ -515,7 +487,7 @@ fun BackupSecurityScreen(
                         newPin == confirmNewPin
                     SettingsSectionCard(
                         title = "Update Master PIN",
-                        description = "Change your numeric PIN and re-encrypt the entire vault with a new salt.",
+                        description = "Set a new Master PIN.",
                         modifier = mod,
                     ) {
                         NumericPinField(
@@ -553,16 +525,16 @@ fun BackupSecurityScreen(
                                 statusMessage = null
                                 if (!VaultCrypto.isValidNumericPin(currentPin)) {
                                     errorMessage =
-                                        "Current PIN must contain only numbers (${VaultCrypto.PIN_MIN_LENGTH}–${VaultCrypto.PIN_MAX_LENGTH} digits)."
+                                        "Current PIN must be ${VaultCrypto.PIN_MIN_LENGTH}-${VaultCrypto.PIN_MAX_LENGTH} digits."
                                     return@PrimaryPillButton
                                 }
                                 if (!VaultCrypto.isValidNumericPin(newPin)) {
                                     errorMessage =
-                                        "New PIN must contain only numbers (${VaultCrypto.PIN_MIN_LENGTH}–${VaultCrypto.PIN_MAX_LENGTH} digits)."
+                                        "New PIN must be ${VaultCrypto.PIN_MIN_LENGTH}-${VaultCrypto.PIN_MAX_LENGTH} digits."
                                     return@PrimaryPillButton
                                 }
                                 if (newPin != confirmNewPin) {
-                                    errorMessage = "New PIN confirmation does not match."
+                                    errorMessage = "PINs do not match."
                                     return@PrimaryPillButton
                                 }
                                 val cur = currentPin
@@ -588,7 +560,7 @@ fun BackupSecurityScreen(
                 val policyCard: @Composable (Modifier) -> Unit = { mod ->
                     SettingsSectionCard(
                         title = "Policy",
-                        description = "Configure inactivity auto-lock timing and the failed-attempt wipe limit.",
+                        description = "Auto-lock and wipe limit.",
                         modifier = mod,
                     ) {
                         VaultSelectDropdown(
@@ -626,7 +598,7 @@ fun BackupSecurityScreen(
                                         statusMessage = "Policy updated."
                                     }.onFailure { err ->
                                         errorMessage =
-                                            err.message ?: "Failed to update security policy."
+                                            err.message ?: "Policy update failed."
                                     }
                                 }
                             },
@@ -636,31 +608,23 @@ fun BackupSecurityScreen(
                     }
                 }
 
-                Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(KeyVaultSpacing.section)) {
+                    usbCard(Modifier.fillMaxWidth())
+                    advancedBackupSection(Modifier.fillMaxWidth())
                     if (twoCol) {
                         Row(
-                            horizontalArrangement = Arrangement.spacedBy(20.dp),
+                            horizontalArrangement = Arrangement.spacedBy(KeyVaultSpacing.gridGap),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
-                            usbCard(Modifier.weight(1f))
                             pinCard(Modifier.weight(1f))
-                        }
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(20.dp),
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
                             policyCard(Modifier.weight(1f))
                         }
                     } else {
-                        usbCard(Modifier.fillMaxWidth())
                         pinCard(Modifier.fillMaxWidth())
                         policyCard(Modifier.fillMaxWidth())
                     }
-                    advancedBackupSection(Modifier.fillMaxWidth())
                 }
             }
-
-            HorizontalDivider(thickness = 1.dp, color = colors.dividerSoft)
 
             // Danger Zone: Delete Vault
             Surface(
@@ -672,7 +636,7 @@ fun BackupSecurityScreen(
                 BoxWithConstraints(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(24.dp),
+                        .padding(KeyVaultSpacing.card),
                 ) {
                     val rowLayout = maxWidth >= 520.dp
                     if (rowLayout) {
@@ -694,7 +658,7 @@ fun BackupSecurityScreen(
                                     letterSpacing = (-0.37).sp,
                                 )
                                 Text(
-                                    text = "Permanently erase all encrypted vault data from this device.",
+                                    text = "Erases this vault.",
                                     color = colors.inkMuted,
                                     fontSize = 12.sp,
                                     lineHeight = 19.5.sp,
@@ -718,7 +682,7 @@ fun BackupSecurityScreen(
                                     letterSpacing = (-0.37).sp,
                                 )
                                 Text(
-                                    text = "Permanently erase all encrypted vault data from this device.",
+                                    text = "Erases this vault.",
                                     color = colors.inkMuted,
                                     fontSize = 12.sp,
                                     lineHeight = 19.5.sp,
@@ -774,9 +738,9 @@ fun BackupSecurityScreen(
         open = confirmReplace,
         title = "Replace Vault",
         description = if (currentSeedCount > 0) {
-            "Overwrite $currentSeedCount ${if (currentSeedCount == 1) "seed" else "seeds"}, PIN, and policy?"
+            "Replace $currentSeedCount ${if (currentSeedCount == 1) "seed" else "seeds"}, PIN, and policy?"
         } else {
-            "Overwrite current vault, PIN, and policy?"
+            "Replace vault, PIN, and policy?"
         },
         confirmLabel = "Replace",
         isBusy = isProcessing,
@@ -787,7 +751,7 @@ fun BackupSecurityScreen(
     KeyVaultConfirmDialog(
         open = confirmWipe,
         title = "Delete Vault",
-        description = "Permanently delete this vault unless you have a .ksv backup?",
+        description = "Delete this vault?",
         confirmLabel = "Delete",
         isBusy = isProcessing,
         onCancel = { confirmWipe = false },
@@ -803,20 +767,14 @@ private fun SettingsSectionCard(
     title: String,
     description: String,
     modifier: Modifier = Modifier,
+    nested: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val colors = LocalKeyVaultColors.current
-    Surface(
-        shape = RoundedCornerShape(18.dp),
-        color = colors.surface,
-        border = BorderStroke(1.dp, colors.borderHairline),
-        modifier = modifier,
-    ) {
+    val body: @Composable () -> Unit = {
         Column(
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(KeyVaultSpacing.stack),
+            modifier = Modifier.fillMaxWidth(),
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
@@ -835,6 +793,24 @@ private fun SettingsSectionCard(
                 )
             }
             content()
+        }
+    }
+    if (nested) {
+        Box(modifier = modifier) { body() }
+    } else {
+        Surface(
+            shape = RoundedCornerShape(18.dp),
+            color = colors.surface,
+            border = BorderStroke(1.dp, colors.borderHairline),
+            modifier = modifier,
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(KeyVaultSpacing.card),
+            ) {
+                body()
+            }
         }
     }
 }
@@ -898,7 +874,7 @@ private fun FloatingAlertToast(
                 text = message,
                 color = if (isError) colors.danger else colors.ink,
                 fontSize = 14.sp,
-                lineHeight = 20.sp,
+                lineHeight = 16.sp,
                 fontWeight = if (isError) FontWeight.SemiBold else FontWeight.Medium,
                 modifier = Modifier.weight(1f),
             )

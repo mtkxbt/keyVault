@@ -109,12 +109,88 @@ export const SecretInspector: React.FC<SecretInspectorProps> = ({
     );
   }, [secret]);
 
+  const revealCopyActions = (
+    <div className="grid grid-cols-2 gap-3">
+      <button
+        type="button"
+        onClick={() => {
+          if (isClipboardCounting) {
+            void handleClearClipboardNow();
+          } else {
+            void handleCopy(copyPayload, primaryClipboardTag);
+          }
+        }}
+        aria-label={
+          isClipboardCounting
+            ? `Clear clipboard (${clipboardSeconds}s)`
+            : 'Copy value'
+        }
+        title={
+          isClipboardCounting
+            ? 'Click to clear clipboard'
+            : 'Copy value'
+        }
+        className={`w-full min-h-[44px] px-5 inline-flex items-center justify-center gap-2 rounded-full text-[14px] font-semibold transition-colors active:scale-95 ${
+          isClipboardCounting
+            ? 'border border-[var(--color-accent-ink)]/35 bg-primary-soft text-accent-ink font-mono tabular-nums'
+            : 'border border-border-hairline bg-surface text-ink-secondary hover:bg-surface-subtle'
+        }`}
+      >
+        {isClipboardCounting ? (
+          <>
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            <span className="leading-none">{clipboardSeconds}s</span>
+          </>
+        ) : (
+          <>
+            <Copy className="w-4 h-4 text-accent-ink shrink-0" />
+            <span className="leading-none">Copy</span>
+          </>
+        )}
+      </button>
+
+      <button
+        type="button"
+        onClick={() =>
+          setRevealSeconds((prev) => (prev > 0 ? 0 : REVEAL_DURATION_SEC))
+        }
+        aria-label={
+          isRevealed
+            ? `Hide secret (${revealSeconds}s)`
+            : 'Reveal secret (30s)'
+        }
+        title={
+          isRevealed
+            ? `Hide secret (${revealSeconds}s)`
+            : 'Reveal secret (30s)'
+        }
+        className={`w-full min-h-[44px] px-5 inline-flex items-center justify-center gap-2 rounded-full text-[14px] font-semibold transition-colors active:scale-95 ${
+          isRevealed
+            ? 'border border-[var(--color-accent-ink)]/35 bg-primary-soft text-accent-ink'
+            : 'border border-primary-border bg-primary hover:bg-primary-hover text-on-primary'
+        }`}
+      >
+        {isRevealed ? (
+          <>
+            <EyeOff className="w-4 h-4 shrink-0" />
+            <span className="leading-none">Hide</span>
+          </>
+        ) : (
+          <>
+            <Eye className="w-4 h-4 shrink-0" />
+            <span className="leading-none">Reveal</span>
+          </>
+        )}
+      </button>
+    </div>
+  );
+
   return (
     <div className="w-full overflow-hidden rounded-[18px] border border-border-hairline bg-surface p-6">
       {/* Card Header matching VaultCardHeader anatomy */}
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <h2 className="text-[17px] font-semibold leading-[1.375] tracking-[-0.022em] text-ink break-words">
+          <h2 className="kv-card-title break-words">
             {secret.title}
           </h2>
         </div>
@@ -134,90 +210,19 @@ export const SecretInspector: React.FC<SecretInspectorProps> = ({
         )}
       </div>
 
-      {/* Action controls: 1 row, 2 equal columns */}
-      <div className="mt-4 grid grid-cols-2 gap-3">
-        <button
-          type="button"
-          onClick={() =>
-            setRevealSeconds((prev) => (prev > 0 ? 0 : REVEAL_DURATION_SEC))
-          }
-          aria-label={
-            isRevealed
-              ? `Hide secret (${revealSeconds}s)`
-              : 'Reveal secret (30s)'
-          }
-          title={
-            isRevealed
-              ? `Hide secret (${revealSeconds}s)`
-              : 'Reveal secret (30s)'
-          }
-          className={`w-full min-h-[44px] px-5 inline-flex items-center justify-center gap-2 rounded-full text-[14px] font-semibold transition-colors active:scale-95 ${
-            isRevealed
-              ? 'border border-[var(--color-accent-ink)]/35 bg-primary-soft text-accent-ink'
-              : 'border border-primary-border bg-primary hover:bg-primary-hover text-on-primary'
-          }`}
-        >
-          {isRevealed ? (
-            <>
-              <EyeOff className="w-4 h-4 shrink-0" />
-              <span>Hide</span>
-            </>
-          ) : (
-            <>
-              <Eye className="w-4 h-4 shrink-0" />
-              <span>Reveal</span>
-            </>
-          )}
-        </button>
-
-        <button
-          type="button"
-          onClick={() => {
-            if (isClipboardCounting) {
-              void handleClearClipboardNow();
-            } else {
-              void handleCopy(copyPayload, primaryClipboardTag);
-            }
-          }}
-          aria-label={
-            isClipboardCounting
-              ? `Clear clipboard (${clipboardSeconds}s)`
-              : 'Copy value'
-          }
-          title={
-            isClipboardCounting
-              ? 'Click to clear clipboard'
-              : 'Copy value'
-          }
-          className={`w-full min-h-[44px] px-5 inline-flex items-center justify-center gap-2 rounded-full text-[14px] font-semibold transition-colors active:scale-95 ${
-            isClipboardCounting
-              ? 'border border-[var(--color-accent-ink)]/35 bg-primary-soft text-accent-ink font-mono tabular-nums'
-              : 'border border-border-hairline bg-surface text-ink-secondary hover:bg-surface-subtle'
-          }`}
-        >
-          {isClipboardCounting ? (
-            <>
-              <CheckCircle2 className="w-4 h-4 shrink-0" />
-              <span>{clipboardSeconds}s</span>
-            </>
-          ) : (
-            <>
-              <Copy className="w-4 h-4 text-accent-ink shrink-0" />
-              <span>Copy</span>
-            </>
-          )}
-        </button>
-      </div>
+      {secret.type !== 'seedphrase' && (
+        <div className="mt-4">{revealCopyActions}</div>
+      )}
 
       {/* Type-specific display */}
       <div className="mt-4">
         {secret.type === 'seedphrase' && (
           <div className="space-y-4">
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
               {secret.words.map((word, index) => (
                 <div
                   key={`${index}-${word}`}
-                  className="min-w-0 flex items-center gap-2 rounded-full border border-border-hairline bg-surface px-3 py-2.5 overflow-hidden"
+                  className="min-w-0 flex items-center gap-2 rounded-full bg-surface-subtle px-3 py-2.5 overflow-hidden"
                 >
                   <span className="font-mono text-xs tabular-nums text-ink-muted w-5 text-right select-none shrink-0">
                     {String(index + 1).padStart(2, '0')}
@@ -228,6 +233,8 @@ export const SecretInspector: React.FC<SecretInspectorProps> = ({
                 </div>
               ))}
             </div>
+
+            {revealCopyActions}
 
             {derivedAddresses && (
               <WalletAddressesCard
@@ -242,9 +249,9 @@ export const SecretInspector: React.FC<SecretInspectorProps> = ({
         {secret.type === 'password' && (
           <div className="space-y-3">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="rounded-[11px] border border-border-hairline bg-surface p-3.5 flex items-center justify-between gap-3">
+              <div className="rounded-[11px] bg-surface-subtle p-4 flex items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <div className="text-xs text-ink-muted">
+                  <div className="kv-label">
                     Username / Account
                   </div>
                   <div className="mt-1 font-mono text-[14px] text-ink truncate">
@@ -263,28 +270,28 @@ export const SecretInspector: React.FC<SecretInspectorProps> = ({
                   </button>
                 )}
               </div>
-              <div className="rounded-[11px] border border-border-hairline bg-surface p-3.5">
-                <div className="text-xs text-ink-muted">Service / Hostname</div>
+              <div className="rounded-[11px] bg-surface-subtle p-4">
+                <div className="kv-label">Service / Hostname</div>
                 <div className="mt-1 font-mono text-[14px] text-ink truncate">
                   {secret.url || 'Not specified'}
                 </div>
               </div>
             </div>
 
-            <div className="rounded-[11px] border border-border-hairline bg-surface p-3.5">
-              <div className="text-xs text-ink-muted">Password</div>
+            <div className="rounded-[11px] bg-surface-subtle p-4">
+              <div className="kv-label">Password</div>
               <div className="mt-1.5 font-mono text-[15px] text-ink break-all">
                 {isRevealed ? secret.password : '••••••••••••••••••••'}
               </div>
             </div>
 
             {secret.notes && (
-              <div className="rounded-[11px] border border-border-hairline bg-surface p-3.5">
-                <div className="text-xs text-ink-muted">Notes</div>
+              <div className="rounded-[11px] bg-surface-subtle p-4">
+                <div className="kv-label">Notes</div>
                 <p className="mt-1.5 text-[14px] text-ink whitespace-pre-wrap leading-relaxed">
                   {isRevealed
                     ? secret.notes
-                    : 'Reveal secret to view notes.'}
+                    : 'Reveal to view notes.'}
                 </p>
               </div>
             )}
@@ -294,22 +301,22 @@ export const SecretInspector: React.FC<SecretInspectorProps> = ({
         {secret.type === 'descriptor' && (
           <div className="space-y-3">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="rounded-[11px] border border-border-hairline bg-surface p-3.5">
-                <div className="text-xs text-ink-muted">Network</div>
+              <div className="rounded-[11px] bg-surface-subtle p-4">
+                <div className="kv-label">Network</div>
                 <div className="mt-1 font-mono text-[14px] text-ink capitalize">
                   {secret.network}
                 </div>
               </div>
-              <div className="rounded-[11px] border border-border-hairline bg-surface p-3.5">
-                <div className="text-xs text-ink-muted">Master Fingerprint</div>
+              <div className="rounded-[11px] bg-surface-subtle p-4">
+                <div className="kv-label">Master Fingerprint</div>
                 <div className="mt-1 font-mono text-[14px] text-ink">
                   {secret.fingerprint || 'Not specified'}
                 </div>
               </div>
             </div>
 
-            <div className="rounded-[11px] border border-border-hairline bg-surface p-3.5">
-              <div className="text-xs text-ink-muted">Output Descriptor</div>
+            <div className="rounded-[11px] bg-surface-subtle p-4">
+              <div className="kv-label">Output Descriptor</div>
               <pre className="mt-2 font-mono text-xs text-ink whitespace-pre-wrap break-all leading-relaxed">
                 {isRevealed
                   ? secret.descriptor
@@ -318,12 +325,12 @@ export const SecretInspector: React.FC<SecretInspectorProps> = ({
             </div>
 
             {secret.notes && (
-              <div className="rounded-[11px] border border-border-hairline bg-surface p-3.5">
-                <div className="text-xs text-ink-muted">Quorum Notes</div>
+              <div className="rounded-[11px] bg-surface-subtle p-4">
+                <div className="kv-label">Quorum Notes</div>
                 <p className="mt-1.5 text-[14px] text-ink whitespace-pre-wrap leading-relaxed">
                   {isRevealed
                     ? secret.notes
-                    : 'Reveal secret to view notes.'}
+                    : 'Reveal to view notes.'}
                 </p>
               </div>
             )}
@@ -331,8 +338,8 @@ export const SecretInspector: React.FC<SecretInspectorProps> = ({
         )}
 
         {secret.type === 'note' && (
-          <div className="rounded-[11px] border border-border-hairline bg-surface p-3.5">
-            <div className="text-xs text-ink-muted">Encrypted Note</div>
+          <div className="rounded-[11px] bg-surface-subtle p-4">
+            <div className="kv-label">Encrypted Note</div>
             <p className="mt-2 text-[14px] text-ink whitespace-pre-wrap leading-relaxed">
               {isRevealed
                 ? secret.body
@@ -342,7 +349,7 @@ export const SecretInspector: React.FC<SecretInspectorProps> = ({
         )}
       </div>
 
-      <div className="mt-4 font-mono text-xs tabular-nums text-ink-muted">
+      <div className="mt-4 font-mono text-[12px] tabular-nums text-ink-muted">
         Updated{' '}
         {new Date(secret.updatedAt).toLocaleString(undefined, {
           dateStyle: 'short',

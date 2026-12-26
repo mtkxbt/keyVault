@@ -5,11 +5,7 @@ import {
   Upload,
   Usb,
 } from 'lucide-react';
-import {
-  PIN_MAX_LENGTH,
-  PIN_MIN_LENGTH,
-  isValidNumericPin,
-} from '../crypto/vaultCrypto';
+import {isValidNumericPin} from '../crypto/vaultCrypto';
 import type {ResolvedTheme} from '../hooks/useTheme';
 import {parseVaultEnvelopeFile} from '../storage/vaultStorage';
 import type {
@@ -18,6 +14,7 @@ import type {
   SealedVaultEnvelope,
   SecuritySettings,
 } from '../types/vault';
+import {pinDigitsMessage} from '../constants/pinMessages';
 import {AUTO_LOCK_OPTIONS, MAX_ATTEMPTS_OPTIONS} from '../constants/vaultOptions';
 import {InlineErrorAlert} from './AlertBanner';
 import {ConfirmDialog} from './ConfirmDialog';
@@ -93,13 +90,11 @@ export const LockSetupScreen: React.FC<LockSetupScreenProps> = ({
     e.preventDefault();
     setLocalError(null);
     if (!isValidNumericPin(pin)) {
-      setLocalError(
-        `Master PIN must contain only numbers (${PIN_MIN_LENGTH}–${PIN_MAX_LENGTH} digits).`,
-      );
+      setLocalError(pinDigitsMessage('Master PIN'));
       return;
     }
     if (pin !== confirmPin) {
-      setLocalError('PIN confirmation does not match.');
+      setLocalError('PINs do not match.');
       return;
     }
     await onCreateVault(pin, {
@@ -115,9 +110,7 @@ export const LockSetupScreen: React.FC<LockSetupScreenProps> = ({
     setLocalError(null);
     if (cooldownRemaining > 0) return;
     if (!isValidNumericPin(pin)) {
-      setLocalError(
-        `Enter your ${PIN_MIN_LENGTH}–${PIN_MAX_LENGTH} digit numeric PIN.`,
-      );
+      setLocalError(pinDigitsMessage());
       return;
     }
     await onUnlockVault(pin);
@@ -134,7 +127,7 @@ export const LockSetupScreen: React.FC<LockSetupScreenProps> = ({
       const {envelope: parsed, error} = await parseVaultEnvelopeFile(file);
       if (error || !parsed) {
         setLocalError(
-          error ?? 'Selected file is not a valid keyVault (.ksv) backup.',
+          error ?? 'Invalid .ksv backup.',
         );
         return;
       }
@@ -150,9 +143,7 @@ export const LockSetupScreen: React.FC<LockSetupScreenProps> = ({
     if (!pendingRestore) return;
     setLocalError(null);
     if (!isValidNumericPin(restorePin)) {
-      setLocalError(
-        `Enter the ${PIN_MIN_LENGTH}–${PIN_MAX_LENGTH} digit numeric PIN for this backup.`,
-      );
+      setLocalError(pinDigitsMessage('Backup PIN'));
       return;
     }
     try {
@@ -164,7 +155,7 @@ export const LockSetupScreen: React.FC<LockSetupScreenProps> = ({
       setLocalError(
         error instanceof Error
           ? error.message
-          : 'Unable to restore backup vault.',
+          : 'Restore failed.',
       );
     }
   };
@@ -179,7 +170,7 @@ export const LockSetupScreen: React.FC<LockSetupScreenProps> = ({
       <header className="w-full border-b border-border-hairline bg-surface">
         <div className="max-w-[1440px] mx-auto h-16 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
           <div className="flex items-center">
-            <span className="font-logo text-[21px] font-semibold tracking-[-0.02em] text-ink whitespace-nowrap">
+            <span className="font-logo text-[19px] font-semibold tracking-[-0.02em] text-ink whitespace-nowrap">
               keyVault
             </span>
           </div>
@@ -190,19 +181,19 @@ export const LockSetupScreen: React.FC<LockSetupScreenProps> = ({
         </div>
       </header>
 
-      <main className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-8 my-auto flex flex-col items-center gap-8">
-        <section className="w-full max-w-2xl space-y-6">
-          <div className="space-y-3 text-center flex flex-col items-center">
-            <h1 className="font-display text-3xl sm:text-4xl font-semibold leading-[1.15] tracking-[-0.022em] text-ink">
+      <main className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-8 my-auto flex flex-col items-center gap-10">
+        <section className="w-full max-w-2xl">
+          <div className="text-center flex flex-col items-center">
+            <h1 className="kv-page-title font-display sm:text-4xl">
               {hasExistingVault
-                ? 'Unlock your encrypted local vault'
-                : 'Initialize your offline secret vault'}
+                ? 'Unlock vault'
+                : 'Create vault'}
             </h1>
           </div>
         </section>
 
         <section className="w-full flex justify-center">
-          <div className="w-full max-w-sm rounded-[18px] border border-border-hairline bg-surface p-7">
+          <div className="w-full max-w-sm rounded-[18px] border border-border-hairline bg-surface p-6">
             {pendingRestore ? (
               <form
                 key="restore-form"
@@ -212,8 +203,8 @@ export const LockSetupScreen: React.FC<LockSetupScreenProps> = ({
               >
                 <div className="flex items-center justify-between gap-3">
                   <div>
-                    <h2 className="text-[17px] font-semibold leading-[1.375] tracking-[-0.022em] text-ink">
-                      Restore Backup Vault
+                    <h2 className="kv-card-title">
+                      Restore backup
                     </h2>
                   </div>
                   <button
@@ -233,7 +224,7 @@ export const LockSetupScreen: React.FC<LockSetupScreenProps> = ({
                     id="restore-pin"
                     value={restorePin}
                     onChange={setRestorePin}
-                    placeholder="Master PIN (4 - 16)"
+                    placeholder="Master PIN (4-16)"
                     autoFocus
                     large
                   />
@@ -261,7 +252,7 @@ export const LockSetupScreen: React.FC<LockSetupScreenProps> = ({
                 autoComplete="off"
                 className="space-y-4 animate-view-enter"
               >
-                <div className="flex flex-row flex-nowrap items-center justify-end gap-4">
+                <div className="flex flex-row flex-nowrap items-center justify-end">
                   <span className="inline-flex items-center font-mono text-[11px] font-medium tabular-nums leading-none rounded-full bg-primary-soft text-accent-ink px-2.5 py-1 whitespace-nowrap shrink-0">
                     {remainingAttempts}/{maxAllowed} left
                   </span>
@@ -276,7 +267,7 @@ export const LockSetupScreen: React.FC<LockSetupScreenProps> = ({
                       setLocalError(null);
                     }}
                     disabled={cooldownRemaining > 0 || isProcessing}
-                    placeholder="Master PIN (4-16 numbers)"
+                    placeholder="Master PIN (4-16)"
                     autoFocus
                     showVisibilityToggle
                     large
@@ -284,11 +275,10 @@ export const LockSetupScreen: React.FC<LockSetupScreenProps> = ({
                 </div>
 
                 {cooldownRemaining > 0 && (
-                  <div className="flex items-center gap-2.5 rounded-[11px] bg-warning-soft p-3 text-xs font-medium text-warning">
+                  <div className="flex items-center gap-3 rounded-[11px] bg-warning-soft p-3 text-[13px] font-medium leading-relaxed text-warning">
                     <AlertTriangle className="w-4 h-4 shrink-0" />
-                    <span className="font-mono tabular-nums">
-                      Too many failed attempts. Retry locked for{' '}
-                      {cooldownRemaining}s.
+                    <span className="font-mono tabular-nums leading-none">
+                      Locked for {cooldownRemaining}s.
                     </span>
                   </div>
                 )}
@@ -314,15 +304,15 @@ export const LockSetupScreen: React.FC<LockSetupScreenProps> = ({
                   )}
                 </button>
 
-                <div className="pt-4 mt-1 border-t border-divider-soft flex items-center justify-between gap-4">
+                <div className="pt-4 border-t border-divider-soft flex items-center justify-between gap-3">
                   <button
                     type="button"
                     onClick={() => setShowWipeConfirm(true)}
-                    className="h-9 inline-flex items-center justify-center rounded-full bg-danger-soft px-3.5 text-xs font-medium text-danger hover:opacity-90 transition-opacity active:scale-95"
+                    className="h-9 inline-flex items-center justify-center rounded-full bg-danger-soft px-3.5 text-[13px] font-medium text-danger hover:opacity-90 transition-opacity active:scale-95"
                   >
                     <span>Reset</span>
                   </button>
-                  <span className="text-xs text-ink-muted font-mono tabular-nums">
+                  <span className="text-[12px] text-ink-muted font-mono tabular-nums">
                     Auto-lock: {envelope?.securityState.autoLockMinutes ?? 5}m
                   </span>
                 </div>
@@ -352,7 +342,7 @@ export const LockSetupScreen: React.FC<LockSetupScreenProps> = ({
                           className="h-10 inline-flex items-center gap-1.5 rounded-full border border-primary-border bg-primary px-4 text-xs font-semibold text-on-primary hover:bg-primary-hover disabled:opacity-60 transition-colors whitespace-nowrap active:scale-95"
                         >
                           <Usb className="w-3.5 h-3.5" />
-                          <span>Restore over USB</span>
+                          <span className="leading-none">Restore over USB</span>
                         </button>
                         <button
                           type="button"
@@ -371,7 +361,7 @@ export const LockSetupScreen: React.FC<LockSetupScreenProps> = ({
                             className="h-10 inline-flex items-center gap-1.5 rounded-full border border-border-hairline bg-surface px-4 text-xs font-semibold text-ink-secondary hover:bg-surface-subtle hover:text-accent-ink transition-colors whitespace-nowrap active:scale-95"
                           >
                             <Upload className="w-3.5 h-3.5" />
-                            <span>Restore .ksv backup</span>
+                            <span className="leading-none">Restore .ksv</span>
                           </button>
                         </div>
                       )}
@@ -383,7 +373,7 @@ export const LockSetupScreen: React.FC<LockSetupScreenProps> = ({
                       className="h-10 inline-flex items-center gap-1.5 rounded-full border border-border-hairline bg-surface px-4 text-xs font-semibold text-ink-secondary hover:bg-surface-subtle hover:text-accent-ink transition-colors whitespace-nowrap active:scale-95"
                     >
                       <Upload className="w-3.5 h-3.5" />
-                      <span>Restore .ksv</span>
+                      <span className="leading-none">Restore .ksv</span>
                     </button>
                   )}
                 </div>
@@ -396,7 +386,7 @@ export const LockSetupScreen: React.FC<LockSetupScreenProps> = ({
                       setPin(nextPin);
                       setLocalError(null);
                     }}
-                    placeholder="Master PIN (4 - 16)"
+                    placeholder="Master PIN (4-16)"
                     showVisibilityToggle
                     large
                   />
@@ -415,7 +405,7 @@ export const LockSetupScreen: React.FC<LockSetupScreenProps> = ({
                   />
                 </div>
 
-                <div className="grid grid-cols-1 gap-3.5">
+                <div className="grid grid-cols-1 gap-4">
                   <div>
                     <CustomSelect
                       id="auto-lock-select"
@@ -461,7 +451,7 @@ export const LockSetupScreen: React.FC<LockSetupScreenProps> = ({
       <ConfirmDialog
         open={showWipeConfirm}
         title="Reset Vault"
-        description="Permanently delete this vault unless you have a .ksv backup?"
+        description="Delete this vault?"
         confirmLabel="Reset"
         isBusy={isProcessing}
         onCancel={() => setShowWipeConfirm(false)}

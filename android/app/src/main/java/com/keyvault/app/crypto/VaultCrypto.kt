@@ -85,7 +85,7 @@ object VaultCrypto {
         settings: SecuritySettings,
     ): Pair<SealedVaultEnvelope, SecretKey> {
         require(isValidNumericPin(pin)) {
-            "Master PIN must contain 4 to 16 numeric digits only."
+            "PIN must be 4-16 digits."
         }
         val salt = randomBytes(SALT_BYTES)
         val key = deriveVaultKey(pin, salt, PBKDF2_ITERATIONS)
@@ -120,7 +120,7 @@ object VaultCrypto {
     ): Pair<List<VaultSecret>, SecretKey> {
         val iterations = envelope.kdf.iterations
         if (iterations !in PBKDF2_ITERATIONS..2_000_000) {
-            throw VaultCorruptionException("Invalid KDF iteration count.")
+            throw VaultCorruptionException("Invalid KDF iterations.")
         }
         val salt: ByteArray
         val iv: ByteArray
@@ -130,10 +130,10 @@ object VaultCrypto {
             iv = fromBase64(envelope.cipher.ivBase64)
             ciphertext = fromBase64(envelope.cipher.ciphertextBase64)
         } catch (_: IllegalArgumentException) {
-            throw VaultCorruptionException("Corrupted vault encryption data.")
+            throw VaultCorruptionException("Corrupted vault data.")
         }
         if (salt.isEmpty() || iv.size != IV_BYTES || ciphertext.isEmpty()) {
-            throw VaultCorruptionException("Corrupted vault encryption data.")
+            throw VaultCorruptionException("Corrupted vault data.")
         }
 
         val key = deriveVaultKey(pin, salt, iterations)
@@ -144,7 +144,7 @@ object VaultCrypto {
         val secrets = try {
             VaultJson.decodeFromString(ListSerializer(VaultSecret.serializer()), decryptedJson)
         } catch (_: Exception) {
-            throw VaultCorruptionException("Corrupted vault payload.")
+            throw VaultCorruptionException("Corrupted vault data.")
         }
         return secrets to key
     }

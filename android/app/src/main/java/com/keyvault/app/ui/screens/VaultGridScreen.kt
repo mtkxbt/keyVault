@@ -66,6 +66,7 @@ import com.keyvault.app.ui.components.KeyVaultTooltip
 import com.keyvault.app.ui.components.pressScale
 import com.keyvault.app.ui.theme.InterFontFamily
 import com.keyvault.app.ui.theme.JetBrainsMonoFontFamily
+import com.keyvault.app.ui.theme.KeyVaultSpacing
 import com.keyvault.app.ui.theme.LocalKeyVaultColors
 import kotlinx.coroutines.launch
 
@@ -88,21 +89,26 @@ fun VaultGridScreen(
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val horizontalPadding = when {
-            maxWidth >= 1024.dp -> 32.dp
-            maxWidth >= 640.dp -> 24.dp
-            else -> 16.dp
+            maxWidth >= 1024.dp -> KeyVaultSpacing.gutterDesktop
+            maxWidth >= 640.dp -> KeyVaultSpacing.gutterTablet
+            else -> KeyVaultSpacing.gutterMobile
         }
         Column(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .widthIn(max = 1440.dp)
                 .fillMaxSize()
-                .padding(horizontal = horizontalPadding, vertical = 24.dp),
+                .padding(
+                    start = horizontalPadding,
+                    end = horizontalPadding,
+                    top = KeyVaultSpacing.pageYTop,
+                    bottom = KeyVaultSpacing.pageYBottom,
+                ),
         ) {
             // Search & Add Bar
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(KeyVaultSpacing.row),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 var searchFocused by remember { mutableStateOf(false) }
@@ -208,7 +214,7 @@ fun VaultGridScreen(
                         .fillMaxWidth(),
                 ) {
                     Text(
-                        text = "Vault empty yet",
+                        text = "Vault is empty",
                         color = colors.inkMuted,
                         fontSize = 14.sp,
                         textAlign = TextAlign.Center,
@@ -229,7 +235,7 @@ fun VaultGridScreen(
                     )
                 }
             } else {
-                Spacer(Modifier.height(24.dp))
+                Spacer(Modifier.height(KeyVaultSpacing.section))
                 BoxWithConstraints(modifier = Modifier.weight(1f)) {
                     val columns = when {
                         maxWidth >= 1024.dp -> 4
@@ -240,8 +246,8 @@ fun VaultGridScreen(
                     LazyVerticalGrid(
                         state = gridState,
                         columns = GridCells.Fixed(columns),
-                        horizontalArrangement = Arrangement.spacedBy(20.dp),
-                        verticalArrangement = Arrangement.spacedBy(20.dp),
+                        horizontalArrangement = Arrangement.spacedBy(KeyVaultSpacing.gridGap),
+                        verticalArrangement = Arrangement.spacedBy(KeyVaultSpacing.gridGap),
                         contentPadding = PaddingValues(bottom = 24.dp),
                         modifier = Modifier.fillMaxSize(),
                     ) {
@@ -264,7 +270,7 @@ fun VaultGridScreen(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .fillMaxHeight()
-                                        .padding(24.dp),
+                                        .padding(KeyVaultSpacing.card),
                                 ) {
                                     Text(
                                         text = item.title,
@@ -275,7 +281,7 @@ fun VaultGridScreen(
                                         lineHeight = 23.5.sp,
                                     )
 
-                                    Spacer(Modifier.height(10.dp))
+                                    Spacer(Modifier.height(12.dp))
 
                                     if (addresses != null) {
                                         Column(

@@ -26,34 +26,50 @@ export function isTauriRuntime(): boolean {
   return getTauriInternals() !== null;
 }
 
+export function usbSyncErrorMessage(error: unknown): string {
+  if (typeof error === 'string' && error.trim()) {
+    return error.trim();
+  }
+  if (error instanceof Error && error.message.trim()) {
+    return error.message.trim();
+  }
+  if (error && typeof error === 'object' && 'message' in error) {
+    const message = (error as {message: unknown}).message;
+    if (typeof message === 'string' && message.trim()) {
+      return message.trim();
+    }
+  }
+  return 'USB sync failed. Check the cable.';
+}
+
 function validateIncomingEnvelope(raw: string): SealedVaultEnvelope {
   if (typeof raw !== 'string' || raw.length === 0) {
-    throw new Error('Incoming vault envelope is empty.');
+    throw new Error('Incoming vault is empty.');
   }
   if (new TextEncoder().encode(raw).length > MAX_BACKUP_FILE_BYTES) {
-    throw new Error('Incoming vault envelope exceeds the 5 MB limit.');
+    throw new Error('Incoming vault exceeds 5 MB.');
   }
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
   } catch {
-    throw new Error('Incoming vault envelope is not valid JSON.');
+    throw new Error('Incoming vault is not valid JSON.');
   }
   if (!isValidSealedEnvelope(parsed)) {
-    throw new Error('Incoming vault envelope failed validation.');
+    throw new Error('Incoming vault is invalid.');
   }
   try {
     const salt = fromBase64(parsed.kdf.saltBase64);
     const iv = fromBase64(parsed.cipher.ivBase64);
     const ciphertext = fromBase64(parsed.cipher.ciphertextBase64);
     if (salt.length === 0 || salt.length > 64 || iv.length !== 12 || ciphertext.length === 0) {
-      throw new Error('Invalid encrypted envelope parameters.');
+      throw new Error('Invalid vault encryption.');
     }
   } catch (error) {
-    if (error instanceof Error && error.message === 'Invalid encrypted envelope parameters.') {
+    if (error instanceof Error && error.message === 'Invalid vault encryption.') {
       throw error;
     }
-    throw new Error('Incoming vault envelope has invalid base64 data.');
+    throw new Error('Incoming vault data is invalid.');
   }
   return parsed;
 }
@@ -67,15 +83,20 @@ export async function exchangeUsbVault(
 ): Promise<{remoteHasVault: boolean; remoteEnvelope: SealedVaultEnvelope | null}> {
   const internals = getTauriInternals();
   if (!internals) {
-    throw new Error('USB sync is only available in the desktop app.');
+    throw new Error('USB sync needs the desktop app.');
   }
   const envelopeJson = localEnvelope ? JSON.stringify(localEnvelope) : null;
-  const result = (await internals.invoke('usb_sync_exchange', {
-    hasVault: localEnvelope !== null,
-    envelopeJson,
-  })) as Partial<UsbExchangeResult> | null;
+  let result: Partial<UsbExchangeResult> | null;
+  try {
+    result = (await internals.invoke('usb_sync_exchange', {
+      hasVault: localEnvelope !== null,
+      envelopeJson,
+    })) as Partial<UsbExchangeResult> | null;
+  } catch (error) {
+    throw new Error(usbSyncErrorMessage(error));
+  }
   if (!result || typeof result.remoteHasVault !== 'boolean') {
-    throw new Error('Unexpected response from the USB sync service.');
+    throw new Error('Unexpected USB sync response.');
   }
   if (!result.remoteHasVault) {
     if (result.remoteEnvelopeJson !== null && result.remoteEnvelopeJson !== undefined) {
@@ -83,12 +104,19 @@ export async function exchangeUsbVault(
     }
     return {remoteHasVault: false, remoteEnvelope: null};
   }
-  if (typeof result.remoteEnvelopeJson !== 'string') {
-    throw new Error('Incoming vault envelope is missing.');
+  const rawEnvelope =
+    typeof result.remoteEnvelopeJson === 'string'
+      ? result.remoteEnvelopeJson
+      : result.remoteEnvelopeJson &&
+          typeof result.remoteEnvelopeJson === 'object'
+        ? JSON.stringify(result.remoteEnvelopeJson)
+        : null;
+  if (!rawEnvelope) {
+    throw new Error('Incoming vault is missing.');
   }
   return {
     remoteHasVault: true,
-    remoteEnvelope: validateIncomingEnvelope(result.remoteEnvelopeJson),
+    remoteEnvelope: validateIncomingEnvelope(rawEnvelope),
   };
 }
 

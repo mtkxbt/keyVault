@@ -32,6 +32,21 @@ object KeyVaultRadius {
     val TextareaShape = RoundedCornerShape(md)
 }
 
+/** Layout spacing scale (colors unchanged). */
+object KeyVaultSpacing {
+    val tight = 8.dp
+    val row = 12.dp
+    val stack = 16.dp
+    val section = 24.dp
+    val card = 24.dp
+    val pageYTop = 32.dp
+    val pageYBottom = 40.dp
+    val gutterMobile = 16.dp
+    val gutterTablet = 24.dp
+    val gutterDesktop = 32.dp
+    val gridGap = 24.dp
+}
+
 val InterFontFamily = FontFamily(
     Font(R.font.inter_regular, FontWeight.Normal),
     Font(R.font.inter_medium, FontWeight.Medium),
@@ -201,7 +216,7 @@ private fun keyVaultTypography(isDark: Boolean): Typography {
             fontFamily = InterFontFamily,
             fontWeight = FontWeight.Normal,
             fontSize = 15.sp,
-            lineHeight = 22.sp,
+            lineHeight = 22.5.sp,
             letterSpacing = bodyTracking,
             platformStyle = DefaultPlatformTextStyle,
         ),
@@ -217,7 +232,7 @@ private fun keyVaultTypography(isDark: Boolean): Typography {
             fontFamily = InterFontFamily,
             fontWeight = FontWeight.Normal,
             fontSize = 12.sp,
-            lineHeight = 18.sp,
+            lineHeight = 19.5.sp,
             letterSpacing = bodyTracking,
             platformStyle = DefaultPlatformTextStyle,
         ),
@@ -231,8 +246,8 @@ private fun keyVaultTypography(isDark: Boolean): Typography {
         labelMedium = TextStyle(
             fontFamily = InterFontFamily,
             fontWeight = FontWeight.Medium,
-            fontSize = 12.sp,
-            lineHeight = 16.sp,
+            fontSize = 13.sp,
+            lineHeight = 19.5.sp,
             platformStyle = DefaultPlatformTextStyle,
         ),
         labelSmall = TextStyle(

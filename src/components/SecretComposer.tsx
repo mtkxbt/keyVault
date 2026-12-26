@@ -192,7 +192,7 @@ export const SecretComposer: React.FC<SecretComposerProps> = ({
       await onSave(secret);
     } catch (error) {
       setFormError(
-        error instanceof Error ? error.message : 'Failed to save vault entry.',
+        error instanceof Error ? error.message : 'Save failed.',
       );
     }
   };
@@ -204,7 +204,7 @@ export const SecretComposer: React.FC<SecretComposerProps> = ({
 
     const cleanTitle = title.trim();
     if (!cleanTitle) {
-      setFormError('Provide a descriptive label for this vault entry.');
+      setFormError('Enter a name.');
       return;
     }
 
@@ -219,19 +219,19 @@ export const SecretComposer: React.FC<SecretComposerProps> = ({
     if (type === 'seedphrase') {
       const words = splitMnemonicWords(mnemonicInput);
       if (words.length !== 12 && words.length !== 24) {
-        setFormError('Seed phrase must contain exactly 12 or 24 BIP39 words.');
+        setFormError('Use 12 or 24 words.');
         return;
       }
       const invalidWords = words.filter((w) => !isValidBip39Word(w));
       if (invalidWords.length > 0) {
         setFormError(
-          `Unknown BIP39 word(s): ${invalidWords.slice(0, 3).join(', ')}. Check spelling.`,
+          `Unknown words: ${invalidWords.slice(0, 3).join(', ')}.`,
         );
         return;
       }
       const isValid = validateBip39Mnemonic(words.join(' '));
       if (!isValid) {
-        setFormError('BIP39 checksum failed. Verify word order before saving.');
+        setFormError('Checksum failed. Check word order.');
         return;
       }
       await persistSecret({
@@ -248,7 +248,7 @@ export const SecretComposer: React.FC<SecretComposerProps> = ({
 
     if (type === 'password') {
       if (!passwordValue) {
-        setFormError('Password value cannot be empty.');
+        setFormError('Enter a password.');
         return;
       }
       await persistSecret({
@@ -264,7 +264,7 @@ export const SecretComposer: React.FC<SecretComposerProps> = ({
 
     if (type === 'descriptor') {
       if (!descriptorCheck.valid) {
-        setFormError(descriptorCheck.error ?? 'Enter a valid wallet descriptor.');
+        setFormError(descriptorCheck.error ?? 'Enter a valid descriptor.');
         return;
       }
       await persistSecret({
@@ -279,7 +279,7 @@ export const SecretComposer: React.FC<SecretComposerProps> = ({
     }
 
     if (!noteBody.trim()) {
-      setFormError('Secret note body cannot be empty.');
+      setFormError('Enter a note.');
       return;
     }
     await persistSecret({
@@ -297,7 +297,7 @@ export const SecretComposer: React.FC<SecretComposerProps> = ({
     >
       <div className="flex items-center justify-between gap-4">
         <div>
-          <h2 className="text-[17px] font-semibold leading-[1.375] tracking-[-0.022em] text-ink">
+          <h2 className="kv-card-title">
             {editingSecret ? `Edit ${TYPE_LABELS[type]}` : `New ${TYPE_LABELS[type]}`}
           </h2>
         </div>
@@ -326,7 +326,7 @@ export const SecretComposer: React.FC<SecretComposerProps> = ({
 
         {type === 'seedphrase' && (
           <div className="flex flex-wrap items-center justify-between md:justify-end gap-2.5 shrink-0">
-            <div className="inline-flex items-center gap-1 p-1 rounded-full bg-surface border border-border-hairline shrink-0">
+            <div className="inline-flex items-center gap-1 p-1 rounded-full bg-surface-subtle shrink-0">
               {([12, 24] as const).map((count) => (
                 <button
                   key={count}
@@ -362,14 +362,14 @@ export const SecretComposer: React.FC<SecretComposerProps> = ({
               rows={4}
               value={mnemonicInput}
               onChange={(e) => setMnemonicInput(e.target.value)}
-              placeholder="Mnemonic Words (space separated)"
+              placeholder="Words, separated by spaces"
               {...NO_SUGGESTIONS_INPUT_PROPS}
               className="w-full h-32 resize-none no-scrollbar rounded-textarea border border-border-hairline bg-surface p-3.5 font-mono text-[14px] leading-relaxed text-ink placeholder:text-ink-muted/75 focus:outline-none focus:border-focus-ring"
             />
 
             {wordSuggestions.length > 0 && (
               <div className="mt-2 flex flex-wrap items-center gap-2">
-                <span className="text-xs text-ink-muted">BIP39 matches:</span>
+                <span className="text-xs text-ink-muted">Matches:</span>
                 {wordSuggestions.map((word) => (
                   <button
                     key={word}
@@ -389,15 +389,15 @@ export const SecretComposer: React.FC<SecretComposerProps> = ({
                   {checksumValid ? (
                     <>
                       <CheckCircle2 className="w-4 h-4 text-accent-ink shrink-0" />
-                      <span className="text-accent-ink font-medium truncate">
-                        Valid BIP39 & SHA-256
+                      <span className="text-accent-ink font-medium truncate leading-none">
+                        Valid checksum
                       </span>
                     </>
                   ) : (
                     <>
                       <AlertTriangle className="w-4 h-4 text-warning shrink-0" />
-                      <span className="text-warning truncate">
-                        Checksum incomplete or invalid
+                      <span className="text-warning truncate leading-none">
+                        Invalid checksum
                       </span>
                     </>
                   )}
@@ -464,7 +464,7 @@ export const SecretComposer: React.FC<SecretComposerProps> = ({
                 className="h-9 inline-flex items-center gap-1.5 text-xs font-semibold text-accent-ink hover:opacity-80"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
-                <span>Generate Strong Password</span>
+                <span>Generate</span>
               </button>
             </div>
             <input
@@ -479,9 +479,9 @@ export const SecretComposer: React.FC<SecretComposerProps> = ({
             />
           </div>
 
-          <div className="rounded-[14px] border border-border-hairline bg-surface p-4 space-y-3">
+          <div className="rounded-[14px] bg-surface-subtle p-4 space-y-3">
             <div className="flex items-center justify-between text-xs">
-              <span className="text-ink-muted">Generator Length</span>
+              <span className="kv-label">Length</span>
               <span className="font-mono text-ink">{pwLength} characters</span>
             </div>
             <input
@@ -522,7 +522,7 @@ export const SecretComposer: React.FC<SecretComposerProps> = ({
               rows={2}
               value={passwordNotes}
               onChange={(e) => setPasswordNotes(e.target.value)}
-              placeholder="Additional Notes"
+              placeholder="Notes"
               aria-label="Additional Notes"
               {...NO_SUGGESTIONS_INPUT_PROPS}
               className="w-full rounded-textarea border border-border-hairline bg-surface p-3.5 text-[15px] text-ink placeholder:text-ink-muted/75 focus:outline-none focus:border-focus-ring"
@@ -534,7 +534,7 @@ export const SecretComposer: React.FC<SecretComposerProps> = ({
       {type === 'descriptor' && (
         <div className="space-y-3.5">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <div className="h-11 grid grid-cols-2 gap-2 p-1 rounded-[11px] bg-surface border border-border-hairline">
+            <div className="h-11 grid grid-cols-2 gap-2 p-1 rounded-[11px] bg-surface-subtle">
               {(['mainnet', 'testnet'] as const).map((net) => (
                 <button
                   key={net}
@@ -556,8 +556,8 @@ export const SecretComposer: React.FC<SecretComposerProps> = ({
                 type="text"
                 value={fingerprint}
                 onChange={(e) => setFingerprint(e.target.value)}
-                placeholder="Master Fingerprint (Optional)"
-                aria-label="Master Fingerprint (Optional)"
+                placeholder="Fingerprint (optional)"
+                aria-label="Fingerprint (optional)"
                 {...NO_SUGGESTIONS_INPUT_PROPS}
                 className="w-full h-11 rounded-input border border-border-hairline bg-surface px-3.5 font-mono text-[14px] text-ink placeholder:text-ink-muted/75 focus:outline-none focus:border-focus-ring"
               />
@@ -580,14 +580,14 @@ export const SecretComposer: React.FC<SecretComposerProps> = ({
                 {descriptorCheck.valid ? (
                   <>
                     <CheckCircle2 className="w-4 h-4 text-accent-ink shrink-0" />
-                    <span className="text-accent-ink font-medium">
-                      Valid syntax · {descriptorCheck.kind}
+                    <span className="text-accent-ink font-medium leading-none">
+                      Valid {descriptorCheck.kind}
                     </span>
                   </>
                 ) : (
                   <>
                     <AlertTriangle className="w-4 h-4 text-warning shrink-0" />
-                    <span className="text-warning">{descriptorCheck.error}</span>
+                    <span className="text-warning leading-none">{descriptorCheck.error}</span>
                   </>
                 )}
               </div>
@@ -600,8 +600,8 @@ export const SecretComposer: React.FC<SecretComposerProps> = ({
               rows={2}
               value={descriptorNotes}
               onChange={(e) => setDescriptorNotes(e.target.value)}
-              placeholder="Signer & Quorum Notes"
-              aria-label="Signer & Quorum Notes"
+              placeholder="Notes"
+              aria-label="Notes"
               {...NO_SUGGESTIONS_INPUT_PROPS}
               className="w-full rounded-textarea border border-border-hairline bg-surface p-3.5 text-[15px] text-ink placeholder:text-ink-muted/75 focus:outline-none focus:border-focus-ring"
             />
@@ -616,8 +616,8 @@ export const SecretComposer: React.FC<SecretComposerProps> = ({
             rows={6}
             value={noteBody}
             onChange={(e) => setNoteBody(e.target.value)}
-            placeholder="Encrypted Note Content"
-            aria-label="Encrypted Note Content"
+            placeholder="Note"
+            aria-label="Note"
             {...NO_SUGGESTIONS_INPUT_PROPS}
             className="w-full rounded-textarea border border-border-hairline bg-surface p-3.5 text-[15px] leading-relaxed text-ink placeholder:text-ink-muted/75 focus:outline-none focus:border-focus-ring"
           />

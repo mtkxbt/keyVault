@@ -127,7 +127,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
                         usbVerifiedPin = null
                         _usbSyncState.value = UsbSyncUiState(
                             phase = UsbSyncPhase.Error(
-                                "USB accessory was disconnected. Reconnect the phone and try again.",
+                                "USB disconnected. Reconnect and try again.",
                             ),
                         )
                     }
@@ -279,7 +279,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
                 _uiState.update {
                     it.copy(
                         isProcessing = false,
-                        authError = "Failed to initialize encrypted storage.",
+                        authError = "Could not create vault.",
                     )
                 }
             }
@@ -331,14 +331,14 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
                     it.copy(
                         isProcessing = false,
                         authError = e.message
-                            ?: "Vault data appears corrupted and could not be decrypted.",
+                            ?: "Vault data is corrupted. Restore a backup.",
                     )
                 }
             } catch (_: IOException) {
                 _uiState.update {
                     it.copy(
                         isProcessing = false,
-                        authError = "Unable to save vault state. Check device storage and try again.",
+                        authError = "Could not save vault state.",
                     )
                 }
             } catch (_: Exception) {
@@ -366,7 +366,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
                             isUnlocked = false,
                             secrets = emptyList(),
                             isProcessing = false,
-                            authError = "Maximum failed PIN attempts reached. Local encrypted vault has been wiped.",
+                            authError = "Too many failed PINs. Vault wiped.",
                         )
                     }
                 } else {
@@ -448,7 +448,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         val currentEnv = currentState.envelope
         if (mode == ImportMode.MERGE && (currentKey == null || currentEnv == null)) {
             return Result.failure(
-                IllegalArgumentException("Unlock the vault before merging backups."),
+                IllegalArgumentException("Unlock to merge backups."),
             )
         }
         val generation = sessionGeneration
@@ -459,7 +459,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
             }
             if (sessionGeneration != generation) {
                 _uiState.update { it.copy(isProcessing = false) }
-                return Result.failure(IllegalArgumentException("Vault was locked. Please try again."))
+                return Result.failure(IllegalArgumentException("Vault locked. Try again."))
             }
             if (mode == ImportMode.MERGE) {
                 val activeKey = currentKey
@@ -467,7 +467,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
                 if (activeKey == null || activeEnv == null) {
                     _uiState.update { it.copy(isProcessing = false) }
                     return Result.failure(
-                        IllegalArgumentException("Unlock the vault before merging backups."),
+                        IllegalArgumentException("Unlock to merge backups."),
                     )
                 }
                 val (merged, addedCount, skippedCount) = mergeVaultSecrets(
@@ -481,7 +481,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
                     if (!persistEnvelope(updatedEnv, generation)) {
                         _uiState.update { it.copy(isProcessing = false) }
                         return Result.failure(
-                            IllegalArgumentException("Vault was locked. Please try again."),
+                            IllegalArgumentException("Vault locked. Try again."),
                         )
                     }
                     _uiState.update { state ->
@@ -514,7 +514,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
             if (sessionGeneration != generation) {
                 _uiState.update { it.copy(isProcessing = false) }
                 return Result.failure(
-                    IllegalArgumentException("Vault was locked. Please try again."),
+                    IllegalArgumentException("Vault locked. Try again."),
                 )
             }
             val cleanEnv = imported.copy(
@@ -526,7 +526,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
             if (!persistEnvelope(cleanEnv, generation)) {
                 _uiState.update { it.copy(isProcessing = false) }
                 return Result.failure(
-                    IllegalArgumentException("Vault was locked. Please try again."),
+                    IllegalArgumentException("Vault locked. Try again."),
                 )
             }
             derivedAddressCache.clear()
@@ -586,7 +586,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
             _uiState.update { it.copy(isProcessing = false) }
             throw e
         } catch (_: IOException) {
-            val msg = "Failed to save imported vault."
+            val msg = "Could not save import."
             _uiState.update { state ->
                 state.copy(
                     isProcessing = false,
@@ -595,7 +595,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
             }
             Result.failure(IllegalStateException(msg))
         } catch (_: Exception) {
-            val msg = "Backup decryption failed. Verify the backup PIN and try again."
+            val msg = "Wrong backup PIN."
             _uiState.update { state ->
                 state.copy(
                     isProcessing = false,
@@ -732,7 +732,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
             ?: return Result.failure(IllegalStateException("No active vault"))
         if (!VaultCrypto.isValidNumericPin(newPin)) {
             return Result.failure(
-                IllegalArgumentException("New PIN must contain 4 to 16 numeric digits only."),
+                IllegalArgumentException("New PIN must be 4-16 digits."),
             )
         }
         val secrets = _uiState.value.secrets
@@ -750,7 +750,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
                     throw IllegalArgumentException("Current PIN is incorrect.")
                 }
                 if (sessionGeneration != generation) {
-                    throw IllegalStateException("Vault was locked. Please try again.")
+                    throw IllegalStateException("Vault locked. Try again.")
                 }
                 VaultCrypto.rotateVaultPin(
                     newPin = newPin,
@@ -763,11 +763,11 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
             }
             if (sessionGeneration != generation) {
                 _uiState.update { it.copy(isProcessing = false) }
-                return Result.failure(IllegalStateException("Vault was locked. Please try again."))
+                return Result.failure(IllegalStateException("Vault locked. Try again."))
             }
             if (!persistEnvelope(nextEnv, generation)) {
                 _uiState.update { it.copy(isProcessing = false) }
-                return Result.failure(IllegalStateException("Vault was locked. Please try again."))
+                return Result.failure(IllegalStateException("Vault locked. Try again."))
             }
             if (sessionGeneration != generation) {
                 derivedKey = null
@@ -804,10 +804,10 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         } catch (e: Exception) {
             _uiState.update { it.copy(isProcessing = false) }
             val message = when (e) {
-                is VaultCorruptionException -> e.message ?: "Vault data appears corrupted."
+                is VaultCorruptionException -> e.message ?: "Vault data is corrupted."
                 is IllegalArgumentException -> e.message ?: "Current PIN is incorrect."
-                is IOException -> "Failed to save updated PIN."
-                else -> e.message ?: "Failed to update PIN."
+                is IOException -> "Could not save PIN."
+                else -> e.message ?: "Could not update PIN."
             }
             Result.failure(IllegalArgumentException(message))
         }
@@ -817,7 +817,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         val env = _uiState.value.envelope
             ?: return Result.failure(IllegalStateException("No active vault"))
         if (settings.maxAttempts !in 1..100 || settings.autoLockMinutes !in 1..120) {
-            return Result.failure(IllegalArgumentException("Invalid security policy values."))
+            return Result.failure(IllegalArgumentException("Invalid policy values."))
         }
         val generation = sessionGeneration
         val updatedEnv = env.copy(
@@ -828,10 +828,10 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         )
         return try {
             if (sessionGeneration != generation) {
-                return Result.failure(IllegalStateException("Vault was locked. Please try again."))
+                return Result.failure(IllegalStateException("Vault locked. Try again."))
             }
             if (!persistEnvelope(updatedEnv, generation)) {
-                return Result.failure(IllegalStateException("Vault was locked. Please try again."))
+                return Result.failure(IllegalStateException("Vault locked. Try again."))
             }
             _uiState.update { state ->
                 if (state.envelope == null) state else state.copy(envelope = updatedEnv)
@@ -843,7 +843,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
-            val message = "Failed to save security policy."
+            val message = "Could not save policy."
             _uiState.update { it.copy(authError = message) }
             Result.failure(IllegalStateException(message))
         }
@@ -944,7 +944,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
                         if (read == -1) break
                         total += read
                         if (total > maxBytes) {
-                            throw IllegalArgumentException("Backup file exceeds the 5 MB limit.")
+                            throw IllegalArgumentException("Backup exceeds 5 MB.")
                         }
                         out.write(buffer, 0, read)
                     }
@@ -952,7 +952,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
                 } ?: throw IllegalStateException("Cannot open selected file")
             }
             val parsed = VaultStorage.parseEnvelopeJson(raw)
-                ?: return Result.failure(IllegalArgumentException("Invalid .ksv backup format."))
+                ?: return Result.failure(IllegalArgumentException("Invalid .ksv file."))
             Result.success(parsed)
         } catch (e: Exception) {
             Result.failure(e)
@@ -1043,22 +1043,18 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
                 val remoteJson = result.remoteEnvelopeJson
                 if (!result.remoteHasVault || remoteJson == null) {
                     if (hasLocalVault) {
-                        _usbSyncState.value = UsbSyncUiState(
-                            phase = UsbSyncPhase.Done(
-                                "Sent this vault to the computer. Enter this vault’s PIN on the computer to finish restoring it.",
-                            ),
-                        )
+                        finishUsbSyncSuccess()
                     } else {
                         _usbSyncState.value = UsbSyncUiState(
                             phase = UsbSyncPhase.Error(
-                                "The computer does not have a vault to sync yet. Create or restore a vault on one device first.",
+                                "Computer has no vault yet.",
                             ),
                         )
                     }
                     return@launch
                 }
                 val parsed = VaultStorage.parseEnvelopeJson(remoteJson)
-                    ?: throw IOException("Incoming vault envelope failed validation.")
+                    ?: throw IOException("Incoming vault is invalid.")
                 usbRemoteEnvelope = parsed
                 _usbSyncState.value = UsbSyncUiState(
                     phase = UsbSyncPhase.EnterPin,
@@ -1074,7 +1070,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
                 }
                 _usbSyncState.value = UsbSyncUiState(
                     phase = UsbSyncPhase.Error(
-                        e.message ?: "USB sync failed. Check the cable and try again.",
+                        e.message ?: "USB sync failed. Check the cable.",
                     ),
                 )
             }
@@ -1089,7 +1085,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         if (!VaultCrypto.isValidNumericPin(pin)) {
             _usbSyncState.update {
                 it.copy(
-                    pinError = "Incoming PIN must contain only numbers (${VaultCrypto.PIN_MIN_LENGTH}-${VaultCrypto.PIN_MAX_LENGTH} digits).",
+                    pinError = "Incoming PIN must be ${VaultCrypto.PIN_MIN_LENGTH}-${VaultCrypto.PIN_MAX_LENGTH} digits.",
                 )
             }
             return
@@ -1132,7 +1128,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
                 _usbSyncState.update {
                     it.copy(
                         phase = UsbSyncPhase.EnterPin,
-                        pinError = "Incoming vault data is corrupted and could not be decrypted.",
+                        pinError = "Incoming vault is corrupted.",
                         throttleUntilMs = throttledUsbUntil(),
                     )
                 }
@@ -1169,34 +1165,13 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         usbSyncJob = viewModelScope.launch {
             try {
                 val result = importEnvelope(remoteEnvelope, pin, mode)
-                result.onSuccess { importResult ->
-                    usbVerifiedPin = null
-                    usbRemoteEnvelope = null
-                    if (!preview.canMerge) {
-                        // Fresh-device restore unlocks the vault and replaces the lock
-                        // screen, so there is no dialog left to show a completion state.
-                        _usbSyncState.value = UsbSyncUiState()
-                        return@onSuccess
-                    }
-                    val message = if (importResult.mode == ImportMode.MERGE) {
-                        if (importResult.addedCount == 0) {
-                            "No new entries found. Your vault is already up to date."
-                        } else {
-                            val addedLabel =
-                                if (importResult.addedCount == 1) "1 entry" else "${importResult.addedCount} entries"
-                            val skippedSuffix =
-                                if (importResult.skippedCount > 0) " (${importResult.skippedCount} skipped)" else ""
-                            "Added $addedLabel$skippedSuffix. Total: ${importResult.totalCount} entries."
-                        }
-                    } else {
-                        "Vault replaced from the connected computer."
-                    }
-                    _usbSyncState.value = UsbSyncUiState(phase = UsbSyncPhase.Done(message))
+                result.onSuccess {
+                    finishUsbSyncSuccess()
                 }.onFailure { error ->
                     if (_usbSyncState.value.phase is UsbSyncPhase.Applying) {
                         _usbSyncState.value = UsbSyncUiState(
                             phase = preview,
-                            actionError = error.message ?: "Unable to apply the incoming vault.",
+                            actionError = error.message ?: "Could not apply vault.",
                         )
                     }
                 }
@@ -1205,6 +1180,14 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
                 throw e
             }
         }
+    }
+
+    /** Closes the dialog after a successful sync without cancelling the running job. */
+    private fun finishUsbSyncSuccess() {
+        usbRemoteEnvelope = null
+        usbVerifiedPin = null
+        usbSyncJob = null
+        _usbSyncState.value = UsbSyncUiState()
     }
 
     private fun clearUsbSyncSession() {

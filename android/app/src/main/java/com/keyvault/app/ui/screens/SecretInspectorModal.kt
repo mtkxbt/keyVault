@@ -61,6 +61,7 @@ import com.keyvault.app.ui.components.WalletAddressesCard
 import com.keyvault.app.ui.components.pressScale
 import com.keyvault.app.ui.theme.InterFontFamily
 import com.keyvault.app.ui.theme.JetBrainsMonoFontFamily
+import com.keyvault.app.ui.theme.KeyVaultSpacing
 import com.keyvault.app.ui.theme.LocalKeyVaultColors
 import kotlinx.coroutines.delay
 import java.time.Instant
@@ -144,7 +145,7 @@ fun SecretInspectorModal(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(24.dp),
+                    .padding(KeyVaultSpacing.card),
             ) {
                 // Header
                 Row(
@@ -185,116 +186,26 @@ fun SecretInspectorModal(
 
                 Spacer(Modifier.height(16.dp))
 
-                // Action controls: 1 row, 2 equal columns
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    val revealInteraction = remember { MutableInteractionSource() }
-                    Button(
-                        onClick = {
+                val isClipboardCounting =
+                    clipboardTag == primaryClipboardTag &&
+                        clipboardExpiresAtMs != null &&
+                        clipboardSeconds > 0
+
+                val actionRow: @Composable () -> Unit = {
+                    RevealCopyActionRow(
+                        isRevealed = isRevealed,
+                        onToggleReveal = {
                             revealSeconds = if (isRevealed) 0 else REVEAL_DURATION_SEC
                         },
-                        interactionSource = revealInteraction,
-                        shape = CircleShape,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = if (isRevealed) colors.accentSoft else colors.accent,
-                            contentColor = if (isRevealed) colors.accent else colors.onAccent,
-                        ),
-                        border = if (isRevealed) {
-                            BorderStroke(1.dp, colors.accent.copy(alpha = 0.35f))
-                        } else if (colors.accentBorder != Color.Transparent) {
-                            BorderStroke(1.dp, colors.accentBorder)
-                        } else {
-                            null
+                        isClipboardCounting = isClipboardCounting,
+                        clipboardSeconds = clipboardSeconds,
+                        onCopyPrimary = { triggerCopy(copyPayload, primaryClipboardTag) },
+                        onClearClipboard = {
+                            onClearClipboard()
+                            clipboardSeconds = 0
                         },
-                        contentPadding = PaddingValues(horizontal = 20.dp),
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(44.dp)
-                            .pressScale(revealInteraction),
-                    ) {
-                        Icon(
-                            imageVector = if (isRevealed) {
-                                Icons.Outlined.VisibilityOff
-                            } else {
-                                Icons.Outlined.Visibility
-                            },
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp),
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            text = if (isRevealed) "Hide" else "Reveal",
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                        )
-                    }
-
-                    val copyInteraction = remember { MutableInteractionSource() }
-                    val isCounting =
-                        clipboardTag == primaryClipboardTag &&
-                            clipboardExpiresAtMs != null &&
-                            clipboardSeconds > 0
-                    Button(
-                        onClick = {
-                            if (isCounting) {
-                                onClearClipboard()
-                                clipboardSeconds = 0
-                            } else {
-                                triggerCopy(copyPayload, primaryClipboardTag)
-                            }
-                        },
-                        interactionSource = copyInteraction,
-                        shape = CircleShape,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = if (isCounting) colors.accentSoft else colors.surface,
-                            contentColor = if (isCounting) colors.accent else colors.inkSecondary,
-                        ),
-                        border = BorderStroke(
-                            1.dp,
-                            if (isCounting) colors.accent.copy(alpha = 0.35f) else colors.borderHairline,
-                        ),
-                        contentPadding = PaddingValues(horizontal = 20.dp),
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(44.dp)
-                            .pressScale(copyInteraction),
-                    ) {
-                        Icon(
-                            imageVector = if (isCounting) {
-                                Icons.Outlined.CheckCircle
-                            } else {
-                                Icons.Outlined.ContentCopy
-                            },
-                            contentDescription = null,
-                            tint = colors.accent,
-                            modifier = Modifier.size(16.dp),
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            text = if (isCounting) "${clipboardSeconds}s" else "Copy",
-                            style = if (isCounting) {
-                                TextStyle(
-                                    fontFamily = JetBrainsMonoFontFamily,
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontFeatureSettings = "tnum",
-                                )
-                            } else {
-                                TextStyle(
-                                    fontFamily = InterFontFamily,
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                )
-                            },
-                            maxLines = 1,
-                        )
-                    }
+                    )
                 }
-
-                Spacer(Modifier.height(16.dp))
 
                 // Type-specific display
                 when (secret) {
@@ -321,12 +232,7 @@ fun SecretInspectorModal(
                                                     modifier = Modifier
                                                         .weight(1f)
                                                         .clip(CircleShape)
-                                                        .background(colors.surface)
-                                                        .border(
-                                                            1.dp,
-                                                            colors.borderHairline,
-                                                            CircleShape,
-                                                        )
+                                                        .background(colors.surfaceSubtle)
                                                         .padding(horizontal = 12.dp, vertical = 10.dp),
                                                 ) {
                                                     Text(
@@ -359,6 +265,8 @@ fun SecretInspectorModal(
                                 }
                             }
 
+                            actionRow()
+
                             if (derivedAddresses != null) {
                                 WalletAddressesCard(
                                     addresses = derivedAddresses,
@@ -370,74 +278,83 @@ fun SecretInspectorModal(
                     }
 
                     is PasswordSecret -> {
-                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            InspectorFieldCard(
-                                label = "Username / Account",
-                                value = secret.username.ifBlank { "Not specified" },
-                                monospace = true,
-                                trailingCopy = if (secret.username.isNotBlank()) {
-                                    { triggerCopy(secret.username, "${secret.id}:username") }
-                                } else {
-                                    null
-                                },
-                            )
-                            InspectorFieldCard(
-                                label = "Service / Hostname",
-                                value = secret.url.ifBlank { "Not specified" },
-                                monospace = true,
-                            )
-                            InspectorFieldCard(
-                                label = "Password",
-                                value = if (isRevealed) secret.password else "••••••••••••••••••••",
-                                monospace = true,
-                            )
-                            if (secret.notes.isNotBlank()) {
+                        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                            actionRow()
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 InspectorFieldCard(
-                                    label = "Notes",
-                                    value = if (isRevealed) secret.notes else "Reveal secret to view notes.",
-                                    monospace = false,
+                                    label = "Username / Account",
+                                    value = secret.username.ifBlank { "Not specified" },
+                                    monospace = true,
+                                    trailingCopy = if (secret.username.isNotBlank()) {
+                                        { triggerCopy(secret.username, "${secret.id}:username") }
+                                    } else {
+                                        null
+                                    },
                                 )
+                                InspectorFieldCard(
+                                    label = "Service / Hostname",
+                                    value = secret.url.ifBlank { "Not specified" },
+                                    monospace = true,
+                                )
+                                InspectorFieldCard(
+                                    label = "Password",
+                                    value = if (isRevealed) secret.password else "••••••••••••••••••••",
+                                    monospace = true,
+                                )
+                                if (secret.notes.isNotBlank()) {
+                                    InspectorFieldCard(
+                                        label = "Notes",
+                                        value = if (isRevealed) secret.notes else "Reveal to view notes.",
+                                        monospace = false,
+                                    )
+                                }
                             }
                         }
                     }
 
                     is WalletDescriptorSecret -> {
-                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            InspectorFieldCard(
-                                label = "Network",
-                                value = secret.network.replaceFirstChar { it.uppercase() },
-                                monospace = true,
-                            )
-                            InspectorFieldCard(
-                                label = "Master Fingerprint",
-                                value = secret.fingerprint.ifBlank { "Not specified" },
-                                monospace = true,
-                            )
-                            InspectorFieldCard(
-                                label = "Output Descriptor",
-                                value = if (isRevealed) {
-                                    secret.descriptor
-                                } else {
-                                    "••••••••••••••••••••••••••••••••••••••••••••••••••••••••"
-                                },
-                                monospace = true,
-                            )
-                            if (secret.notes.isNotBlank()) {
+                        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                            actionRow()
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 InspectorFieldCard(
-                                    label = "Quorum Notes",
-                                    value = if (isRevealed) secret.notes else "Reveal secret to view notes.",
-                                    monospace = false,
+                                    label = "Network",
+                                    value = secret.network.replaceFirstChar { it.uppercase() },
+                                    monospace = true,
                                 )
+                                InspectorFieldCard(
+                                    label = "Master Fingerprint",
+                                    value = secret.fingerprint.ifBlank { "Not specified" },
+                                    monospace = true,
+                                )
+                                InspectorFieldCard(
+                                    label = "Output Descriptor",
+                                    value = if (isRevealed) {
+                                        secret.descriptor
+                                    } else {
+                                        "••••••••••••••••••••••••••••••••••••••••••••••••••••••••"
+                                    },
+                                    monospace = true,
+                                )
+                                if (secret.notes.isNotBlank()) {
+                                    InspectorFieldCard(
+                                        label = "Quorum Notes",
+                                        value = if (isRevealed) secret.notes else "Reveal to view notes.",
+                                        monospace = false,
+                                    )
+                                }
                             }
                         }
                     }
 
                     is NoteSecret -> {
-                        InspectorFieldCard(
-                            label = "Encrypted Note",
-                            value = if (isRevealed) secret.body else "••••••••••••••••••••••••••••••••••••••••",
-                            monospace = false,
-                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                            actionRow()
+                            InspectorFieldCard(
+                                label = "Encrypted Note",
+                                value = if (isRevealed) secret.body else "••••••••••••••••••••••••••••••••••••••••",
+                                monospace = false,
+                            )
+                        }
                     }
                 }
 
@@ -507,6 +424,121 @@ fun SecretInspectorModal(
 }
 
 @Composable
+private fun RevealCopyActionRow(
+    isRevealed: Boolean,
+    onToggleReveal: () -> Unit,
+    isClipboardCounting: Boolean,
+    clipboardSeconds: Int,
+    onCopyPrimary: () -> Unit,
+    onClearClipboard: () -> Unit,
+) {
+    val colors = LocalKeyVaultColors.current
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        val copyInteraction = remember { MutableInteractionSource() }
+        Button(
+            onClick = {
+                if (isClipboardCounting) {
+                    onClearClipboard()
+                } else {
+                    onCopyPrimary()
+                }
+            },
+            interactionSource = copyInteraction,
+            shape = CircleShape,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = if (isClipboardCounting) colors.accentSoft else colors.surface,
+                contentColor = if (isClipboardCounting) colors.accent else colors.inkSecondary,
+            ),
+            border = BorderStroke(
+                1.dp,
+                if (isClipboardCounting) colors.accent.copy(alpha = 0.35f) else colors.borderHairline,
+            ),
+            contentPadding = PaddingValues(horizontal = 20.dp),
+            modifier = Modifier
+                .weight(1f)
+                .height(44.dp)
+                .pressScale(copyInteraction),
+        ) {
+            Icon(
+                imageVector = if (isClipboardCounting) {
+                    Icons.Outlined.CheckCircle
+                } else {
+                    Icons.Outlined.ContentCopy
+                },
+                contentDescription = null,
+                tint = colors.accent,
+                modifier = Modifier.size(16.dp),
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = if (isClipboardCounting) "${clipboardSeconds}s" else "Copy",
+                style = if (isClipboardCounting) {
+                    TextStyle(
+                        fontFamily = JetBrainsMonoFontFamily,
+                        fontSize = 14.sp,
+                        lineHeight = 16.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        fontFeatureSettings = "tnum",
+                    )
+                } else {
+                    TextStyle(
+                        fontFamily = InterFontFamily,
+                        fontSize = 14.sp,
+                        lineHeight = 16.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                },
+                maxLines = 1,
+            )
+        }
+
+        val revealInteraction = remember { MutableInteractionSource() }
+        Button(
+            onClick = onToggleReveal,
+            interactionSource = revealInteraction,
+            shape = CircleShape,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = if (isRevealed) colors.accentSoft else colors.accent,
+                contentColor = if (isRevealed) colors.accent else colors.onAccent,
+            ),
+            border = if (isRevealed) {
+                BorderStroke(1.dp, colors.accent.copy(alpha = 0.35f))
+            } else if (colors.accentBorder != Color.Transparent) {
+                BorderStroke(1.dp, colors.accentBorder)
+            } else {
+                null
+            },
+            contentPadding = PaddingValues(horizontal = 20.dp),
+            modifier = Modifier
+                .weight(1f)
+                .height(44.dp)
+                .pressScale(revealInteraction),
+        ) {
+            Icon(
+                imageVector = if (isRevealed) {
+                    Icons.Outlined.VisibilityOff
+                } else {
+                    Icons.Outlined.Visibility
+                },
+                contentDescription = null,
+                modifier = Modifier.size(16.dp),
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = if (isRevealed) "Hide" else "Reveal",
+                fontSize = 14.sp,
+                lineHeight = 16.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+@Composable
 private fun InspectorFieldCard(
     label: String,
     value: String,
@@ -520,9 +552,8 @@ private fun InspectorFieldCard(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(11.dp))
-            .background(colors.surface)
-            .border(1.dp, colors.borderHairline, RoundedCornerShape(11.dp))
-            .padding(14.dp),
+            .background(colors.surfaceSubtle)
+            .padding(16.dp),
     ) {
         Column(
             verticalArrangement = Arrangement.spacedBy(4.dp),

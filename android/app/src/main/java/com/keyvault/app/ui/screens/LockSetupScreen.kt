@@ -75,6 +75,7 @@ import com.keyvault.app.ui.components.VaultSelectDropdown
 import com.keyvault.app.ui.UsbSyncUiState
 import com.keyvault.app.ui.components.pressScale
 import com.keyvault.app.ui.theme.JetBrainsMonoFontFamily
+import com.keyvault.app.ui.theme.KeyVaultSpacing
 import com.keyvault.app.ui.theme.LocalKeyVaultColors
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -124,7 +125,7 @@ fun LockSetupScreen(
                 pendingRestore = env
                 restorePin = ""
             }.onFailure { err ->
-                localError = err.message ?: "Unable to read backup file."
+                localError = err.message ?: "Could not read backup file."
             }
         }
     }
@@ -170,7 +171,7 @@ fun LockSetupScreen(
                     .height(64.dp)
                     .padding(horizontal = 16.dp),
             ) {
-                VaultBrandLogo(fontSizeSp = 21)
+                VaultBrandLogo(fontSizeSp = 19)
                 ThemeToggleIconButton(isDark = isDark, onToggle = onToggleTheme)
             }
             HorizontalDivider(thickness = 1.dp, color = colors.borderHairline)
@@ -183,18 +184,21 @@ fun LockSetupScreen(
                 .weight(1f)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 32.dp),
+                .padding(
+                    horizontal = KeyVaultSpacing.gutterMobile,
+                    vertical = KeyVaultSpacing.pageYTop,
+                ),
         ) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(32.dp),
+                verticalArrangement = Arrangement.spacedBy(KeyVaultSpacing.pageYTop),
                 modifier = Modifier.widthIn(max = 672.dp),
             ) {
                 Text(
                     text = if (hasExistingVault) {
-                        "Unlock your encrypted local vault"
+                        "Unlock vault"
                     } else {
-                        "Initialize your offline secret vault"
+                        "Create vault"
                     },
                     color = colors.ink,
                     fontSize = 30.sp,
@@ -230,7 +234,7 @@ fun LockSetupScreen(
                     ) { currentMode ->
                         Column(
                             verticalArrangement = Arrangement.spacedBy(16.dp),
-                            modifier = Modifier.padding(28.dp),
+                            modifier = Modifier.padding(KeyVaultSpacing.card),
                         ) {
                             when (currentMode) {
                                 "restore" -> {
@@ -241,7 +245,7 @@ fun LockSetupScreen(
                                     ) {
                                         Column(modifier = Modifier.weight(1f)) {
                                             Text(
-                                                text = "Restore Backup Vault",
+                                                text = "Restore backup",
                                                 color = colors.ink,
                                                 fontSize = 17.sp,
                                                 lineHeight = 23.5.sp,
@@ -266,7 +270,7 @@ fun LockSetupScreen(
                                             restorePin = it
                                             localError = null
                                         },
-                                        placeholder = "Master PIN (4 - 16)",
+                                        placeholder = "Master PIN (4-16)",
                                         large = true,
                                     )
 
@@ -281,7 +285,7 @@ fun LockSetupScreen(
                                             localError = null
                                             if (!VaultCrypto.isValidNumericPin(restorePin)) {
                                                 localError =
-                                                    "Enter the ${VaultCrypto.PIN_MIN_LENGTH}–${VaultCrypto.PIN_MAX_LENGTH} digit numeric PIN for this backup."
+                                                    "Backup PIN must be ${VaultCrypto.PIN_MIN_LENGTH}-${VaultCrypto.PIN_MAX_LENGTH} digits."
                                                 return@PrimaryPillButton
                                             }
                                             scope.launch {
@@ -326,7 +330,7 @@ fun LockSetupScreen(
                                             pin = it
                                             localError = null
                                         },
-                                        placeholder = "Master PIN (4-16 numbers)",
+                                        placeholder = "Master PIN (4-16)",
                                         enabled = cooldownRemaining == 0L && !isProcessing,
                                         showVisibilityToggle = true,
                                         large = true,
@@ -349,11 +353,12 @@ fun LockSetupScreen(
                                                 modifier = Modifier.size(16.dp),
                                             )
                                             Text(
-                                                text = "Too many failed attempts. Retry locked for ${cooldownRemaining}s.",
+                                                text = "Locked for ${cooldownRemaining}s.",
                                                 color = colors.warning,
                                                 style = TextStyle(
                                                     fontFamily = JetBrainsMonoFontFamily,
                                                     fontSize = 12.sp,
+                                                    lineHeight = 16.sp,
                                                     fontWeight = FontWeight.Medium,
                                                     fontFeatureSettings = "tnum",
                                                 ),
@@ -371,7 +376,7 @@ fun LockSetupScreen(
                                             localError = null
                                             if (!VaultCrypto.isValidNumericPin(pin)) {
                                                 localError =
-                                                    "Enter your ${VaultCrypto.PIN_MIN_LENGTH}–${VaultCrypto.PIN_MAX_LENGTH} digit numeric PIN."
+                                                    "PIN must be ${VaultCrypto.PIN_MIN_LENGTH}-${VaultCrypto.PIN_MAX_LENGTH} digits."
                                                 return@PrimaryPillButton
                                             }
                                             val entered = pin
@@ -459,7 +464,7 @@ fun LockSetupScreen(
                                         }
                                         if (showAdvancedBackup) {
                                             SecondaryPillButton(
-                                                label = "Restore .ksv backup",
+                                                label = "Restore .ksv",
                                                 onClick = { filePicker.launch(arrayOf("*/*")) },
                                                 enabled = !isProcessing,
                                                 height = 40.dp,
@@ -475,7 +480,7 @@ fun LockSetupScreen(
                                             pin = it
                                             localError = null
                                         },
-                                        placeholder = "Master PIN (4 - 16)",
+                                        placeholder = "Master PIN (4-16)",
                                         showVisibilityToggle = true,
                                         large = true,
                                     )
@@ -519,11 +524,11 @@ fun LockSetupScreen(
                                             localError = null
                                             if (!VaultCrypto.isValidNumericPin(pin)) {
                                                 localError =
-                                                    "Master PIN must contain only numbers (${VaultCrypto.PIN_MIN_LENGTH}–${VaultCrypto.PIN_MAX_LENGTH} digits)."
+                                                    "Master PIN must be ${VaultCrypto.PIN_MIN_LENGTH}-${VaultCrypto.PIN_MAX_LENGTH} digits."
                                                 return@PrimaryPillButton
                                             }
                                             if (pin != confirmPin) {
-                                                localError = "PIN confirmation does not match."
+                                                localError = "PINs do not match."
                                                 return@PrimaryPillButton
                                             }
                                             val chosenPin = pin
@@ -561,7 +566,7 @@ fun LockSetupScreen(
     KeyVaultConfirmDialog(
         open = showWipeConfirm,
         title = "Reset Vault",
-        description = "Permanently delete this vault unless you have a .ksv backup?",
+        description = "Delete this vault?",
         confirmLabel = "Reset",
         isBusy = isProcessing,
         onCancel = { showWipeConfirm = false },

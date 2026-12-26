@@ -1,11 +1,7 @@
-import React, {useEffect, useMemo, useRef, useState} from 'react';
-import {Loader2, Usb} from 'lucide-react';
-import {
-  PIN_MAX_LENGTH,
-  PIN_MIN_LENGTH,
-  isValidNumericPin,
-} from '../crypto/vaultCrypto';
-import {parseVaultEnvelopeFile} from '../storage/vaultStorage';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Loader2, Usb } from 'lucide-react';
+import { isValidNumericPin } from '../crypto/vaultCrypto';
+import { parseVaultEnvelopeFile } from '../storage/vaultStorage';
 import type {
   ImportMode,
   ImportVaultResult,
@@ -13,13 +9,17 @@ import type {
   SecuritySettings,
   VaultSecret,
 } from '../types/vault';
-import {AUTO_LOCK_OPTIONS, MAX_ATTEMPTS_OPTIONS} from '../constants/vaultOptions';
-import {DismissibleBanner} from './AlertBanner';
-import {ConfirmDialog} from './ConfirmDialog';
-import {CustomSelect} from './CustomSelect';
-import {NumericPinInput} from './NumericPinInput';
-import {UsbSyncDialog} from './UsbSyncDialog';
-import {isTauriRuntime} from '../utils/usbSync';
+import { pinDigitsMessage } from '../constants/pinMessages';
+import {
+  AUTO_LOCK_OPTIONS,
+  MAX_ATTEMPTS_OPTIONS,
+} from '../constants/vaultOptions';
+import { DismissibleBanner } from './AlertBanner';
+import { ConfirmDialog } from './ConfirmDialog';
+import { CustomSelect } from './CustomSelect';
+import { NumericPinInput } from './NumericPinInput';
+import { UsbSyncDialog } from './UsbSyncDialog';
+import { isTauriRuntime } from '../utils/usbSync';
 
 interface BackupSecurityViewProps {
   envelope: SealedVaultEnvelope;
@@ -36,17 +36,30 @@ interface BackupSecurityViewProps {
   onWipeVault: () => Promise<void>;
 }
 
-const SectionHeader: React.FC<{title: string; description: string}> = ({
+const SectionHeader: React.FC<{ title: string; description: string }> = ({
   title,
   description,
 }) => (
-  <div className="space-y-1.5">
-    <h2 className="text-[17px] font-semibold leading-[1.375] tracking-[-0.022em] text-ink">
-      {title}
-    </h2>
-    <p className="text-xs text-ink-muted leading-relaxed">{description}</p>
+  <div className="space-y-2">
+    <h2 className="kv-card-title">{title}</h2>
+    <p className="kv-label leading-relaxed">{description}</p>
   </div>
 );
+
+const SettingsPanel: React.FC<{
+  nested?: boolean;
+  className?: string;
+  children: React.ReactNode;
+}> = ({ nested = false, className = '', children }) =>
+  nested ? (
+    <div className={`space-y-4 ${className}`}>{children}</div>
+  ) : (
+    <section
+      className={`rounded-[18px] border border-border-hairline bg-surface p-6 space-y-4 ${className}`}
+    >
+      {children}
+    </section>
+  );
 
 export const BackupSecurityView: React.FC<BackupSecurityViewProps> = ({
   envelope,
@@ -77,9 +90,8 @@ export const BackupSecurityView: React.FC<BackupSecurityViewProps> = ({
 
   // Import state
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const [pendingBackup, setPendingBackup] = useState<SealedVaultEnvelope | null>(
-    null,
-  );
+  const [pendingBackup, setPendingBackup] =
+    useState<SealedVaultEnvelope | null>(null);
   const [backupPin, setBackupPin] = useState('');
   const [importMode, setImportMode] = useState<ImportMode>('merge');
   const [confirmReplace, setConfirmReplace] = useState(false);
@@ -160,9 +172,9 @@ export const BackupSecurityView: React.FC<BackupSecurityViewProps> = ({
     const file = e.target.files?.[0];
     if (!file) return;
     try {
-      const {envelope: parsed, error} = await parseVaultEnvelopeFile(file);
+      const { envelope: parsed, error } = await parseVaultEnvelopeFile(file);
       if (error || !parsed) {
-        setErrorMessage(error ?? 'Invalid .ksv backup format.');
+        setErrorMessage(error ?? 'Invalid .ksv file.');
         return;
       }
       setPendingBackup(parsed);
@@ -184,7 +196,7 @@ export const BackupSecurityView: React.FC<BackupSecurityViewProps> = ({
       setConfirmReplace(false);
       if (result.mode === 'merge') {
         if (result.addedCount === 0) {
-          setStatusMessage('No new entries found.');
+          setStatusMessage('No new entries.');
         } else {
           const addedLabel =
             result.addedCount === 1 ? '1 seed' : `${result.addedCount} seeds`;
@@ -198,7 +210,7 @@ export const BackupSecurityView: React.FC<BackupSecurityViewProps> = ({
     } catch (err) {
       setConfirmReplace(false);
       setErrorMessage(
-        err instanceof Error ? err.message : 'Backup PIN verification failed.',
+        err instanceof Error ? err.message : 'Backup PIN failed.',
       );
     }
   };
@@ -208,9 +220,7 @@ export const BackupSecurityView: React.FC<BackupSecurityViewProps> = ({
     if (!pendingBackup || isProcessing) return;
     setErrorMessage(null);
     if (!isValidNumericPin(backupPin)) {
-      setErrorMessage(
-        `Backup PIN must contain only numbers (${PIN_MIN_LENGTH}–${PIN_MAX_LENGTH} digits).`,
-      );
+      setErrorMessage(pinDigitsMessage('Backup PIN'));
       return;
     }
     if (importMode === 'replace') {
@@ -225,19 +235,15 @@ export const BackupSecurityView: React.FC<BackupSecurityViewProps> = ({
     setErrorMessage(null);
     setStatusMessage(null);
     if (!isValidNumericPin(currentPin)) {
-      setErrorMessage(
-        `Current PIN must contain only numbers (${PIN_MIN_LENGTH}–${PIN_MAX_LENGTH} digits).`,
-      );
+      setErrorMessage(pinDigitsMessage('Current PIN'));
       return;
     }
     if (!isValidNumericPin(newPin)) {
-      setErrorMessage(
-        `New PIN must contain only numbers (${PIN_MIN_LENGTH}–${PIN_MAX_LENGTH} digits).`,
-      );
+      setErrorMessage(pinDigitsMessage('New PIN'));
       return;
     }
     if (newPin !== confirmNewPin) {
-      setErrorMessage('New PIN confirmation does not match.');
+      setErrorMessage('PINs do not match.');
       return;
     }
     try {
@@ -258,152 +264,152 @@ export const BackupSecurityView: React.FC<BackupSecurityViewProps> = ({
     setErrorMessage(null);
     setStatusMessage(null);
     try {
-      await onUpdateSettings({autoLockMinutes, maxAttempts});
+      await onUpdateSettings({ autoLockMinutes, maxAttempts });
       setStatusMessage('Policy updated.');
     } catch (err) {
       setErrorMessage(
-        err instanceof Error ? err.message : 'Failed to update security policy.',
+        err instanceof Error ? err.message : 'Policy update failed.',
       );
     }
   };
 
-  const backupCards = (
+  const renderBackupCards = (nested: boolean) => (
     <>
-          <section className="rounded-[18px] border border-border-hairline bg-surface p-6 space-y-4">
-              <SectionHeader
-                title="Export"
-                description="Save an encrypted .ksv copy of your vault to this device."
-              />
+      <SettingsPanel nested={nested}>
+        <SectionHeader
+          title="Export"
+          description="Save an encrypted .ksv file."
+        />
+        <button
+          type="button"
+          onClick={handleExportBackup}
+          className="w-full h-11 inline-flex items-center justify-center rounded-full border border-primary-border bg-primary hover:bg-primary-hover px-5 text-[14px] font-semibold text-on-primary transition-colors active:scale-95"
+        >
+          <span>Download .ksv</span>
+        </button>
+      </SettingsPanel>
+
+      <SettingsPanel nested={nested}>
+        <SectionHeader
+          title="Import"
+          description="Merge or replace from a .ksv file."
+        />
+
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept=".ksv,.json,application/json"
+          onChange={handleSelectBackupFile}
+          className="hidden"
+        />
+
+        {!pendingBackup ? (
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            className="w-full h-11 inline-flex items-center justify-center rounded-full border border-border-hairline bg-surface px-5 text-[14px] font-semibold text-ink-secondary hover:bg-surface-subtle transition-colors active:scale-95"
+          >
+            <span>Select .ksv</span>
+          </button>
+        ) : (
+          <form
+            onSubmit={handleConfirmImport}
+            autoComplete="off"
+            className="space-y-3 animate-view-enter"
+          >
+            <div
+              role="radiogroup"
+              aria-label="Import mode"
+              className="grid grid-cols-2 gap-1 rounded-full bg-surface-subtle p-1"
+            >
               <button
                 type="button"
-                onClick={handleExportBackup}
-                className="w-full h-11 inline-flex items-center justify-center rounded-full border border-primary-border bg-primary hover:bg-primary-hover px-5 text-[14px] font-semibold text-on-primary transition-colors active:scale-95"
+                role="radio"
+                aria-checked={importMode === 'merge'}
+                onClick={() => setImportMode('merge')}
+                className={`h-9 rounded-full text-[13px] font-semibold transition-colors ${
+                  importMode === 'merge'
+                    ? 'bg-surface text-ink shadow-[0_1px_2px_rgba(4,17,29,0.08)]'
+                    : 'text-ink-muted hover:text-ink'
+                }`}
               >
-                <span>Download .ksv</span>
+                Merge
               </button>
-            </section>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={importMode === 'replace'}
+                onClick={() => setImportMode('replace')}
+                className={`h-9 rounded-full text-[13px] font-semibold transition-colors ${
+                  importMode === 'replace'
+                    ? 'bg-danger-soft text-danger'
+                    : 'text-ink-muted hover:text-ink'
+                }`}
+              >
+                Replace
+              </button>
+            </div>
 
-            <section className="rounded-[18px] border border-border-hairline bg-surface p-6 space-y-4">
-              <SectionHeader
-                title="Import"
-                description="Merge missing entries or replace your vault from an encrypted .ksv backup."
-              />
+            <p className="text-[12px] leading-relaxed text-ink-muted">
+              {importMode === 'merge'
+                ? 'Adds missing seeds.'
+                : 'Replaces vault, PIN, and policy.'}
+            </p>
 
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept=".ksv,.json,application/json"
-                onChange={handleSelectBackupFile}
-                className="hidden"
-              />
-
-              {!pendingBackup ? (
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="w-full h-11 inline-flex items-center justify-center rounded-full border border-border-hairline bg-surface px-5 text-[14px] font-semibold text-ink-secondary hover:bg-surface-subtle transition-colors active:scale-95"
-                >
-                  <span>Select .ksv</span>
-                </button>
-              ) : (
-                <form
-                  onSubmit={handleConfirmImport}
-                  autoComplete="off"
-                  className="space-y-3 animate-view-enter"
-                >
-                  <div
-                    role="radiogroup"
-                    aria-label="Import mode"
-                    className="grid grid-cols-2 gap-1 rounded-full bg-surface-subtle p-1"
-                  >
-                    <button
-                      type="button"
-                      role="radio"
-                      aria-checked={importMode === 'merge'}
-                      onClick={() => setImportMode('merge')}
-                      className={`h-9 rounded-full text-[13px] font-semibold transition-colors ${
-                        importMode === 'merge'
-                          ? 'bg-surface text-ink shadow-[0_1px_2px_rgba(4,17,29,0.08)]'
-                          : 'text-ink-muted hover:text-ink'
-                      }`}
-                    >
-                      Merge
-                    </button>
-                    <button
-                      type="button"
-                      role="radio"
-                      aria-checked={importMode === 'replace'}
-                      onClick={() => setImportMode('replace')}
-                      className={`h-9 rounded-full text-[13px] font-semibold transition-colors ${
-                        importMode === 'replace'
-                          ? 'bg-danger-soft text-danger'
-                          : 'text-ink-muted hover:text-ink'
-                      }`}
-                    >
-                      Replace
-                    </button>
-                  </div>
-
-                  <p className="text-[11px] leading-relaxed text-ink-muted px-1">
-                    {importMode === 'merge'
-                      ? 'Adds missing entries and keeps your current seeds, PIN, and policy.'
-                      : 'Overwrites your current seeds, PIN, and policy with this backup.'}
-                  </p>
-
-                  <NumericPinInput
-                    value={backupPin}
-                    onChange={setBackupPin}
-                    placeholder="Enter backup numeric PIN"
-                    autoFocus
-                  />
-                  <div className="grid grid-cols-2 gap-2.5">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setPendingBackup(null);
-                        setBackupPin('');
-                        setImportMode('merge');
-                        setConfirmReplace(false);
-                      }}
-                      className="min-h-[40px] px-4 rounded-full border border-border-hairline bg-surface text-[14px] font-semibold text-ink-secondary hover:bg-surface-subtle transition-colors active:scale-95"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="submit"
-                      disabled={isProcessing}
-                      aria-label={
-                        isProcessing
-                          ? importMode === 'merge'
-                            ? 'Merging backup'
-                            : 'Replacing vault'
-                          : undefined
-                      }
-                      className={`min-h-[40px] inline-flex items-center justify-center rounded-full px-4 text-[14px] font-semibold disabled:opacity-60 transition-colors active:scale-95 ${
-                        importMode === 'replace'
-                          ? 'bg-danger-soft text-danger hover:opacity-90'
-                          : 'border border-primary-border bg-primary hover:bg-primary-hover text-on-primary'
-                      }`}
-                    >
-                      {isProcessing ? (
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                      ) : (
-                        <span>{importMode === 'merge' ? 'Merge' : 'Replace'}</span>
-                      )}
-                    </button>
-                  </div>
-                </form>
-              )}
-          </section>
+            <NumericPinInput
+              value={backupPin}
+              onChange={setBackupPin}
+              placeholder="Backup PIN"
+              autoFocus
+            />
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setPendingBackup(null);
+                  setBackupPin('');
+                  setImportMode('merge');
+                  setConfirmReplace(false);
+                }}
+                className="min-h-[40px] px-4 rounded-full border border-border-hairline bg-surface text-[14px] font-semibold text-ink-secondary hover:bg-surface-subtle transition-colors active:scale-95"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={isProcessing}
+                aria-label={
+                  isProcessing
+                    ? importMode === 'merge'
+                      ? 'Merging backup'
+                      : 'Replacing vault'
+                    : undefined
+                }
+                className={`min-h-[40px] inline-flex items-center justify-center rounded-full px-4 text-[14px] font-semibold disabled:opacity-60 transition-colors active:scale-95 ${
+                  importMode === 'replace'
+                    ? 'bg-danger-soft text-danger hover:opacity-90'
+                    : 'border border-primary-border bg-primary hover:bg-primary-hover text-on-primary'
+                }`}
+              >
+                {isProcessing ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <span>{importMode === 'merge' ? 'Merge' : 'Replace'}</span>
+                )}
+              </button>
+            </div>
+          </form>
+        )}
+      </SettingsPanel>
     </>
   );
 
   const backupSection = isDesktop ? (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <section className="rounded-[18px] border border-border-hairline bg-surface p-6 space-y-4">
         <SectionHeader
           title="USB Sync"
-          description="Sync directly with your Android phone over a USB cable using sealed encrypted envelopes."
+          description="Sync encrypted vaults over USB."
         />
         <button
           type="button"
@@ -412,30 +418,19 @@ export const BackupSecurityView: React.FC<BackupSecurityViewProps> = ({
           className="w-full h-11 inline-flex items-center justify-center gap-2 rounded-full border border-primary-border bg-primary hover:bg-primary-hover px-5 text-[14px] font-semibold text-on-primary disabled:opacity-60 transition-colors active:scale-95"
         >
           <Usb className="w-4 h-4" />
-          <span>Sync over USB</span>
+          <span className="leading-none">Sync over USB</span>
         </button>
-        <p className="text-[11px] leading-relaxed text-ink-muted px-1">
-          Connect the phone with a USB data cable. Only encrypted vault
-          envelopes are exchanged; merge adds missing entries, or you can
-          explicitly replace. Edits and deletions are not propagated in v1.
-        </p>
       </section>
 
-      <details className="rounded-[18px] border border-border-hairline bg-surface">
-        <summary className="cursor-pointer select-none px-6 py-4 text-[15px] font-semibold text-ink">
-          Advanced · Encrypted backup (.ksv)
-        </summary>
-        <div className="px-6 pb-6 space-y-4">
-          <p className="text-xs leading-relaxed text-ink-muted">
-            Download or restore an encrypted .ksv backup file for offline
-            disaster recovery. The file remains compatible with the web app and
-            Android app.
-          </p>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
-            {backupCards}
-          </div>
+      <section className="rounded-[18px] border border-border-hairline bg-surface p-6 space-y-6">
+        <SectionHeader
+          title="Advanced backup (.ksv)"
+          description="Works on web, desktop, and Android."
+        />
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+          {renderBackupCards(true)}
         </div>
-      </details>
+      </section>
 
       <UsbSyncDialog
         open={usbSyncOpen}
@@ -447,13 +442,13 @@ export const BackupSecurityView: React.FC<BackupSecurityViewProps> = ({
       />
     </div>
   ) : (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
-      {backupCards}
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+      {renderBackupCards(false)}
     </div>
   );
 
   return (
-    <div className="space-y-5 max-w-4xl mx-auto w-full">
+    <div className="space-y-6 max-w-4xl mx-auto w-full">
       {(errorMessage || statusMessage) && (
         <DismissibleBanner
           variant={errorMessage ? 'error' : 'status'}
@@ -466,135 +461,128 @@ export const BackupSecurityView: React.FC<BackupSecurityViewProps> = ({
 
       {backupSection}
       {/* Update Master PIN & Security Policy */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
         {/* Rotate Master PIN */}
         <form
-              onSubmit={handleRotateSubmit}
-              autoComplete="off"
-              className="rounded-[18px] border border-border-hairline bg-surface p-6 space-y-4"
-            >
-              <SectionHeader
-                title="Update Master PIN"
-                description="Change your numeric PIN and re-encrypt the entire vault with a new salt."
-              />
+          onSubmit={handleRotateSubmit}
+          autoComplete="off"
+          className="rounded-[18px] border border-border-hairline bg-surface p-6 space-y-4"
+        >
+          <SectionHeader
+            title="Update Master PIN"
+            description="Set a new Master PIN."
+          />
 
-              <div>
-                <NumericPinInput
-                  id="cur-pin"
-                  value={currentPin}
-                  onChange={setCurrentPin}
-                  placeholder="Current Master PIN"
-                />
-              </div>
+          <div>
+            <NumericPinInput
+              id="cur-pin"
+              value={currentPin}
+              onChange={setCurrentPin}
+              placeholder="Current Master PIN"
+            />
+          </div>
 
-              <div>
-                <NumericPinInput
-                  id="next-pin"
-                  value={newPin}
-                  onChange={setNewPin}
-                  placeholder="New Master PIN (4-16)"
-                  showVisibilityToggle
-                />
-              </div>
+          <div>
+            <NumericPinInput
+              id="next-pin"
+              value={newPin}
+              onChange={setNewPin}
+              placeholder="New Master PIN (4-16)"
+              showVisibilityToggle
+            />
+          </div>
 
-              <div>
-                <NumericPinInput
-                  id="confirm-next-pin"
-                  value={confirmNewPin}
-                  onChange={setConfirmNewPin}
-                  placeholder="Confirm Master PIN"
-                />
-              </div>
+          <div>
+            <NumericPinInput
+              id="confirm-next-pin"
+              value={confirmNewPin}
+              onChange={setConfirmNewPin}
+              placeholder="Confirm Master PIN"
+            />
+          </div>
 
-              <button
-                type="submit"
-                disabled={
-                  isProcessing ||
-                  !isValidNumericPin(currentPin) ||
-                  !newPin ||
-                  newPin !== confirmNewPin
-                }
-                aria-label={isProcessing ? 'Updating PIN' : undefined}
-                className="w-full h-11 inline-flex items-center justify-center rounded-full border border-primary-border bg-primary hover:bg-primary-hover px-5 text-[14px] font-semibold text-on-primary disabled:opacity-50 disabled:cursor-not-allowed transition-colors enabled:active:scale-95"
-              >
-                {isProcessing ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  <span>Update</span>
-                )}
-              </button>
-            </form>
+          <button
+            type="submit"
+            disabled={
+              isProcessing ||
+              !isValidNumericPin(currentPin) ||
+              !newPin ||
+              newPin !== confirmNewPin
+            }
+            aria-label={isProcessing ? 'Updating PIN' : undefined}
+            className="w-full h-11 inline-flex items-center justify-center rounded-full border border-primary-border bg-primary hover:bg-primary-hover px-5 text-[14px] font-semibold text-on-primary disabled:opacity-50 disabled:cursor-not-allowed transition-colors enabled:active:scale-95"
+          >
+            {isProcessing ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <span>Update</span>
+            )}
+          </button>
+        </form>
 
-            {/* Security Policy */}
-            <section className="rounded-[18px] border border-border-hairline bg-surface p-6 space-y-4">
-              <SectionHeader
-                title="Policy"
-                description="Configure inactivity auto-lock timing and the failed-attempt wipe limit."
-              />
+        {/* Security Policy */}
+        <section className="rounded-[18px] border border-border-hairline bg-surface p-6 space-y-4">
+          <SectionHeader
+            title="Policy"
+            description="Auto-lock and wipe limit."
+          />
 
-              <div>
-                <CustomSelect
-                  id="policy-autolock"
-                  value={autoLockMinutes}
-                  options={autoLockOptions}
-                  onChange={setAutoLockMinutes}
-                  valuePrefix="Auto Lock"
-                  placeholder="Auto Lock"
-                  ariaLabel="Auto Lock"
-                />
-              </div>
+          <div>
+            <CustomSelect
+              id="policy-autolock"
+              value={autoLockMinutes}
+              options={autoLockOptions}
+              onChange={setAutoLockMinutes}
+              valuePrefix="Auto Lock"
+              placeholder="Auto Lock"
+              ariaLabel="Auto Lock"
+            />
+          </div>
 
-              <div>
-                <CustomSelect
-                  id="policy-attempts"
-                  value={maxAttempts}
-                  options={maxAttemptsOptions}
-                  onChange={setMaxAttempts}
-                  valuePrefix="Reset On Failure"
-                  placeholder="Reset On Failure"
-                  ariaLabel="Reset On Failure"
-                />
-              </div>
+          <div>
+            <CustomSelect
+              id="policy-attempts"
+              value={maxAttempts}
+              options={maxAttemptsOptions}
+              onChange={setMaxAttempts}
+              valuePrefix="Reset On Failure"
+              placeholder="Reset On Failure"
+              ariaLabel="Reset On Failure"
+            />
+          </div>
 
-              <button
-                type="button"
-                onClick={() => void handleSavePolicy()}
-                disabled={isProcessing}
-                className="w-full h-11 rounded-full border border-border-hairline bg-surface px-5 text-[14px] font-semibold text-ink-secondary hover:bg-surface-subtle disabled:opacity-60 transition-colors active:scale-95"
-              >
-                Save
-              </button>
+          <button
+            type="button"
+            onClick={() => void handleSavePolicy()}
+            disabled={isProcessing}
+            className="w-full h-11 rounded-full border border-border-hairline bg-surface px-5 text-[14px] font-semibold text-ink-secondary hover:bg-surface-subtle disabled:opacity-60 transition-colors active:scale-95"
+          >
+            Save
+          </button>
         </section>
       </div>
 
-      {/* Danger Zone */}
-      <section className="pt-5 border-t border-divider-soft">
-        <div className="rounded-[18px] border border-border-hairline bg-surface p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="space-y-1.5">
-            <h3 className="text-[17px] font-semibold leading-[1.375] tracking-[-0.022em] text-ink">
-              Delete Vault
-            </h3>
-            <p className="text-xs text-ink-muted leading-relaxed">
-              Permanently erase all encrypted vault data from this device.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => setConfirmWipe(true)}
-            className="min-h-[40px] px-5 rounded-full bg-danger-soft text-[14px] font-semibold text-danger hover:opacity-90 transition-opacity whitespace-nowrap shrink-0 active:scale-95"
-          >
-            Delete
-          </button>
+      <div className="rounded-[18px] border border-border-hairline bg-surface p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-1.5">
+          <h3 className="kv-card-title">Delete Vault</h3>
+          <p className="kv-label leading-relaxed">Erases this vault.</p>
         </div>
-      </section>
+        <button
+          type="button"
+          onClick={() => setConfirmWipe(true)}
+          className="min-h-[40px] px-5 rounded-full bg-danger-soft text-[14px] font-semibold text-danger hover:opacity-90 transition-opacity whitespace-nowrap shrink-0 active:scale-95"
+        >
+          Delete
+        </button>
+      </div>
 
       <ConfirmDialog
         open={confirmReplace}
         title="Replace Vault"
         description={
           seedCount > 0
-            ? `Overwrite ${seedCount} ${seedCount === 1 ? 'seed' : 'seeds'}, PIN, and policy?`
-            : 'Overwrite current vault, PIN, and policy?'
+            ? `Replace ${seedCount} ${seedCount === 1 ? 'seed' : 'seeds'}, PIN, and policy?`
+            : 'Replace vault, PIN, and policy?'
         }
         confirmLabel="Replace"
         isBusy={isProcessing}
@@ -607,7 +595,7 @@ export const BackupSecurityView: React.FC<BackupSecurityViewProps> = ({
       <ConfirmDialog
         open={confirmWipe}
         title="Delete Vault"
-        description="Permanently delete this vault unless you have a .ksv backup?"
+        description="Delete this vault?"
         confirmLabel="Delete"
         isBusy={isProcessing}
         onCancel={() => setConfirmWipe(false)}

@@ -176,7 +176,7 @@ class UsbSyncManager(private val context: Context) {
             Log.e("UsbSyncManager", "Failed to request USB accessory permission", e)
             permissionPending = false
             _sessionState.value = SessionState.Error(
-                "Unable to request USB accessory permission. Reconnect the phone and try again.",
+                "USB permission failed. Reconnect and try again.",
             )
         }
     }
@@ -189,7 +189,7 @@ class UsbSyncManager(private val context: Context) {
             intent.getParcelableExtra(UsbManager.EXTRA_ACCESSORY) as? UsbAccessory
                 ?: currentAccessory
         if (!granted || accessory == null) {
-            _sessionState.value = SessionState.Error("USB accessory permission was not granted.")
+            _sessionState.value = SessionState.Error("USB permission was not granted.")
             return
         }
         handleAccessory(accessory)
@@ -200,7 +200,7 @@ class UsbSyncManager(private val context: Context) {
         Log.d(TAG, "USB accessory detached")
         closeConnectionLocked(clearAccessory = true)
         permissionPending = false
-        _sessionState.value = SessionState.Error("USB accessory was disconnected.")
+        _sessionState.value = SessionState.Error("USB disconnected.")
     }
 
     @Synchronized
@@ -219,7 +219,7 @@ class UsbSyncManager(private val context: Context) {
             }
             Log.e(TAG, "openAccessory returned no descriptor")
             _sessionState.value = SessionState.Error(
-                "Unable to open the USB accessory. Reconnect the phone and try again.",
+                "Could not open USB. Reconnect and try again.",
             )
             return
         }
@@ -233,7 +233,7 @@ class UsbSyncManager(private val context: Context) {
                 // Ignore close failure.
             }
             _sessionState.value = SessionState.Error(
-                "Unable to open the USB accessory. Reconnect the phone and try again.",
+                "Could not open USB. Reconnect and try again.",
             )
             return
         }
@@ -301,21 +301,31 @@ class UsbSyncManager(private val context: Context) {
             Log.d(TAG, "USB sync exchange completed remoteHasVault=${result.remoteHasVault}")
             result
         } catch (e: Exception) {
+            Log.w(TAG, "USB sync exchange failed: ${e.message}")
+            if (e is CancellationException) {
+                synchronized(this) {
+                    closeConnectionLocked(clearAccessory = false)
+                    if (_sessionState.value !is SessionState.Error) {
+                        _sessionState.value = SessionState.Idle
+                    }
+                }
+                throw e
+            }
+            val friendly = friendlyUsbError(e)
+            session.sendErrorBestEffort(friendly.message ?: "USB sync failed.")
             synchronized(this) {
                 closeConnectionLocked(clearAccessory = false)
                 if (_sessionState.value !is SessionState.Error) {
                     _sessionState.value = SessionState.Idle
                 }
             }
-            Log.w(TAG, "USB sync exchange failed: ${e.message}")
-            if (e is CancellationException) throw e
-            throw friendlyUsbError(e)
+            throw friendly
         }
     }
 
     private fun friendlyUsbError(error: Exception): IOException {
         val message = error.message
-            ?: return IOException("USB sync failed. Check the cable and try again.", error)
+            ?: return IOException("USB sync failed. Check the cable.", error)
         val lower = message.lowercase()
         val disconnect = USB_DISCONNECT_REGEX.containsMatchIn(lower) ||
             lower.contains("no such device") ||
@@ -327,7 +337,7 @@ class UsbSyncManager(private val context: Context) {
             lower.contains("read failed") ||
             lower.contains("write failed")
         return if (disconnect) {
-            IOException("USB connection lost. Keep the phone connected and try again.", error)
+            IOException("USB connection lost. Keep the phone connected.", error)
         } else {
             IOException(message, error)
         }

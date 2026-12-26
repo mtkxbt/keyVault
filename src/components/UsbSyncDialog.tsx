@@ -6,8 +6,6 @@ import {
   Usb,
 } from 'lucide-react';
 import {
-  PIN_MAX_LENGTH,
-  PIN_MIN_LENGTH,
   VaultCorruptionError,
   isValidNumericPin,
   unlockVaultEnvelope,
@@ -24,7 +22,9 @@ import {
   getIncomingPinThrottleUntil,
   recordIncomingPinFailure,
   resetIncomingPinThrottle,
+  usbSyncErrorMessage,
 } from '../utils/usbSync';
+import {pinDigitsMessage} from '../constants/pinMessages';
 import {mergeVaultSecrets} from '../utils/vaultMerge';
 import {InlineErrorAlert} from './AlertBanner';
 import {ConfirmDialog} from './ConfirmDialog';
@@ -87,15 +87,51 @@ export const UsbSyncDialog: React.FC<UsbSyncDialogProps> = ({
   const [confirmReplace, setConfirmReplace] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [statusText, setStatusText] = useState('Preparing USB sync...');
+  const [statusText, setStatusText] = useState('Connecting...');
   const runTokenRef = useRef(0);
   const exchangeInFlightRef = useRef<number | null>(null);
+  const exchangeCompletedRef = useRef(false);
+
+  const resetDialogState = () => {
+    setRemoteEnvelope(null);
+    setPin('');
+    setVerifiedPin(null);
+    setPreview(null);
+    setConfirmReplace(false);
+    setErrorMessage(null);
+    setPinError(null);
+    setStatusMessage(null);
+  };
+
+  /** Successful sync: exchange or import finished; do not cancel USB. */
+  const completeSyncSuccess = () => {
+    exchangeCompletedRef.current = true;
+    exchangeInFlightRef.current = null;
+    runTokenRef.current += 1;
+    resetDialogState();
+    onClose();
+  };
+
+  const dismissDialog = () => {
+    runTokenRef.current += 1;
+    if (exchangeInFlightRef.current !== null) {
+      exchangeInFlightRef.current = null;
+      cancelUsbSync();
+    }
+    resetDialogState();
+    onClose();
+  };
+
+  const handleClose = () => {
+    if (phase === 'verifying' || phase === 'applying') return;
+    dismissDialog();
+  };
 
   useEffect(() => {
     if (!open) return;
     const token = ++runTokenRef.current;
     setPhase('connecting');
-    setStatusText('Preparing USB sync...');
+    setStatusText('Connecting...');
     setRemoteEnvelope(null);
     setPin('');
     setPinError(null);
@@ -108,6 +144,7 @@ export const UsbSyncDialog: React.FC<UsbSyncDialogProps> = ({
     setErrorMessage(null);
     setConfirmReplace(false);
 
+    exchangeCompletedRef.current = false;
     exchangeInFlightRef.current = token;
     void exchangeUsbVault(localEnvelope)
       .then((result) => {
@@ -115,15 +152,13 @@ export const UsbSyncDialog: React.FC<UsbSyncDialogProps> = ({
           exchangeInFlightRef.current = null;
         }
         if (token !== runTokenRef.current) return;
+        exchangeCompletedRef.current = true;
         if (!result.remoteHasVault || !result.remoteEnvelope) {
           if (localEnvelope) {
-            setStatusMessage(
-              'Sent this vault to the other device. Enter this vault\u2019s PIN on the other device to finish restoring it.',
-            );
-            setPhase('done');
+            completeSyncSuccess();
           } else {
             setErrorMessage(
-              'The other device does not have a vault to sync yet. Create or restore a vault on one device first.',
+              'Other device has no vault yet.',
             );
             setPhase('error');
           }
@@ -138,10 +173,7 @@ export const UsbSyncDialog: React.FC<UsbSyncDialogProps> = ({
           exchangeInFlightRef.current = null;
         }
         if (token !== runTokenRef.current) return;
-        const message =
-          error instanceof Error
-            ? error.message
-            : 'USB sync failed. Check the cable and try again.';
+        const message = usbSyncErrorMessage(error);
         if (/cancel/i.test(message)) {
           return;
         }
@@ -151,7 +183,10 @@ export const UsbSyncDialog: React.FC<UsbSyncDialogProps> = ({
 
     return () => {
       runTokenRef.current += 1;
-      if (exchangeInFlightRef.current === token) {
+      if (
+        exchangeInFlightRef.current === token &&
+        !exchangeCompletedRef.current
+      ) {
         exchangeInFlightRef.current = null;
         cancelUsbSync();
       }
@@ -178,26 +213,10 @@ export const UsbSyncDialog: React.FC<UsbSyncDialogProps> = ({
     return () => window.clearInterval(timer);
   }, [throttleUntil]);
 
-  const handleClose = () => {
-    if (phase === 'verifying' || phase === 'applying') return;
-    runTokenRef.current += 1;
-    if (exchangeInFlightRef.current !== null) {
-      exchangeInFlightRef.current = null;
-      cancelUsbSync();
-    }
-    setRemoteEnvelope(null);
-    setPin('');
-    setVerifiedPin(null);
-    setPreview(null);
-    setConfirmReplace(false);
-    setErrorMessage(null);
-    setPinError(null);
-    onClose();
-  };
-
   useEffect(() => {
     if (!open) return;
     const abortOnBackground = () => {
+      if (exchangeCompletedRef.current) return;
       runTokenRef.current += 1;
       if (exchangeInFlightRef.current !== null) {
         exchangeInFlightRef.current = null;
@@ -218,10 +237,8 @@ export const UsbSyncDialog: React.FC<UsbSyncDialogProps> = ({
       }
     };
     document.addEventListener('visibilitychange', handleVisibility);
-    window.addEventListener('blur', abortOnBackground);
     return () => {
       document.removeEventListener('visibilitychange', handleVisibility);
-      window.removeEventListener('blur', abortOnBackground);
     };
   }, [open, onClose]);
 
@@ -235,7 +252,7 @@ export const UsbSyncDialog: React.FC<UsbSyncDialogProps> = ({
     setPinError(null);
     if (!isValidNumericPin(pin)) {
       setPinError(
-        `Incoming PIN must contain only numbers (${PIN_MIN_LENGTH}-${PIN_MAX_LENGTH} digits).`,
+        pinDigitsMessage('Incoming PIN'),
       );
       return;
     }
@@ -269,7 +286,7 @@ export const UsbSyncDialog: React.FC<UsbSyncDialogProps> = ({
       if (token !== runTokenRef.current) return;
       if (error instanceof VaultCorruptionError) {
         setPinError(
-          'Incoming vault data is corrupted and could not be decrypted.',
+          'Incoming vault is corrupted.',
         );
         setPhase('pin');
         return;
@@ -302,7 +319,7 @@ export const UsbSyncDialog: React.FC<UsbSyncDialogProps> = ({
     setPhase('applying');
     setStatusText(
       selectedMode === 'merge'
-        ? 'Adding missing entries...'
+        ? 'Adding missing...'
         : preview.canMerge
           ? 'Replacing vault...'
           : 'Restoring vault...',
@@ -314,34 +331,13 @@ export const UsbSyncDialog: React.FC<UsbSyncDialogProps> = ({
         selectedMode,
       );
       if (token !== runTokenRef.current) return;
-      if (result.mode === 'merge') {
-        if (result.addedCount === 0) {
-          setStatusMessage('No new entries found. Your vault is already up to date.');
-        } else {
-          const skippedSuffix =
-            result.skippedCount > 0
-              ? ` (${result.skippedCount} skipped)`
-              : '';
-          setStatusMessage(
-            `Added ${countLabel(result.addedCount)}${skippedSuffix}. Total: ${countLabel(result.totalCount)}.`,
-          );
-        }
-      } else {
-        setStatusMessage(
-          preview.canMerge
-            ? 'Vault replaced from the connected device.'
-            : 'Vault restored from the connected device.',
-        );
-      }
-      setVerifiedPin(null);
-      setPin('');
-      setPhase('done');
+      completeSyncSuccess();
     } catch (error) {
       if (token !== runTokenRef.current) return;
       setErrorMessage(
         error instanceof Error
           ? error.message
-          : 'Unable to apply the incoming vault.',
+          : 'Could not apply vault.',
       );
       setPhase('preview');
     }
@@ -364,38 +360,34 @@ export const UsbSyncDialog: React.FC<UsbSyncDialogProps> = ({
         }}
       >
         <div
-          className="w-full max-w-md rounded-[18px] border border-border-hairline bg-surface p-6 space-y-4 shadow-md animate-modal-panel"
+          className="w-full max-w-md rounded-[18px] border border-border-hairline bg-surface p-6 space-y-4 animate-modal-panel"
           onClick={(e) => e.stopPropagation()}
         >
-          <div className="flex items-start gap-3">
+          <div className="flex items-center gap-3">
             <div className="h-10 w-10 rounded-full bg-primary-soft text-accent-ink inline-flex items-center justify-center shrink-0">
               <Usb className="w-5 h-5" />
             </div>
             <div className="space-y-1 min-w-0">
               <h2
                 id="usb-sync-dialog-title"
-                className="text-[18px] font-semibold leading-[1.33] tracking-[-0.022em] text-ink"
+                className="kv-section-title"
               >
                 Sync over USB
               </h2>
-              <p className="text-xs text-ink-muted leading-relaxed">
-                Only sealed encrypted vault envelopes are exchanged over the
-                cable. No plaintext secrets or PINs are transmitted.
+              <p className="kv-label leading-relaxed">
+                Only encrypted envelopes cross the cable.
               </p>
             </div>
           </div>
 
           {phase === 'connecting' && (
             <div className="space-y-3">
-              <div className="flex items-center gap-2.5 rounded-[11px] bg-surface-subtle p-3 text-[13px] text-ink-secondary">
+              <div className="flex items-center gap-3 rounded-[11px] bg-surface-subtle p-3 text-[13px] text-ink-secondary">
                 <Loader2 className="w-4 h-4 animate-spin text-accent-ink shrink-0" />
-                <span>{statusText}</span>
+                <span className="leading-none">{statusText}</span>
               </div>
-              <p className="text-xs text-ink-muted leading-relaxed">
-                Connect your Android phone with a USB data cable. On the phone,
-                open keyVault; USB sync starts automatically when the phone
-                enters accessory mode. Keep both devices unlocked and the cable
-                connected.
+              <p className="kv-label leading-relaxed">
+                Connect with a data cable. Keep both unlocked.
               </p>
               <button
                 type="button"
@@ -416,13 +408,13 @@ export const UsbSyncDialog: React.FC<UsbSyncDialogProps> = ({
               <div className="rounded-[11px] bg-surface-subtle p-3 space-y-1">
                 <p className="text-[13px] font-semibold text-ink">
                   {localEnvelope
-                    ? 'Incoming vault received'
-                    : 'Vault ready to restore'}
+                    ? 'Vault received'
+                    : 'Ready to restore'}
                 </p>
-                <p className="text-xs text-ink-muted leading-relaxed">
+                <p className="kv-label leading-relaxed">
                   {localEnvelope
-                    ? 'Enter the Master PIN for the vault on the other device to preview and import its entries.'
-                    : 'Enter the Master PIN that protects the incoming vault to restore it on this device.'}
+                    ? 'Enter the other vault PIN.'
+                    : 'Enter the incoming PIN.'}
                 </p>
               </div>
 
@@ -439,11 +431,10 @@ export const UsbSyncDialog: React.FC<UsbSyncDialogProps> = ({
               />
 
               {throttleRemaining > 0 && (
-                <div className="flex items-center gap-2.5 rounded-[11px] bg-warning-soft p-3 text-xs font-medium text-warning">
+                <div className="flex items-center gap-3 rounded-[11px] bg-warning-soft p-3 text-xs font-medium text-warning">
                   <AlertTriangle className="w-4 h-4 shrink-0" />
-                  <span className="font-mono tabular-nums">
-                    Too many incorrect incoming PIN attempts. Try again in{' '}
-                    {throttleRemaining}s.
+                  <span className="font-mono tabular-nums leading-none">
+                    Try again in {throttleRemaining}s.
                   </span>
                 </div>
               )}
@@ -452,13 +443,11 @@ export const UsbSyncDialog: React.FC<UsbSyncDialogProps> = ({
                 <InlineErrorAlert message={pinError} />
               )}
 
-              <p className="text-[11px] leading-relaxed text-ink-muted px-1">
-                This checks the PIN only against the incoming encrypted vault.
-                Incorrect attempts never change this device&apos;s failed-attempt
-                counter or wipe its local vault.
+              <p className="text-[12px] leading-relaxed text-ink-muted">
+                Incoming PIN tries do not affect this vault.
               </p>
 
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-2 gap-3">
                 <button
                   type="button"
                   onClick={handleClose}
@@ -480,7 +469,7 @@ export const UsbSyncDialog: React.FC<UsbSyncDialogProps> = ({
           {phase === 'verifying' && (
             <div className="flex items-center gap-2.5 rounded-[11px] bg-surface-subtle p-3 text-[13px] text-ink-secondary">
               <Loader2 className="w-4 h-4 animate-spin text-accent-ink shrink-0" />
-              <span>Verifying incoming vault PIN...</span>
+              <span className="leading-none">Verifying PIN...</span>
             </div>
           )}
 
@@ -521,12 +510,11 @@ export const UsbSyncDialog: React.FC<UsbSyncDialogProps> = ({
                 </div>
               ) : (
                 <div className="rounded-[11px] bg-surface-subtle p-3 text-xs text-ink-secondary">
-                  Incoming vault contains{' '}
+                  Incoming vault has{' '}
                   <span className="font-mono tabular-nums text-ink">
                     {countLabel(preview.remoteCount)}
                   </span>
-                  . Restoring will replace the empty local vault and use the
-                  incoming vault&apos;s PIN and security policy.
+                  . Restore uses its PIN and policy.
                 </div>
               )}
 
@@ -564,17 +552,17 @@ export const UsbSyncDialog: React.FC<UsbSyncDialogProps> = ({
                       Replace
                     </button>
                   </div>
-                  <p className="text-[11px] leading-relaxed text-ink-muted px-1">
+                  <p className="text-[12px] leading-relaxed text-ink-muted">
                     {mode === 'merge'
-                      ? 'Adds missing entries and keeps your current entries, PIN, and policy. Existing edits and deletions are not propagated in v1.'
-                      : 'Overwrites your current entries, PIN, and policy with the incoming vault.'}
+                      ? 'Adds missing seeds. Keeps PIN and policy.'
+                      : 'Replaces seeds, PIN, and policy.'}
                   </p>
                 </>
               )}
 
               {errorMessage && <InlineErrorAlert message={errorMessage} />}
 
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-2 gap-3">
                 <button
                   type="button"
                   onClick={handleClose}
@@ -605,21 +593,21 @@ export const UsbSyncDialog: React.FC<UsbSyncDialogProps> = ({
 
           {phase === 'applying' && (
             <div className="space-y-3">
-              <div className="flex items-center gap-2.5 rounded-[11px] bg-surface-subtle p-3 text-[13px] text-ink-secondary">
+              <div className="flex items-center gap-3 rounded-[11px] bg-surface-subtle p-3 text-[13px] text-ink-secondary">
                 <Loader2 className="w-4 h-4 animate-spin text-accent-ink shrink-0" />
-                <span>{statusText}</span>
+                <span className="leading-none">{statusText}</span>
               </div>
-              <p className="text-xs text-ink-muted leading-relaxed">
-                Saving through encrypted local storage. Keep the cable connected.
+              <p className="kv-label leading-relaxed">
+                Keep the cable connected.
               </p>
             </div>
           )}
 
           {phase === 'done' && (
             <div className="space-y-3">
-              <div className="flex items-start gap-2.5 rounded-[11px] bg-verified-soft p-3 text-xs font-semibold text-verified">
-                <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
-                <span className="leading-relaxed">{statusMessage}</span>
+              <div className="flex items-center gap-2.5 rounded-[11px] bg-verified-soft p-3 text-xs font-semibold text-verified">
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span className="leading-none">{statusMessage}</span>
               </div>
               <button
                 type="button"
@@ -634,9 +622,9 @@ export const UsbSyncDialog: React.FC<UsbSyncDialogProps> = ({
           {phase === 'error' && (
             <div className="space-y-3">
               <InlineErrorAlert
-                message={errorMessage ?? 'USB sync failed. Try again.'}
+                message={errorMessage ?? 'USB sync failed.'}
               />
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-2 gap-3">
                 <button
                   type="button"
                   onClick={handleClose}
@@ -660,7 +648,7 @@ export const UsbSyncDialog: React.FC<UsbSyncDialogProps> = ({
       <ConfirmDialog
         open={confirmReplace}
         title="Replace Vault"
-        description={`Overwrite ${countLabel(localSecrets.length)}, PIN, and policy with the connected device\u2019s vault?`}
+        description={`Replace ${countLabel(localSecrets.length)}, PIN, and policy?`}
         confirmLabel="Replace"
         isBusy={phase === 'applying'}
         onCancel={() => setConfirmReplace(false)}

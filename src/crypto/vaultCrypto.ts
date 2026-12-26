@@ -107,7 +107,7 @@ export async function createVaultEnvelope(
   settings: SecuritySettings,
 ): Promise<{envelope: SealedVaultEnvelope; key: CryptoKey}> {
   if (!isValidNumericPin(pin)) {
-    throw new Error('Master PIN must contain 4 to 16 numeric digits only.');
+    throw new Error('PIN must be 4-16 digits.');
   }
   const salt = randomBytes(SALT_BYTES);
   const key = await deriveVaultKey(pin, salt, PBKDF2_ITERATIONS);
@@ -147,7 +147,7 @@ export async function unlockVaultEnvelope(
     iterations < PBKDF2_ITERATIONS ||
     iterations > 2_000_000
   ) {
-    throw new VaultCorruptionError('Invalid KDF iteration count.');
+    throw new VaultCorruptionError('Invalid KDF iterations.');
   }
 
   let salt: Uint8Array<ArrayBuffer>;
@@ -158,11 +158,11 @@ export async function unlockVaultEnvelope(
     iv = fromBase64(envelope.cipher.ivBase64);
     ciphertext = fromBase64(envelope.cipher.ciphertextBase64);
   } catch {
-    throw new VaultCorruptionError('Corrupted vault encryption data.');
+    throw new VaultCorruptionError('Corrupted vault data.');
   }
 
   if (salt.length === 0 || iv.length !== IV_BYTES || ciphertext.length === 0) {
-    throw new VaultCorruptionError('Corrupted vault encryption data.');
+    throw new VaultCorruptionError('Corrupted vault data.');
   }
 
   const key = await deriveVaultKey(pin, salt, iterations);
@@ -178,11 +178,11 @@ export async function unlockVaultEnvelope(
     const decoder = new TextDecoder();
     parsed = JSON.parse(decoder.decode(decryptedBuffer));
   } catch {
-    throw new VaultCorruptionError('Corrupted vault payload.');
+    throw new VaultCorruptionError('Corrupted vault data.');
   }
 
   if (!Array.isArray(parsed)) {
-    throw new VaultCorruptionError('Corrupted vault payload.');
+    throw new VaultCorruptionError('Corrupted vault data.');
   }
 
   return {secrets: parsed as VaultSecret[], key};

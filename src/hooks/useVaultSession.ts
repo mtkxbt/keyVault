@@ -1,5 +1,5 @@
-import {useCallback, useEffect, useRef, useState} from 'react';
-import {clearDerivedAddressCache} from '../crypto/bip39Engine';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { clearDerivedAddressCache } from '../crypto/bip39Engine';
 import {
   VaultCorruptionError,
   createVaultEnvelope,
@@ -12,7 +12,12 @@ import {
   saveVaultEnvelope,
   wipeVaultEnvelope,
 } from '../storage/vaultStorage';
-import {mergeVaultSecrets} from '../utils/vaultMerge';
+import {
+  SAVE_IMPORTED_ERROR,
+  SAVE_MERGED_ERROR,
+  VAULT_LOCKED_ERROR,
+} from '../constants/sessionErrors';
+import { mergeVaultSecrets } from '../utils/vaultMerge';
 import type {
   ImportMode,
   ImportVaultResult,
@@ -138,7 +143,7 @@ export function useVaultSession() {
       'touchstart',
     ];
     events.forEach((evt) =>
-      window.addEventListener(evt, resetTimer, {passive: true}),
+      window.addEventListener(evt, resetTimer, { passive: true }),
     );
 
     return () => {
@@ -152,20 +157,20 @@ export function useVaultSession() {
       setIsProcessing(true);
       setAuthError(null);
       try {
-        const {envelope: nextEnv, key} = await createVaultEnvelope(
+        const { envelope: nextEnv, key } = await createVaultEnvelope(
           pin,
           [],
           settings,
         );
         const saved = await saveVaultEnvelope(nextEnv);
         if (!saved) {
-          throw new Error('Unable to persist encrypted vault.');
+          throw new Error('Could not save vault.');
         }
         setEnvelope(nextEnv);
         setDerivedKey(key);
         setSecrets([]);
       } catch {
-        setAuthError('Failed to initialize encrypted storage.');
+        setAuthError('Could not create vault.');
       } finally {
         setIsProcessing(false);
       }
@@ -185,7 +190,10 @@ export function useVaultSession() {
       setAuthError(null);
 
       try {
-        const {secrets: decrypted, key} = await unlockVaultEnvelope(pin, envelope);
+        const { secrets: decrypted, key } = await unlockVaultEnvelope(
+          pin,
+          envelope,
+        );
         if (sessionVersionRef.current !== sessionVersion) {
           return null;
         }
@@ -199,9 +207,7 @@ export function useVaultSession() {
         };
         const saved = await saveVaultEnvelope(resetEnvelope);
         if (!saved) {
-          setAuthError(
-            'Unable to save vault state. Check browser storage and try again.',
-          );
+          setAuthError('Could not save vault state.');
           return null;
         }
         if (sessionVersionRef.current !== sessionVersion) {
@@ -217,9 +223,7 @@ export function useVaultSession() {
           return null;
         }
         if (error instanceof VaultCorruptionError) {
-          setAuthError(
-            'Vault data appears corrupted and could not be decrypted. Restore a backup if available.',
-          );
+          setAuthError('Vault data is corrupted. Restore a backup.');
           return null;
         }
         const nextFailed = envelope.securityState.failedAttempts + 1;
@@ -232,9 +236,7 @@ export function useVaultSession() {
           setEnvelope(null);
           setDerivedKey(null);
           setSecrets([]);
-          setAuthError(
-            'Maximum failed PIN attempts reached. Local encrypted vault has been wiped.',
-          );
+          setAuthError('Too many failed PINs. Vault wiped.');
         } else {
           const cooldownSeconds =
             nextFailed >= 3 ? Math.pow(2, nextFailed - 2) * 15 : 0;
@@ -275,21 +277,21 @@ export function useVaultSession() {
       mode: ImportMode = 'replace',
     ): Promise<ImportVaultResult> => {
       if (mode === 'merge' && (!derivedKey || !envelope)) {
-        throw new Error('Unlock the vault before merging backups.');
+        throw new Error('Unlock to merge backups.');
       }
       const sessionVersion = sessionVersionRef.current;
       setIsProcessing(true);
       setAuthError(null);
       try {
-        const {secrets: decrypted, key} = await unlockVaultEnvelope(
+        const { secrets: decrypted, key } = await unlockVaultEnvelope(
           pin,
           importedEnvelope,
         );
         if (sessionVersionRef.current !== sessionVersion) {
-          throw new Error('Vault was locked. Please try again.');
+          throw new Error(VAULT_LOCKED_ERROR);
         }
         if (mode === 'merge' && derivedKey && envelope) {
-          const {merged, addedCount, skippedCount} = mergeVaultSecrets(
+          const { merged, addedCount, skippedCount } = mergeVaultSecrets(
             secrets,
             decrypted,
           );
@@ -300,11 +302,11 @@ export function useVaultSession() {
               envelope,
             );
             if (sessionVersionRef.current !== sessionVersion) {
-              throw new Error('Vault was locked. Please try again.');
+              throw new Error(VAULT_LOCKED_ERROR);
             }
             const saved = await saveVaultEnvelope(updatedEnv);
             if (!saved) {
-              throw new Error('Failed to save merged vault.');
+              throw new Error(SAVE_MERGED_ERROR);
             }
             setEnvelope(updatedEnv);
             if (sessionVersionRef.current === sessionVersion) {
@@ -319,7 +321,7 @@ export function useVaultSession() {
           };
         }
         if (sessionVersionRef.current !== sessionVersion) {
-          throw new Error('Vault was locked. Please try again.');
+          throw new Error(VAULT_LOCKED_ERROR);
         }
         const cleanEnvelope: SealedVaultEnvelope = {
           ...importedEnvelope,
@@ -331,7 +333,7 @@ export function useVaultSession() {
         };
         const saved = await saveVaultEnvelope(cleanEnvelope);
         if (!saved) {
-          throw new Error('Failed to save imported vault.');
+          throw new Error(SAVE_IMPORTED_ERROR);
         }
         clearDerivedAddressCache();
         setEnvelope(cleanEnvelope);
@@ -352,18 +354,16 @@ export function useVaultSession() {
       } catch (error) {
         if (
           error instanceof Error &&
-          (error.message === 'Vault was locked. Please try again.' ||
-            error.message === 'Failed to save merged vault.' ||
-            error.message === 'Failed to save imported vault.')
+          (error.message === VAULT_LOCKED_ERROR ||
+            error.message === SAVE_MERGED_ERROR ||
+            error.message === SAVE_IMPORTED_ERROR)
         ) {
           throw error;
         }
         if (!derivedKey) {
-          setAuthError(
-            'Backup decryption failed. Verify the backup PIN and try again.',
-          );
+          setAuthError('Wrong backup PIN.');
         }
-        throw new Error('Backup decryption failed. Verify the backup PIN.');
+        throw new Error('Wrong backup PIN.');
       } finally {
         setIsProcessing(false);
       }
@@ -387,7 +387,7 @@ export function useVaultSession() {
         if (sessionVersionRef.current !== sessionVersion) return;
         const saved = await saveVaultEnvelope(updatedEnv);
         if (!saved) {
-          throw new Error('Failed to save encrypted vault.');
+          throw new Error('Could not save vault.');
         }
         setEnvelope(updatedEnv);
         if (sessionVersionRef.current === sessionVersion) {
@@ -436,18 +436,22 @@ export function useVaultSession() {
           throw new Error('Current PIN is incorrect.');
         }
         if (sessionVersionRef.current !== sessionVersion) {
-          throw new Error('Vault was locked. Please try again.');
+          throw new Error(VAULT_LOCKED_ERROR);
         }
-        const {envelope: nextEnv, key} = await rotateVaultPin(newPin, secrets, {
-          maxAttempts: envelope.securityState.maxAttempts,
-          autoLockMinutes: envelope.securityState.autoLockMinutes,
-        });
+        const { envelope: nextEnv, key } = await rotateVaultPin(
+          newPin,
+          secrets,
+          {
+            maxAttempts: envelope.securityState.maxAttempts,
+            autoLockMinutes: envelope.securityState.autoLockMinutes,
+          },
+        );
         if (sessionVersionRef.current !== sessionVersion) {
-          throw new Error('Vault was locked. Please try again.');
+          throw new Error(VAULT_LOCKED_ERROR);
         }
         const saved = await saveVaultEnvelope(nextEnv);
         if (!saved) {
-          throw new Error('Failed to save updated PIN.');
+          throw new Error('Could not save PIN.');
         }
         setEnvelope(nextEnv);
         if (sessionVersionRef.current === sessionVersion) {
@@ -474,11 +478,11 @@ export function useVaultSession() {
         },
       };
       if (sessionVersionRef.current !== sessionVersion) {
-        throw new Error('Vault was locked. Please try again.');
+        throw new Error(VAULT_LOCKED_ERROR);
       }
       const saved = await saveVaultEnvelope(updatedEnv);
       if (!saved) {
-        throw new Error('Failed to save security policy.');
+        throw new Error('Could not save policy.');
       }
       setEnvelope((current) => (current === null ? current : updatedEnv));
     },

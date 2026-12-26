@@ -19,7 +19,7 @@ export const SearchAddBar: React.FC<SearchAddBarProps> = ({
   placeholder = 'Search vault...',
 }) => {
   return (
-    <div className="flex items-center justify-end gap-2.5 w-full sm:w-auto">
+    <div className="flex items-center justify-end gap-3 w-full sm:w-auto">
       <div className="relative flex-1 sm:flex-none sm:w-80 md:w-96 max-w-md">
         <Search className="w-4 h-4 text-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
         <input

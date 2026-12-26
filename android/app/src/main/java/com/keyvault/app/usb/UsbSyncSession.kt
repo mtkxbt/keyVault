@@ -62,11 +62,11 @@ class UsbSyncSession(
         while (offset < buffer.size) {
             if (readStart == readEnd) {
                 val remaining = deadline - System.currentTimeMillis()
-                if (remaining <= 0) throw IOException("Timed out waiting for USB sync data.")
+                if (remaining <= 0) throw IOException("USB sync timed out.")
                 // Read full chunks and consume partial frames from the local buffer. A tiny
                 // read request against the USB accessory endpoint can drop trailing bytes.
                 val read = input.read(readScratch, 0, readScratch.size)
-                if (read < 0) throw IOException("USB connection closed during transfer.")
+                if (read < 0) throw IOException("USB connection closed.")
                 if (read == 0) continue
                 readStart = 0
                 readEnd = read
@@ -110,13 +110,13 @@ class UsbSyncSession(
             header[2] != UsbSyncFrame.MAGIC[2] ||
             header[3] != UsbSyncFrame.MAGIC[3]
         ) {
-            throw IOException("Unexpected USB sync data. Make sure the computer is running keyVault.")
+            throw IOException("Unexpected USB data. Open keyVault on the computer.")
         }
         if (header[4] != UsbSyncFrame.PROTOCOL_VERSION) {
-            throw IOException("Unsupported USB sync protocol version. Update both devices.")
+            throw IOException("Update keyVault on both devices.")
         }
         if (header[6].toInt() != 0 || header[7].toInt() != 0) {
-            throw IOException("Invalid USB sync frame header.")
+            throw IOException("Invalid USB sync data.")
         }
         val type = header[5]
         val maxPayload = when (type) {
@@ -131,7 +131,7 @@ class UsbSyncSession(
             ((header[10].toInt() and 0xFF) shl 8) or
             (header[11].toInt() and 0xFF)
         if (len > maxPayload) {
-            throw IOException("USB sync frame exceeds the allowed size.")
+            throw IOException("USB sync data is too large.")
         }
         val payload = readExactly(len, timeoutMs)
         return UsbSyncIncomingFrame(type, payload)
@@ -143,7 +143,7 @@ class UsbSyncSession(
             throw IOException(parseErrorPayload(frame.payload))
         }
         if (frame.type != type) {
-            throw IOException("Unexpected USB sync message from the computer.")
+            throw IOException("Unexpected USB sync message.")
         }
         return frame.payload
     }
@@ -152,25 +152,30 @@ class UsbSyncSession(
         val text = String(payload, StandardCharsets.UTF_8)
         val hello = VaultJson.decodeFromString(UsbHello.serializer(), text)
         if (hello.app != "keyVault") {
-            throw IOException("The connected device is not running keyVault.")
+            throw IOException("Open keyVault on the other device.")
         }
         if (hello.protocol != UsbSyncFrame.PROTOCOL_VERSION.toInt()) {
-            throw IOException("Unsupported USB sync protocol version. Update both devices.")
+            throw IOException("Update keyVault on both devices.")
         }
         return hello.hasVault
     }
 
     private fun validateEnvelopeJson(raw: String): String {
         if (raw.toByteArray(StandardCharsets.UTF_8).size > UsbSyncFrame.MAX_ENVELOPE_BYTES) {
-            throw IOException("Incoming vault envelope exceeds the 5 MB limit.")
+            throw IOException("Incoming vault exceeds 5 MB.")
+        }
+        try {
+            VaultJson.parseToJsonElement(raw)
+        } catch (_: Exception) {
+            throw IOException("Incoming vault is not valid JSON.")
         }
         val envelope = try {
             VaultJson.decodeFromString(SealedVaultEnvelope.serializer(), raw)
         } catch (_: Exception) {
-            throw IOException("Incoming vault envelope is not valid JSON.")
+            throw IOException("Incoming vault is invalid.")
         }
         if (!VaultStorage.isValidSealedEnvelope(envelope)) {
-            throw IOException("Incoming vault envelope failed validation.")
+            throw IOException("Incoming vault is invalid.")
         }
         val salt: ByteArray
         val iv: ByteArray
@@ -181,10 +186,10 @@ class UsbSyncSession(
             iv = decoder.decode(envelope.cipher.ivBase64)
             ciphertext = decoder.decode(envelope.cipher.ciphertextBase64)
         } catch (_: IllegalArgumentException) {
-            throw IOException("Incoming vault envelope has invalid base64 data.")
+            throw IOException("Incoming vault data is invalid.")
         }
         if (salt.isEmpty() || salt.size > 64 || iv.size != 12 || ciphertext.isEmpty()) {
-            throw IOException("Incoming vault envelope has invalid encryption parameters.")
+            throw IOException("Invalid vault encryption.")
         }
         return raw
     }
@@ -196,7 +201,7 @@ class UsbSyncSession(
             error.message?.takeIf { it.isNotEmpty() }
                 ?: "The computer rejected the USB sync request."
         } catch (_: Exception) {
-            "The computer rejected the USB sync request."
+            "Computer rejected USB sync."
         }
     }
 
@@ -231,7 +236,7 @@ class UsbSyncSession(
                 validateEnvelopeJson(envelope)
                 sendFrame(UsbSyncFrame.TYPE_ENVELOPE, envelope.toByteArray(StandardCharsets.UTF_8), UsbSyncFrame.SOCKET_TIMEOUT_MS)
                 readExpected(UsbSyncFrame.TYPE_ACK, UsbSyncFrame.SOCKET_TIMEOUT_MS)
-            } ?: throw IOException("Local vault envelope is missing.")
+            } ?: throw IOException("Local vault is missing.")
         }
 
         // DONE handshake.
@@ -240,7 +245,7 @@ class UsbSyncSession(
             throw IOException(parseErrorPayload(doneFrame.payload))
         }
         if (doneFrame.type != UsbSyncFrame.TYPE_DONE) {
-            throw IOException("Unexpected USB sync message from the computer.")
+            throw IOException("Unexpected USB sync message.")
         }
         sendFrame(UsbSyncFrame.TYPE_DONE, ByteArray(0), UsbSyncFrame.SOCKET_TIMEOUT_MS)
 
@@ -248,5 +253,23 @@ class UsbSyncSession(
             remoteHasVault = desktopHasVault,
             remoteEnvelopeJson = remoteEnvelope,
         )
+    }
+
+    fun sendErrorBestEffort(message: String) {
+        try {
+            val payload = VaultJson.encodeToString(
+                UsbError.serializer(),
+                UsbError(message.take(200)),
+            ).toByteArray(StandardCharsets.UTF_8)
+            val truncated =
+                if (payload.size > UsbSyncFrame.MAX_ERROR_BYTES) {
+                    payload.copyOf(UsbSyncFrame.MAX_ERROR_BYTES)
+                } else {
+                    payload
+                }
+            sendFrame(UsbSyncFrame.TYPE_ERROR, truncated, 2_000)
+        } catch (_: Exception) {
+            // The other side may already have closed the cable.
+        }
     }
 }

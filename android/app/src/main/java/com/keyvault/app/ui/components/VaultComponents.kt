@@ -105,6 +105,7 @@ import com.keyvault.app.crypto.DerivedWalletAddresses
 import com.keyvault.app.crypto.VaultCrypto
 import com.keyvault.app.ui.theme.JetBrainsMonoFontFamily
 import com.keyvault.app.ui.theme.KeyVaultRadius
+import com.keyvault.app.ui.theme.KeyVaultSpacing
 import com.keyvault.app.ui.theme.LocalKeyVaultColors
 import kotlinx.coroutines.delay
 
@@ -491,7 +492,7 @@ fun ErrorAlertBox(
             color = colors.danger,
             fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold,
-            lineHeight = 17.sp,
+            lineHeight = 16.sp,
         )
     }
 }
@@ -703,7 +704,7 @@ private fun AnimatedModalContent(
                                 indication = null,
                                 onClick = onDismissRequest,
                             )
-                            .padding(16.dp),
+                            .padding(KeyVaultSpacing.stack),
                     ) {
                         AnimatedModalCard(
                             visibleState = visibleState,
@@ -724,7 +725,7 @@ private fun AnimatedModalContent(
                             indication = null,
                             onClick = onDismissRequest,
                         )
-                        .padding(16.dp),
+                        .padding(KeyVaultSpacing.stack),
                 ) {
                     AnimatedModalCard(
                         visibleState = visibleState,
@@ -796,8 +797,8 @@ fun KeyVaultConfirmDialog(
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(KeyVaultSpacing.row),
+                modifier = Modifier.padding(KeyVaultSpacing.card),
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
@@ -887,7 +888,7 @@ fun WalletAddressesCard(
     )
 
     Column(
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(KeyVaultSpacing.row),
         modifier = modifier.fillMaxWidth(),
     ) {
         rows.forEach { (key, network, address) ->
@@ -897,9 +898,8 @@ fun WalletAddressesCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(KeyVaultRadius.md))
-                    .background(colors.surface)
-                    .border(1.dp, colors.borderHairline, RoundedCornerShape(KeyVaultRadius.md))
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                    .background(colors.surfaceSubtle)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
             ) {
                 Text(
                     text = if (masked) "••••••••••••••••••••••••••••••••••••••••" else address,

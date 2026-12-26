@@ -36,6 +36,26 @@
   /* Border Radius Tokens */
   --radius-input: 9999px;
   --radius-textarea: 11px;
+
+  /* Spacing scale (layout only) */
+  --kv-space-tight: 0.5rem;
+  --kv-space-row: 0.75rem;
+  --kv-space-stack: 1rem;
+  --kv-space-section: 1.5rem;
+  --kv-space-card: 1.5rem;
+  --kv-space-page-y-top: 2rem;
+  --kv-space-page-y-bottom: 2.5rem;
+
+  /* Type scale (sizes only; colors via --color-*) */
+  --kv-text-caption: 0.75rem;
+  --kv-text-label: 0.8125rem;
+  --kv-text-body: 0.9375rem;
+  --kv-text-card-title: 1.0625rem;
+  --kv-text-section: 1.125rem;
+  --kv-text-page: 1.875rem;
+  --kv-leading-tight: 1.2;
+  --kv-leading-body: 1.5;
+  --kv-leading-label: 1.5;
 }
 
 html {
@@ -98,6 +118,11 @@ html.dark {
     letter-spacing: 0.01em;
   }
 
+  svg {
+    display: block;
+    flex-shrink: 0;
+  }
+
   h1,
   h2,
   h3,
@@ -145,6 +170,56 @@ html.dark {
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
+}
+
+@layer components {
+  .kv-page-title {
+    font-size: var(--kv-text-page);
+    font-weight: 600;
+    line-height: var(--kv-leading-tight);
+    letter-spacing: -0.022em;
+    color: var(--color-ink);
+  }
+
+  @media (min-width: 640px) {
+    .kv-page-title {
+      font-size: 2.25rem;
+    }
+  }
+
+  .kv-section-title {
+    font-size: var(--kv-text-section);
+    font-weight: 600;
+    line-height: 1.33;
+    letter-spacing: -0.022em;
+    color: var(--color-ink);
+  }
+
+  .kv-card-title {
+    font-size: var(--kv-text-card-title);
+    font-weight: 600;
+    line-height: 1.375;
+    letter-spacing: -0.022em;
+    color: var(--color-ink);
+  }
+
+  .kv-body {
+    font-size: var(--kv-text-body);
+    line-height: var(--kv-leading-body);
+    color: var(--color-ink);
+  }
+
+  .kv-label {
+    font-size: var(--kv-text-label);
+    line-height: var(--kv-leading-label);
+    color: var(--color-ink-muted);
+  }
+
+  .kv-caption {
+    font-size: var(--kv-text-caption);
+    line-height: var(--kv-leading-label);
+    color: var(--color-ink-muted);
+  }
 }
 
 @keyframes modal-backdrop-in {

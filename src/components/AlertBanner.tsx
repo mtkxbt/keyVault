@@ -11,10 +11,10 @@ export const InlineErrorAlert: React.FC<InlineErrorAlertProps> = ({
 }) => (
   <div
     role="alert"
-    className="flex items-center gap-2 rounded-[11px] bg-danger-soft p-3 text-xs font-semibold text-danger"
+    className="flex items-center gap-3 rounded-[11px] bg-danger-soft p-3 text-[13px] font-semibold leading-relaxed text-danger"
   >
     <AlertTriangle className="w-4 h-4 shrink-0" />
-    <span>{message}</span>
+    <span className="leading-none">{message}</span>
   </div>
 );
 
@@ -34,7 +34,7 @@ export const DismissibleBanner: React.FC<DismissibleBannerProps> = ({
     <div className="fixed bottom-6 inset-x-4 z-50 flex justify-center pointer-events-none">
       <div
         role={isError ? 'alert' : 'status'}
-        className="pointer-events-auto w-full max-w-md flex items-center justify-between gap-2.5 rounded-[14px] border border-border-hairline bg-surface px-3 py-2 text-[14px] shadow-md animate-modal-panel"
+        className="pointer-events-auto w-full max-w-md flex items-center justify-between gap-3 rounded-[14px] border border-border-hairline bg-surface px-4 py-3 text-[14px] shadow-md animate-modal-panel"
       >
         <div className="flex items-center gap-2 min-w-0">
           {isError ? (
@@ -43,7 +43,7 @@ export const DismissibleBanner: React.FC<DismissibleBannerProps> = ({
             <CheckCircle2 className="w-4 h-4 text-accent-ink shrink-0" />
           )}
           <span
-            className={`leading-snug ${
+            className={`leading-none ${
               isError ? 'font-semibold text-danger' : 'font-medium text-ink'
             }`}
           >

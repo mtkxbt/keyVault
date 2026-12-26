@@ -58,13 +58,13 @@ export const WalletAddressesCard: React.FC<WalletAddressesCardProps> = ({
   ];
 
   return (
-    <div className="w-full space-y-2.5">
+    <div className="w-full space-y-3">
       {rows.map((row) => (
         <div
           key={row.key}
-          className="w-full flex items-center justify-between gap-3 rounded-[11px] border border-border-hairline bg-surface px-3.5 py-2.5"
+          className="w-full flex items-center justify-between gap-3 rounded-[11px] bg-surface-subtle px-4 py-3"
         >
-          <span className="min-w-0 flex-1 font-mono text-xs text-ink leading-[1.5] break-all">
+          <span className="min-w-0 flex-1 font-mono text-[12px] text-ink leading-relaxed break-all">
             {masked ? '••••••••••••••••••••••••••••••••••••••••' : row.address}
           </span>
           <button
